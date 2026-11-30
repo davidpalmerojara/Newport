@@ -583,7 +583,7 @@ export function* fall(m, opts = {}) {
         const sg = side === 'L' ? 1 : 0.9;
         T2.s(`Shoulder.${side}`, 0, 0, 0.1 * sp + 0.12 * rd);
         // drive: arms swing forward-up; spread: wide and a little back; ready: up and forward for balance
-        T2.s(`UpperArm.${side}`, -1.1 * pu * sg + 0.25 * sp - 0.45 * rd, 0.2, -0.4 * pu + 1.45 * sp * sg + 1.7 * rd);
+        T2.s(`UpperArm.${side}`, -1.1 * pu * sg + 0.25 * sp - 0.45 * rd, 0.2, -0.4 * pu + 1.15 * sp * sg + 1.7 * rd);
         T2.s(`LowerArm.${side}`, 0.5 * pu + 0.25 * sp + 0.45 * rd, 0.25, 0);
         T2.s(`Hand.${side}`, -0.25 * sp - 0.2 * rd, 0, 0.1);
       }
