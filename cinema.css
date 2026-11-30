@@ -1264,7 +1264,13 @@ html.adventure body {
   color: inherit;
 }
 
-/* Comparator mode buttons on the paper: AA contrast (QA a11y). */
-.cinema-home .tc-seg-btn {
-  color: #3d4b44;
+/* Comparator muted text on the paper: AA contrast (QA a11y). */
+.cinema-home .tc {
+  --tc-muted: #46564d;
+}
+
+/* The director does the jumps; native smooth scrolling would leave keyboard
+   focus stops mid-flight (QA a11y: footer links focused but off-screen). */
+html.adventure {
+  scroll-behavior: auto;
 }

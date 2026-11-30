@@ -163,7 +163,10 @@ function boot() {
    *  sections and the level's own anchors land on the beat's resting state. */
   const innerTarget = (id, section) => {
     if (!id || id === section || ['top', 'projects', 'umbral-mara'].includes(id)) return null;
-    return document.getElementById(id);
+    // A sticky element moves with the scroll: anchor to its static container.
+    let el = document.getElementById(id);
+    while (el && el.parentElement && getComputedStyle(el).position === 'sticky') el = el.parentElement;
+    return el;
   };
   function go(section, focus = true, id = null) {
     director.jumpTo(section, innerTarget(id, section));

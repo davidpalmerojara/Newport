@@ -1,5 +1,5 @@
 {
-  "entry": "assets/app/main-RHHR2ELR.js",
+  "entry": "assets/app/main-FFKN422B.js",
   "preload": [
     "assets/app/chunks/chunk-JUO2FZG2.js",
     "assets/app/chunks/chunk-SQ76ZAML.js",
@@ -151,8 +151,8 @@
       ]
     },
     {
-      "file": "assets/app/main-RHHR2ELR.js",
-      "bytes": 16189,
+      "file": "assets/app/main-FFKN422B.js",
+      "bytes": 16300,
       "imports": [
         "assets/app/chunks/chunk-JUO2FZG2.js",
         "assets/app/chunks/chunk-SQ76ZAML.js",
