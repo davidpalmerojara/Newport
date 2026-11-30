@@ -31,13 +31,31 @@ Lo que hay debajo de la aventura de Mara en `index.html`. Los contratos y el rep
 | `src/core/quality.js` | Niveles `high/medium/low/off` por sondeo (GPU, memoria, núcleos, Save-Data, puntero) y bajada automática si los fotogramas van lentos. `?quality=` lo fuerza. |
 | `src/core/stage.js` | Superficies visibles: el lienzo 2D «display» y el lienzo fijo «overlay». |
 | `src/core/loader.js`, `util.js`, `motion.js`, `renderer.js` | Utilidades, preferencia de movimiento, renderer compartido. |
-| `src/scenes/*.js` | Una escena por tramo: `hero`, `caida`, `nivel`, `liana`, `tesela-foto`, `visor`, `mosaico`, `taller`, `cierre`. |
-| `src/scenes/shared/` | Código compartido por varias escenas (las escenas no se llaman entre sí): `live.js` (adaptador del diorama), `game.js` (adaptador del nivel), `hero-frame.js`, `projection.js`. |
+| `src/scenes/*.js` | Una escena por tramo: `hero`, `caida`, `nivel`, `liana`, `tesela-foto`, `visor`, `mosaico`, `comparador`, `taller`, `cierre`. |
+| `src/scenes/shared/` | Código compartido por varias escenas (las escenas no se llaman entre sí): `mara.js` (la Mara única), `live.js` (adaptador del diorama), `game.js` (adaptador del nivel), `comparator.js` (monta el comparador de Tesela), `hero-frame.js`, `projection.js`. |
 | `production/bundle.mjs`, `bundle-config.mjs` | Compilación de `assets/app/` y opciones compartidas con `check.mjs`. |
 | `production/build.mjs` | `dist/`: páginas públicas + solo los assets que usan. |
 
-`portfolio.js` sigue siendo el script común de todas las páginas (idioma, menú, comparador de la página Tesela, copiar
-correo, contador). Ya no carga escenas ni muestra la pantalla de carga.
+`portfolio.js` sigue siendo el script común de todas las páginas (idioma y `?lang=en`, menú, copiar correo, contador).
+Ya no carga escenas, no muestra la pantalla de carga y no contiene la demo antigua del `.tsl`.
+
+## Mara y el comparador
+
+- **Una Mara.** `src/scenes/shared/mara.js` crea una sola instancia con `createMara(ctx)` (`src/mara`, ver
+  [MARA.md](MARA.md)) reutilizando el GLB que el diorama ya descargó (`look: 'standard'`, escala 1,24 como el actor
+  anterior). Queda en `ctx.mara`; el director llama a `ctx.mara.update(dt)` una vez por fotograma solo si la escena
+  activa declara `usesMara: true`. `takeMara(id)` indica qué escena la tiene en su escenario: si viene de otra, la escena
+  la coloca (re-parent, `teleport`, `resetPosture`) y encadena sus acciones.
+  - `hero`: espera en la escalera, `jumpDown`, y luego `idle` / `walkTo` / `lookAround` entre puntos de interés.
+  - `taller`: `sitDown` y `type` ⇄ `think` / `glance` en la mesa del taller.
+  - `caida`, `liana`, `tesela-foto`/`visor`: aún usan el actor con fotogramas clave de `production/mara-shot.js`
+    (dentro de `live-scene.js`). Son tramos ligados al scroll y reversibles, y las acciones de `src/mara` son de
+    tiempo; su migración es parte de la fase 2 (ver «Pendiente»). La caída arranca desde la posición y orientación de
+    la Mara compartida.
+- **Comparador.** `#comparador` contiene el bloque estático (sin JS) copiado de `tesela.html`; `main.js` monta
+  `mountComparator` (lazy) al acercarse, con o sin aventura, y la escena `comparador` llama a `activate()` al entrar
+  (`setMode('equalSize')` si se llega por el menú). `npm run check` comprueba que las cifras del bloque estático
+  coinciden con `tesela.html`.
 
 ## Tramos y estados
 
@@ -52,7 +70,7 @@ correo, contador). Ya no carga escenas ni muestra la pantalla de carga.
 | `tesela-foto` | tesela-foto | `#proyeccion` | `tesela.llegada` → `tesela.foto` |
 | `visor` | visor | — | `visor` |
 | `mosaico` | mosaico | — | `mosaico` |
-| `comparador` | (HTML; mantiene el último fotograma del mosaico) | `#tesela` | `comparador` |
+| `comparador` | comparador (HTML: `src/tesela/comparator.js`; mantiene el último fotograma del mosaico) | `#tesela` | `comparador` |
 | `taller` | taller | `#experiencia` | `taller` |
 | `cierre` | cierre (provisional) | `#contacto` | `cierre` |
 
@@ -134,13 +152,15 @@ propio ni de `WebGLRenderer` propio: pide `ctx.getRenderer()`. Las escenas inact
 
 ## Adaptadores temporales (hasta que lleguen los demás agentes)
 
-- `shared/live.js` envuelve `production/live-scene.js` (ruinas, Mara de `mara-shot.js`/`mara-walk.js`, cámara de fotos,
-  taller). Ya usa el renderer compartido. Se sustituye por `createMara(ctx)` (`src/mara`) y las escenas de arte.
+- `shared/live.js` envuelve `production/live-scene.js` (ruinas, cámara de fotos, taller y el actor con fotogramas
+  clave que aún usan caída, liana y foto). Ya usa el renderer compartido y acepta la Mara compartida
+  (`adopt`, `draw({ actor: 'external' })`). Se sustituye por las escenas de arte.
 - `shared/game.js` envuelve el nivel precompilado `assets/mara-demo/play.js`, que **aún trae su propia copia de three.js,
   su contexto WebGL y su bucle**. Por eso, en cuanto se carga el nivel, la consola avisa de «Multiple instances of
   Three.js». La interfaz del adaptador ya sigue `mountGame` (start/pause/resume/restart/skip/dispose + onEvent); al llegar
   `src/game/index.js` basta con cambiar el import en `shared/game.js`.
-- `ctx.mara` es `null` hasta que exista `src/mara/index.js`.
+- `resetPosture()` en `shared/mara.js` toca internos de `src/mara` para salir de la postura sentada al instante
+  (pedido: que `teleport()` o un `reset()` lo hagan).
 
 ## Compilar, servir y probar
 
@@ -159,3 +179,14 @@ npm run build      # bundle + dist/ (solo páginas públicas y los assets que us
 
 Depuración: `?quality=high|medium|low|off`, `window.__adventure` (`state`, `scene`, `tier`, `gpu`, `ranges()`), y
 `<html data-adventure="…" data-quality="…" data-app="…">`.
+
+## Pendiente (fase 2)
+
+- Transiciones finales: mosaico → pantalla del portátil (`pantalla`), `taller.cerrar` (`closeLaptop` → `standUp` →
+  `walkTo` el contacto) y `cierre` real.
+- Migrar `caida`, `liana` y `tesela-foto`/`visor` a la Mara compartida: o bien acciones disparadas por umbrales de
+  scroll (y su inversa al volver), o bien una forma de «posar» una acción en un instante (`seek`) para mantener el
+  scroll reversible.
+- Sustituir `shared/game.js` por `mountGame` (un solo three.js, un solo contexto WebGL, un solo bucle).
+- Escenario fijo único (`position: sticky` a pantalla completa) si la dirección de arte lo pide; el director ya separa
+  superficies y escenas para permitirlo.

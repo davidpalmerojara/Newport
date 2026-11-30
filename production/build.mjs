@@ -13,7 +13,7 @@ const exists = file => fs.access(path.join(root, file)).then(() => true, () => f
 // (_redirects); they are not linked from the home page or the sitemap.
 const pages = ['index.html', 'mara-vey.html', 'tesela.html', 'credits.html', 'privacy.html', '404.html', 'paxl.html', 'picklet.html'];
 const rootFiles = [
-  ...pages, 'portfolio.css', 'portfolio.js', 'cinema.css', 'mara-mosaic.js', 'styles.css', 'script.js', 'legal.js',
+  ...pages, 'portfolio.css', 'portfolio.js', 'cinema.css', 'styles.css', 'script.js', 'legal.js',
   '_headers', '_redirects', 'robots.txt', 'sitemap.xml', 'llms.txt', 'site.webmanifest',
   'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
 ];
