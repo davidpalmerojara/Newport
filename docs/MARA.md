@@ -14,7 +14,8 @@ Owner: character agent. Scenes never move her bones: they call the API below.
 | `src/mara/index.js` | `createMara(ctx, opts)`, `ACTIONS`, `TIMINGS`, prop factories, `updateSharedUniforms` |
 | `src/mara/mara.js` | the `Mara` class: pipeline, body (feet, gait), layers, look-at, IK requests, props |
 | `src/mara/util.js` | math, 2-bone IK, hand frames, curve helpers, seeded RNG |
-| `src/mara/actions/core.js` | `idle`, `walkTo`, `turnTo`, `lookAround`, `glance`, `jumpDown`, `land` |
+| `src/mara/actions/core.js` | `idle`, `walkTo`, `turnTo`, `lookAround`, `glance`, `jumpDown`, `land`, `fall` (alias `dive`) |
+| `src/mara/scrub.js` | `scrub` / `bake` / `unscrub`: scroll-driven, reversible beats |
 | `src/mara/actions/camera.js` | `takeOutCamera`, `aimCamera`, `shoot`, `putAwayCamera` |
 | `src/mara/actions/rope.js` | `grabLiana`, `descendLiana`, `letGoLand` |
 | `src/mara/actions/desk.js` | `sitDown`, `type`, `think`, `closeLaptop`, `standUp` |
@@ -49,7 +50,8 @@ scale). She faces +Z at yaw 0; yaw is a rotation about +Y (yaw π/2 faces +X). A
 `opts`: `url`, `gltf` (pre-loaded), `look` (`'toon'` = game shading + rim, default; `'standard'` = the GLB's PBR vertex
 colours, matches the current page), `outline` (ink hull, default true), `groundAt(x, z)` (default flat y = 0; return
 `NaN` for "no ground" to keep the previous height), `seed` (idle choices are deterministic), `autoIdle` (default true:
-whenever no action plays she idles; seated / hanging postures idle in place).
+whenever no action plays she idles; seated / hanging / airborne postures idle in place). `ctx.quality.tier === 'low'`
+drops the toon rim / sheen extras (as in the game).
 
 ## API
 
@@ -64,7 +66,9 @@ whenever no action plays she idles; seated / hanging postures idle in place).
 | `setLookTarget(v \| null)` | smooth head tracking (spine 12 %, chest 20 %, neck 26 %, head 42 % of the yaw, clamped ±106°/−34…+43°, critically damped). Actions override it while they need the eyes |
 | `attach(prop, 'handR' \| 'handL' \| 'both')`, `detach(prop)` | see Props |
 | `on(evt, fn) → off`, `off(evt, fn)`; `'*'` = all | events are queued and fired at the end of `update` |
-| `teleport(pos, yaw)` | stand there now (also resets the springs) |
+| `teleport(pos, yaw)` | `reset()` + stand there now (also resets the springs) |
+| `reset()` | drop every held posture at once — seated, on the rope, holding the camera (hidden + detached), layers, look targets, pinned feet — and the running action; she stays standing where she is (free mode). Use it when a scene takes her over |
+| `scrub(seq, t, opts)`, `bake(seq, opts)`, `unscrub()`, `clearBakes()` | scroll-driven beats, see below |
 | `setGround(fn)`, `setLandmarks(list)`, `setColliders([{a, b, r}])` | ground callback, idle points of interest, extra capsules for scarf / ponytail |
 | `position`, `yaw`, `scale`, `bones`, `gripPoint(side)` | read-only helpers |
 
@@ -97,6 +101,9 @@ under her ankles.
 10. **Outline** is an inverted hull bound to the same skeleton.
 
 ## Locomotion rules
+- Legs stay long where people's do: a reaching (heel strike) or pushing (heel up) leg may extend to 99.85 % of its
+  length, a flat standing one keeps a soft knee (99.4 %); the pelvis turns with the stride. At heel strike the front
+  knee bends ~5°, the back one ~35–40° on its toes, ~14° at mid-stance.
 - Walk phase advances with the root's **actual displacement** (one step per step length); each foot lands where the
   root will be when it lands plus half a step, so planted feet never move (bench metric: < 1 mm/frame, total drift
   < 1 cm over a 13 s walk). Heel strike → foot flat (0.13 s) → heel peel before lift-off.
@@ -110,20 +117,21 @@ under her ankles.
 | Action | Options | Events | Notes |
 | --- | --- | --- | --- |
 | `idle` | `duration`, `landmarks`, `variants` (forced order) | `idle:variant` | weight shift every 4.5–9 s (sometimes the unloaded foot shuffles); every 2–5 s one of: look at a landmark (turns toward it if > 90° behind), glance, scarf tug, push goggles, hand on belt (toggle), shoulder roll, look at the ground. Seated / hanging: that posture's idle |
-| `walkTo` | `point`, `speed` (1.15 m/s), `face` (yaw), `look` | `contact:footL/R`, `arrive` | step-turns first if the target is > 32° off |
+| `walkTo` | `point`, `speed` (1.15 m/s; > 1.6 = jog), `face` (yaw), `look`, `settle` (true), `through` (false: keep going, no stop) | `contact:footL/R`, `arrive` | step-turns first if the target is > 32° off |
 | `turnTo` | `yaw` or `point` | `contact:*` | |
 | `lookAround` | `points: [{point, hold}]` | | 5 looks, slower head |
 | `glance` | `target`, `hold` | | quick look and back |
-| `jumpDown` | `to` (landing ground point), `hop` (m/s up, 1.35), `lead` ('L') | `takeoff`, `contact:footL`, `contact:footR`, `land {impact}` | anticipation 0.34, push 0.15, ballistic flight (g = 9.81·scale), contacts 85 ms apart, absorb scales with the drop |
+| `jumpDown` | `to` (landing ground point), `hop` (m/s up, 1.35), `lead` ('L') | `takeoff`, `contact:footL`, `contact:footR`, `land {impact}` | anticipation 0.34, push 0.15, ballistic flight (g = 9.81·scale), contacts 85 ms apart, absorb 0.15 + recover 0.3 (scales with the drop) |
 | `land` | `impact` 0..1 | `contact:*`, `land` | absorb in place (e.g. when the game drop hands her over) |
+| `fall` / `dive` | `edge` (take-off point on the ledge), `speed` (jog 2.4 m/s), `hop` (2.1 m/s up), `air` (1.1 s of flight), `spread` (0.55: when the ready shape starts), `land` (false) | `takeoff` (+ `contact:*`, `land` with `land: true`) | jogs to the edge without stopping, springs off, arms spread / chest arched / eyes down, then gathers legs under her with arms up (ready to land). Ends airborne after `air` s (hand her to the game, or she keeps falling and lands by herself) |
 | `takeOutCamera` | `prop` | `camera:grab`, `camera:ready` | right hand to the right-hip pouch, prop appears in the hand at the dip, both hands bring it to the chest, glance at the LCD |
 | `aimCamera` | `target` | `camera:aimed` | raises SOCKET_Eye to her eye, aims at `target`, slight lean, elbows out; turns if the target is > 40° off |
 | `shoot` | `count` | `shutter {position, target}` | held beat, 3 cm / 5° recoil |
 | `putAwayCamera` | | `camera:away` | lower, left hand lets go, stow, hand back |
-| `grabLiana` | `rope` (Curve), `speed` | `grab:rope` | walks to 0.36 m from the rope, reaches (through the front), grips, hops on, wraps the legs; then hangs (idle = hang) |
+| `grabLiana` | `rope` (Curve), `speed` (approach, 1.2) | `grab:rope` | walks to 0.36 m from the rope (no arrival pause), reaches (through the front), grips, hops on, wraps the legs; then hangs (idle = hang) |
 | `descendLiana` | `rope`, `speed` (0.5 m/s), `until` (feet height to stop at, 0.45) | `release:handL/R`, `grip:handL/R` | hand over hand: each hand holds 80 % of a 0.5 m cycle, re-grips 0.4 m lower; body pulses with the changes; legs clamp the rope |
 | `letGoLand` | `rope` | `release:rope`, `contact:*`, `land` | hands off, small push away, fall, left then right foot, absorb |
-| `sitDown` | `seat` (seat surface centre), `yaw` (facing when seated), `approach` (0.3), `screen` | `seated` | walks to the seat front facing away, looks back, right hand feels for the seat, pelvis back then down, counter-lean, settle bounce, hands to thighs, one foot slides forward |
+| `sitDown` | `seat` (seat surface centre), `yaw` (facing when seated), `approach` (0.3), `screen`, `instant` (start already seated) | `seated` | walks to the seat front facing away, looks back, right hand feels for the seat, pelvis back then down, counter-lean, settle bounce, hands to thighs, one foot slides forward |
 | `type` | `laptop` (uses `KEYS_L`/`KEYS_R` + `userData.keySize`) or `keys: {L, R}` (Object3D / Vector3), `screen`, `duration` (∞) | `key {side}` | hands hover 2.2 cm over keys picked around each zone, wrist taps (1.2 cm dip + wrist tilt), words of 3–7 strokes, spaces, pauses 0.25–1.8 s with a nod |
 | `think` | `duration` (2.8) | | leans back, right knuckles to the chin, eyes up and aside, then back |
 | `closeLaptop` | `laptop`, `onLid(f)` | `laptopClosed` | leans in, right hand onto SOCKET_Lid, closes about the hinge (`userData.setLid(f)` or the `Lid` node's X rotation), the hand rides the edge, comes back |
@@ -149,6 +157,42 @@ direction is derived per side, so one socket works for either hand.
 `attach(prop, 'handR')` parents the prop to the hand so its `SOCKET_Grip` sits in the grip; `'both'` carries it in
 front of her (the camera actions move it) with the right hand on `SOCKET_Grip` and the left on `SOCKET_Support`.
 
+## Scroll-driven beats: `scrub`
+
+Beats tied to the scroll stay reversible: instead of `play`, call `mara.scrub(seq, t, opts)` every frame with the
+beat's time `t` (seconds; map scroll progress to it). `seq` is an action name or a list of steps
+`[name, opts, holdSeconds?]` (the same steps you would `play` one after another; `holdSeconds` bounds free-running ones).
+
+```js
+const beat = [['grabLiana', { rope: curve }], ['descendLiana', { rope: curve, until: 0.45 }], ['letGoLand', { rope: curve }]];
+const sopts = { from: { position: ledge, yaw: Math.PI / 2 }, key: 'liana', tick: (t) => rope.setTime(t) };
+await mara.bake(beat, sopts);                     // optional: bake at load (small chunks, does not block)
+// scene.update(ctx, dt, progress):
+const { duration } = mara.scrub(beat, progress * TOTAL, sopts);
+```
+
+- **How:** the sequence is simulated once on a hidden twin (same GLB, scale, ground, landmarks, seed) through the real
+  pipeline at a fixed 60 Hz from `opts.from`, recording every 1/30 s the root, all 34 bones (springs included), the
+  hips offset, the held camera and the laptop lid. `scrub(t)` interpolates two records and poses her — **0.2–0.5 ms**
+  per call, identical forward and backward. Baking costs about the sequence's length × 30 updates; `scrub` bakes
+  lazily within `budgetMs` (6 ms) per call, so a first fast scroll may trail for a few frames; `bake()` avoids that.
+- **opts:** `from {position, yaw}` (start; default: where she is at the first call), `actionOpts` / `hold` (for a
+  single action name), `key` (cache key; default derived from the steps' plain values — pass one when opts hold
+  functions or objects that change), `seed`, `tick(t)` (called before each baked step: put scene state Mara touches,
+  e.g. a swaying rope, at time t — and use the same function of t when you draw the scene), `laptop` / `onLid(f)` (the
+  lid follows a baked `closeLaptop`), `budgetMs`. The cache keeps 10 sequences (`clearBakes()` empties it).
+- **Returns** `{ t, duration (null until fully baked), baked, events }`. Events crossed while scrubbing **forward**
+  are also emitted (`{ ...data, scrub: true, t }`); scrolling back re-poses without replaying them.
+- While scrubbed, `update(dt)` does not move her. `play`, `teleport`, `reset`, `setLocomotion` or `unscrub()` hand her
+  back to the live pipeline where the scrub left her (standing; postures are not carried over: a scrubbed beat that
+  ends seated or holding the camera should keep scrubbing, or `teleport` into the next beat's start).
+- Starting a beat in a posture: `['sitDown', { seat, yaw, instant: true }]` as the first step starts her seated
+  (e.g. `closeLaptop` → `standUp` → `walkTo`).
+- The coordinator's beats, all verified in the bench (`?script=` + `bench.scrubSheet`): `jumpDown` (hero intro),
+  `fall` (into the level), `grabLiana` + `descendLiana` + `letGoLand`, `takeOutCamera` + `aimCamera` + `shoot`,
+  `sitDown{instant}` + `closeLaptop` + `standUp` + `walkTo`. Free-running actions (`idle`, `type`, `think`, `glance`,
+  `lookAround`) stay time-based with `play`.
+
 ## How scenes should use her
 - Give her the ground (`groundAt`) before the first walk; teleport once when a scene starts with `jump = true`.
 - Chain actions with `await` (or the `action:end` event when stepping time manually). Put the narrative beats on
@@ -171,7 +215,8 @@ front of her (the camera actions move it) with the right hand on `SOCKET_Grip` a
 
 ## Bench
 Serve the repo root (`python3 -m http.server 5610`) and open `/production/mara-bench.html?script=desk`
-(scripts: walk, turn, jumpDown, land, idle, fidget, lookAround, glance, camera, liana, desk, sit, game). Buttons play a
+(scripts: walk, turn, jumpDown, land, idle, fidget, lookAround, glance, camera, liana, desk, deskEnd, sit, fall, fallAir, game). Buttons play a
 sequence or jump to one action; the slider scrubs by deterministic re-simulation; overlay = planted-foot trail (blue L,
 red R, yellow = slid > 3 mm in a frame) and hand targets (green). `window.bench.sheet(script, opts)` renders contact
-sheets and returns metrics (foot slide, hand-target error per action, events) for Playwright.
+sheets and returns metrics (foot slide, hand-target error per action, events) for Playwright;
+`window.bench.scrubSheet(script, { times })` scrubs a script at arbitrary times (forward / backward) and renders them.

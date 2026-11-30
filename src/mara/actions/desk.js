@@ -93,13 +93,27 @@ function makeSeat(m, seatPoint, yaw, T) {
   return S;
 }
 
-/** sitDown { seat: Vector3 (seat surface centre), yaw (facing when seated), approach? } — back to the seat, a hand feels for it, lower, settle. */
+/** sitDown { seat: Vector3 (seat surface centre), yaw (facing when seated), approach?, instant? (start seated) } — back to the seat, a hand feels for it, lower, settle. */
 export function* sitDown(m, opts = {}) {
   const b = m.body, s = m.scale, T = { ...T_DESK.sit, ...opts };
   const yaw = opts.yaw ?? b.yaw;
   const seat = opts.seat.clone();
   const stand = seat.clone().addScaledVector(fwd(yaw, _v), T.approach * s);
   stand.y = m.groundY(stand.x, stand.z, b.pos.y);
+  if (opts.instant) {
+    // already seated (a scene / scrubbed beat that starts at the desk): no approach, no lowering
+    b.place(stand, yaw);
+    const S = makeSeat(m, seat, yaw, T);
+    S.from.copy(stand).addScaledVector(UP, GEOM.hipsY * s);
+    S.horiz = 1; S.sit = 1; S.thigh = 1;
+    S.screen = opts.screen ?? null;
+    m.look.action = S.screen;
+    m._hold = () => seatedIdle(m);
+    const L = m.getLayer('seat'); if (L) L.x = 1;
+    yield;
+    m._emit('seated', { position: S.point.clone() });
+    return;
+  }
   if (Math.hypot(stand.x - b.pos.x, stand.z - b.pos.z) > 0.06 * s) yield* walkTo(m, { point: stand, face: yaw, speed: opts.speed ?? 0.95 });
   else if (Math.abs(wrap(yaw - b.yaw)) > 0.1) yield* turnInPlace(m, yaw);
   yield* settleFeet(m, { yaw });
@@ -349,10 +363,10 @@ export function* closeLaptop(m, opts = {}) {
       t += yield;
       // slow start, quick middle, soft landing on the base
       f = smoother(clamp(t / T.close, 0, 1));
-      setLid(f); opts.onLid?.(f);
+      setLid(f); opts.onLid?.(f); m._lidF = f;
       m.look.action = sock.getWorldPosition(m.look.action);
     }
-    f = 1; setLid(1); opts.onLid?.(1);
+    f = 1; setLid(1); opts.onLid?.(1); m._lidF = 1;
     m._emit('laptopClosed', {});
     yield* wait(m, T.rest);
     t = 0;

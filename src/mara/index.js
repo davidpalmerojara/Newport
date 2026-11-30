@@ -12,6 +12,7 @@ import * as core from './actions/core.js';
 import * as cam from './actions/camera.js';
 import * as rope from './actions/rope.js';
 import * as desk from './actions/desk.js';
+import { installScrub } from './scrub.js';
 
 export const ACTIONS = {
   idle: core.idle,
@@ -20,6 +21,8 @@ export const ACTIONS = {
   lookAround: core.lookAround,
   glance: core.glance,
   jumpDown: core.jumpDown,
+  fall: core.fall,
+  dive: core.fall,
   land: core.land,
   takeOutCamera: cam.takeOutCamera,
   aimCamera: cam.aimCamera,
@@ -35,13 +38,14 @@ export const ACTIONS = {
   standUp: desk.standUp,
 };
 Mara.prototype.actions = ACTIONS;
+installScrub(Mara.prototype);
 
 /** Default timings of every action (each action also takes overrides in its opts). */
 export const TIMINGS = { ...core.T_CORE, ...cam.T_CAMERA, ...rope.T_ROPE, ...desk.T_DESK };
 
 /**
  * Load the hero once and build Mara.
- * @param {object} ctx director context (only ctx.groundAt / ctx.quality are read, if present)
+ * @param {object} ctx director context (only ctx.groundAt / ctx.quality.tier / ctx.assets.maraUrl are read, if present)
  * @param {object} [opts]
  * @param {string} [opts.url]           hero.glb URL (default /assets/mara/hero.glb)
  * @param {object} [opts.gltf]          an already-loaded GLTF (skips the fetch)
@@ -52,7 +56,8 @@ export const TIMINGS = { ...core.T_CORE, ...cam.T_CAMERA, ...rope.T_ROPE, ...des
  * @param {boolean} [opts.autoIdle]     run the idle behaviour whenever no action plays (default true)
  */
 export async function createMara(ctx = {}, opts = {}) {
-  if (ctx.quality === 'low') setShaderQuality('low');
+  const tier = typeof ctx.quality === 'string' ? ctx.quality : ctx.quality?.tier;
+  if (tier === 'low') setShaderQuality('low');
   const rig = await loadHero({ url: opts.url ?? ctx.assets?.maraUrl ?? DEFAULT_HERO_URL, gltf: opts.gltf, look: opts.look, outline: opts.outline, receiveShadow: opts.receiveShadow });
   const mara = new Mara(rig, { groundAt: opts.groundAt ?? ctx.groundAt, ...opts });
   for (const m of rig.meshes) m.castShadow = opts.castShadow ?? m.castShadow;
