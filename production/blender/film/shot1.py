@@ -45,6 +45,7 @@ N_FRAMES = A1 + FALL - 1
 OUT = W.SCRATCH / 'shot1'
 OUT.mkdir(parents=True, exist_ok=True)
 ANIM = W.ROOT / 'assets/models/anim'
+MOBILE = '--mobile' in ARGS   # DIRECCION §3.1: 9:16 master 720×1280, its own camera (40 mm, island in the lower half)
 FAST = '--slow' not in ARGS   # production setting: no AO shader node, no render subdivision (see the benchmark)
 
 
@@ -558,6 +559,8 @@ def leaf_curtain(cam, frames=8):
     big.location = (0, -1.3, 0)
     big.rotation_euler = (math.radians(-12), math.radians(8), 0)
     hb.rotation_euler = (0, 0, math.radians(-28))       # the midrib crosses the frame on a diagonal
+    if MOBILE:
+        hb.scale = (1.8, 1.8, 1.0)                       # the 9:16 view is much taller at the same depth
     for f, y in ((N_FRAMES - 4, -2.4), (N_FRAMES - 1, -.15), (N_FRAMES, -.05)):
         hb.location = (.05, y, -.42)
         hb.keyframe_insert('location', frame=f)
@@ -596,11 +599,11 @@ def film_world():
         e = els.new(pos); e.color = (*W.lin(c), 1)
     l.new(sep.outputs['Y'], ramp.inputs[0])
     # sun glow behind the arch (screen-space, aspect corrected)
-    dx = n.new('ShaderNodeMath'); dx.operation = 'SUBTRACT'; dx.inputs[1].default_value = .7
-    dy = n.new('ShaderNodeMath'); dy.operation = 'SUBTRACT'; dy.inputs[1].default_value = .49
+    dx = n.new('ShaderNodeMath'); dx.operation = 'SUBTRACT'; dx.inputs[1].default_value = .55 if MOBILE else .7
+    dy = n.new('ShaderNodeMath'); dy.operation = 'SUBTRACT'; dy.inputs[1].default_value = .42 if MOBILE else .49
     l.new(sep.outputs['X'], dx.inputs[0]); l.new(sep.outputs['Y'], dy.inputs[0])
     asp = n.new('ShaderNodeMath'); asp.operation = 'MULTIPLY'; asp.name = 'aspect'
-    asp.inputs[1].default_value = 16 / 9
+    asp.inputs[1].default_value = 9 / 16 if MOBILE else 16 / 9
     l.new(dx.outputs[0], asp.inputs[0])
     cmb = n.new('ShaderNodeCombineXYZ'); l.new(asp.outputs[0], cmb.inputs[0]); l.new(dy.outputs[0], cmb.inputs[1])
     ln = n.new('ShaderNodeVectorMath'); ln.operation = 'LENGTH'; l.new(cmb.outputs[0], ln.inputs[0])
@@ -651,7 +654,7 @@ def film_world():
     # calmer, darker left side (text zone): a soft horizontal multiply
     left = n.new('ShaderNodeMapRange')
     left.inputs['From Min'].default_value = .0; left.inputs['From Max'].default_value = .5
-    left.inputs['To Min'].default_value = .5; left.inputs['To Max'].default_value = 1.0
+    left.inputs['To Min'].default_value = .85 if MOBILE else .5; left.inputs['To Max'].default_value = 1.0
     l.new(sep.outputs['X'], left.inputs['Value'])
     calm = n.new('ShaderNodeMix'); calm.data_type = 'RGBA'; calm.blend_type = 'MULTIPLY'; calm.name = 'CALM'
     calm.inputs['Factor'].default_value = 1
@@ -868,7 +871,20 @@ def camera_rig(focus):
     con.up_axis = 'UP_Y'
 
     def key(f, loc, aim, lens, shift):
-        cam.location, tgt.location = Vector(loc), Vector(aim)
+        loc, aim = Vector(loc), Vector(aim)
+        if MOBILE:
+            # same action, own camera: 40 mm (28→24 mm in the fall), a little closer along the same line of
+            # sight, the aim raised so the island sits in the lower ~48 % and the sky above holds the text
+            if f <= A1:
+                aim = aim + Vector((0, 0, 1.3))
+                loc = aim + (loc - aim) * .6
+                lens = 40
+            else:
+                aim = aim + Vector((0, 0, .3))
+                loc = aim + (loc - aim) * .62
+                lens = min(lens, 26)
+            shift = 0
+        cam.location, tgt.location = loc, aim
         cam.data.lens, cam.data.shift_x = lens, shift
         cam.keyframe_insert('location', frame=f)
         tgt.keyframe_insert('location', frame=f)
@@ -918,7 +934,7 @@ def frame_set_blur(sc, f):
 
 
 def main():
-    res = tuple(int(x) for x in arg('--res', '1440x810').split('x'))
+    res = tuple(int(x) for x in arg('--res', '720x1280' if MOBILE else '1440x810').split('x'))
     samples = int(arg('--samples', '16'))
     t0 = time.time()
     build(volume=False)
@@ -939,14 +955,14 @@ def main():
     if arg('--stills'):
         for f in [int(x) for x in arg('--stills').split(',')]:
             frame_set_blur(sc, f)
-            sc.render.filepath = str(OUT / f'still-{res[0]}-{f:04d}.png')
+            sc.render.filepath = str(OUT / f'still-{res[0]}{"m" if MOBILE else ""}-{f:04d}.png')
             t = time.time()
             bpy.ops.render.render(write_still=True)
             print(f'[still] {f} {res[0]}x{res[1]} {samples}spp {time.time() - t:.1f}s', flush=True)
         return
     a, b = [int(x) for x in arg('--frames', f'0-{N_FRAMES}').split('-')]
     step = int(arg('--step', '1'))
-    sub = OUT / arg('--tag', f'{res[0]}')
+    sub = OUT / arg('--tag', f'{res[0]}{"m" if MOBILE else ""}')
     sub.mkdir(exist_ok=True)
     for f in range(a, b + 1, step):
         path = sub / f'{f // step:04d}.png'
