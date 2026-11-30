@@ -139,7 +139,7 @@ function tick(now) {
     if (img) { draw(img, img.naturalWidth, img.naturalHeight); if (ready(i)) last = i; }
   }
   // the hero block leaves between 15 % and 35 % of the action (opacity + 16 px up); "Sigue bajando" on the leaves
-  const action = clamp01((p - rest) / (1 - rest) * (COUNT - LOOP) / (197 - LOOP));
+  const action = clamp01((p - rest) / (1 - rest) * (COUNT - LOOP) / (200 - LOOP));
   const a = 1 - clamp01((action - .15) / .2);
   copy.style.opacity = a;
   copy.style.translate = `0 ${(1 - a) * -16}px`;

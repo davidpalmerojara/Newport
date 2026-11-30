@@ -36,7 +36,7 @@ def arg(name, default=None):
 
 FPS = 24                              # DIRECCION §3.1: film time at 24 fps (the clips are imported at 24 fps)
 LOOP = 48                             # P01 idle loop (ping-pong of the first second of the intro clip)
-CLIP_IN, CLIP_CUT = 29, 120           # intro clip frames (at 24 fps) used for the action: stairs → jump down → walk
+CLIP_IN, CLIP_CUT = 44, 138           # intro clip frames (24 fps): from just before the takeoff to the settled walk end
 LEAP_LEN = 58                         # leap clip (2.43 s at 24 fps): run, dive
 A0 = LOOP                             # action starts
 A1 = A0 + (CLIP_CUT - CLIP_IN) + LEAP_LEN   # leap clip ends = P01 → P02
@@ -64,7 +64,7 @@ def film_stone(name='F_Stone'):
         l.new(ao.outputs['AO'], aomix.inputs['B'])
     tint = n.new('ShaderNodeMix'); tint.data_type = 'RGBA'; tint.blend_type = 'MULTIPLY'
     tint.inputs['Factor'].default_value = 1
-    tint.inputs['B'].default_value = (*W.STONE_TINT, 1)
+    tint.inputs['B'].default_value = (.7, .72, .66, 1)
     l.new(aomix.outputs['Result'], tint.inputs['A'])
     tc = n.new('ShaderNodeTexCoord')
     # fine grain + chips (noise) and cracks (voronoi distance to edge)
@@ -207,6 +207,23 @@ def Pt(x, y, z=0.0):
     return (x * F, y * F - DY, z)
 
 
+def far_material():
+    """Aerial perspective for the far islands: their vertex colours pushed toward a cool haze (green tops survive),
+    no depth-fog group (which is warm), so they read as soft blue-grey silhouettes that build depth."""
+    m = bpy.data.materials.new('F_Far')
+    m.use_nodes = True
+    n, l = m.node_tree.nodes, m.node_tree.links
+    b = n['Principled BSDF']
+    vc = n.new('ShaderNodeVertexColor'); vc.layer_name = 'Col'
+    mx = n.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs['Factor'].default_value = .62
+    l.new(vc.outputs['Color'], mx.inputs['A']); mx.inputs['B'].default_value = (*W.lin('#8b9db4'), 1)
+    l.new(mx.outputs['Result'], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = .9
+    l.new(mx.outputs['Result'], b.inputs['Emission Color'])
+    b.inputs['Emission Strength'].default_value = .35
+    return m
+
+
 def screen_point(sx, sy, dist):
     """World point seen at normalised screen coords (sx, sy in -1..1, before the lens shift) from the P01 camera."""
     f = (T0 - C0).normalized()
@@ -272,10 +289,13 @@ def build(volume=True, subdiv=True):
     # far islands of the poster, plus a sea of clouds under everything
     # far islands in the sky above and right of the island (never in the left text zone), placed in P01's view
     spots = []
-    for sx, sy, d, size in ((1.0, .5, 58, 1.8), (1.3, .72, 85, 2.6), (1.55, .3, 72, 2.2), (.85, .85, 110, 3.0)):
+    for sx, sy, d, size in ((1.15, .42, 85, 1.2), (1.35, .33, 110, 1.6), (.98, .55, 130, 1.8)):
         p = screen_point(sx, sy, d)
         spots.append((p.x, p.y, p.z, size))
-    P.distant_islands(spots, seed=2)
+    far = P.distant_islands(spots, seed=2, palms=False)
+    far_mat = far_material()
+    for o in far:
+        W.assign(o, far_mat)
     clouds()
     lighting(volume)
     return isl
@@ -324,12 +344,52 @@ def cloud_mat(name='F_Cloud', lit='#fff1dc', shade='#e8c7a6', dens=1.0, glow=1.0
 
 
 
+def cumulus(z, n=80, radius=26.0):
+    """Soft, lit cumulus tops: displaced, flattened spheres, self-lit (warm-white tops, peach shade below) with a
+    facing-based alpha so their edges are soft. The floor Mara and the camera fall through in P02."""
+    rnd = random.Random(21)
+    m = bpy.data.materials.new('F_Cumulus')
+    m.use_nodes = True
+    nn, ll = m.node_tree.nodes, m.node_tree.links
+    nn.remove(nn['Principled BSDF'])
+    geo = nn.new('ShaderNodeNewGeometry')
+    sep = nn.new('ShaderNodeSeparateXYZ'); ll.new(geo.outputs['Normal'], sep.inputs[0])
+    up = nn.new('ShaderNodeMapRange'); up.inputs['From Min'].default_value = -.4; up.inputs['From Max'].default_value = .9
+    ll.new(sep.outputs['Z'], up.inputs['Value'])
+    col = nn.new('ShaderNodeMix'); col.data_type = 'RGBA'
+    col.inputs['A'].default_value = (*W.lin('#c9b2aa'), 1); col.inputs['B'].default_value = (*W.lin('#fffaf2'), 1)
+    ll.new(up.outputs['Result'], col.inputs['Factor'])
+    em = nn.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = .95
+    ll.new(col.outputs['Result'], em.inputs['Color'])
+    lw = nn.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = .6
+    a = nn.new('ShaderNodeMath'); a.operation = 'POWER'; a.inputs[1].default_value = 1.4
+    inv = nn.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1
+    ll.new(lw.outputs['Facing'], inv.inputs[1]); ll.new(inv.outputs[0], a.inputs[0])
+    tr = nn.new('ShaderNodeBsdfTransparent')
+    mx = nn.new('ShaderNodeMixShader')
+    ll.new(a.outputs[0], mx.inputs[0]); ll.new(tr.outputs[0], mx.inputs[1]); ll.new(em.outputs[0], mx.inputs[2])
+    ll.new(mx.outputs[0], nn['Material Output'].inputs['Surface'])
+    for k in range(n):
+        ang, r = rnd.uniform(0, 6.28), radius * math.sqrt(rnd.random())
+        size = rnd.uniform(1.4, 4.2)
+        loc = (math.cos(ang) * r + 1.0, math.sin(ang) * r - 6.0, z + rnd.uniform(-1.2, .8))
+        ob = K.ico(f'cumulus{k}', size, loc=loc, sub=3, tag='stone', scale=(1.0, rnd.uniform(.8, 1.2), .55))
+        K.displace(ob, size * .22, 1.2 / size, seed=k)
+        K.smooth(ob)
+        ob.data.materials.clear()
+        ob.data.materials.append(m)
+        ob.visible_shadow = False
+        for f, hide in ((0, True), (A1 - 20, True), (A1 - 19, False)):
+            ob.hide_render = hide
+            ob.keyframe_insert('hide_render', frame=f)
+
+
 def clouds():
     """P02 cloud layers (self-lit, warm on top → jade below, the colour of the game's mist) and, for P01, soft
     distant cloud banks low in the sky behind the island."""
     rnd = random.Random(9)
-    layers = [(-8, '#fff0dc', '#efc9a4', 50, .8, 1.1), (-13.5, '#f1f4e8', '#c9dccd', 60, .85, 1.0),
-              (-19, '#d9efe2', '#9fcfb8', 70, .9, .95)]
+    cumulus(-9.0)
+    layers = [(-13.5, '#f1f4e8', '#c9dccd', 60, .85, 1.0), (-19, '#d9efe2', '#9fcfb8', 70, .9, .95)]
     for k, (z, lit, shade, size, dens, glow) in enumerate(layers):
         mat = cloud_mat(f'F_Cloud{k}', lit, shade, dens, glow)
         for j in range(3):
@@ -358,9 +418,11 @@ def clouds():
 
 
 
+
 def leaf_material():
-    """Banana/heliconia leaf drawn in the shader on a 0..1 UV strip: pointed-oval alpha cut-out with a few tears,
-    midrib, parallel lateral veins, translucent green that glows warm when backlit."""
+    """Banana leaf drawn in the shader on a 0..1 UV strip: pointed-oval cut-out with a few tears, a curved midrib,
+    dense parallel lateral veins (lighter in reflection, darker against the light), a light gradient toward the tip
+    and edges, per-leaf hue/value variation, translucent so the warm backlight shows the veins."""
     m = bpy.data.materials.new('F_Leaf')
     m.use_nodes = True
     n, l = m.node_tree.nodes, m.node_tree.links
@@ -369,7 +431,7 @@ def leaf_material():
     sep = n.new('ShaderNodeSeparateXYZ'); l.new(uv.outputs['UV'], sep.inputs[0])
     U, Vv = sep.outputs['X'], sep.outputs['Y']
 
-    def math(op, a, b=None, v=None):
+    def M(op, a, b=None):
         nd = n.new('ShaderNodeMath'); nd.operation = op
         for i, x in enumerate((a, b)):
             if x is None:
@@ -379,38 +441,50 @@ def leaf_material():
             else:
                 l.new(x, nd.inputs[i])
         return nd.outputs[0]
-    # half width along the length: sin(pi u)^0.6 * 0.5 (pointed tip, rounded base)
-    hw = math('MULTIPLY', math('POWER', math('SINE', math('MULTIPLY', U, 3.14159)), .6), .48)
-    dv = math('ABSOLUTE', math('SUBTRACT', Vv, .5))
-    inside = math('LESS_THAN', dv, hw)
-    # tears: a few cuts from the edge toward the midrib along the lateral veins
-    vein_ph = math('ADD', math('MULTIPLY', U, 22.0), math('MULTIPLY', dv, 9.0))
-    tear = math('GREATER_THAN', math('SINE', math('MULTIPLY', vein_ph, 1.0)), .985)
-    tear_zone = math('GREATER_THAN', dv, math('MULTIPLY', hw, .45))
-    cut = math('MULTIPLY', tear, tear_zone)
-    alpha = math('MULTIPLY', inside, math('SUBTRACT', 1.0, cut))
-    # veins: midrib + lateral lines (lighter on the lit side)
-    mid = math('LESS_THAN', dv, .006)
-    lat = math('GREATER_THAN', math('SINE', math('ADD', vein_ph, math('MULTIPLY', math('MULTIPLY', dv, dv), 30.0))), .975)
-    veins = math('MAXIMUM', math('MULTIPLY', mid, .6), math('MULTIPLY', lat, .22))
+    hw = M('MULTIPLY', M('POWER', M('SINE', M('MULTIPLY', U, 3.14159)), .55), .47)
+    centre = M('ADD', .5, M('MULTIPLY', M('SINE', M('MULTIPLY', U, 2.6)), .07))      # curved midrib
+    sv = M('SUBTRACT', Vv, centre)
+    dv = M('ABSOLUTE', sv)
+    inside = M('LESS_THAN', dv, hw)
+    # lateral veins: dense, leaving the midrib at an angle and curving toward the tip
+    ph = M('ADD', M('MULTIPLY', U, 150.0), M('MULTIPLY', M('POWER', M('ADD', dv, .001), .8), 60.0))
+    lat = M('POWER', M('ABSOLUTE', M('SINE', ph)), 24.0)
+    mid = M('SUBTRACT', 1.0, M('MINIMUM', 1.0, M('DIVIDE', dv, .012)))
+    veins = M('MAXIMUM', mid, M('MULTIPLY', lat, .5))
+    # a few tears from the edge along the veins (banana leaves split)
+    tear = M('MULTIPLY', M('GREATER_THAN', M('SINE', M('MULTIPLY', ph, .071)), .992),
+             M('GREATER_THAN', dv, M('MULTIPLY', hw, .5)))
+    alpha = M('MULTIPLY', inside, M('SUBTRACT', 1.0, tear))
+    # colour: dark base → light toward the tip and edges, per-leaf variation
+    grad = M('MINIMUM', 1.0, M('ADD', M('MULTIPLY', U, .55), M('MULTIPLY', M('DIVIDE', dv, M('ADD', hw, .001)), .4)))
     gc = n.new('ShaderNodeMix'); gc.data_type = 'RGBA'
-    gc.inputs['A'].default_value = (*W.lin('#1d6b35'), 1); gc.inputs['B'].default_value = (*W.lin('#4fae4a'), 1)
-    edge_light = math('DIVIDE', dv, math('ADD', hw, .001))
-    l.new(edge_light, gc.inputs['Factor'])
-    vc = n.new('ShaderNodeMix'); vc.data_type = 'RGBA'
-    l.new(gc.outputs['Result'], vc.inputs['A']); vc.inputs['B'].default_value = (*W.lin('#b7e07a'), 1)
-    l.new(veins, vc.inputs['Factor'])
+    gc.inputs['A'].default_value = (*W.lin('#1b5e2e'), 1); gc.inputs['B'].default_value = (*W.lin('#5aa83f'), 1)
+    l.new(grad, gc.inputs['Factor'])
+    oi = n.new('ShaderNodeObjectInfo')
+    hue = n.new('ShaderNodeHueSaturation')
+    l.new(gc.outputs['Result'], hue.inputs['Color'])
+    hshift = M('ADD', .46, M('MULTIPLY', oi.outputs['Random'], .08))
+    l.new(hshift, hue.inputs['Hue'])
+    hv = M('ADD', .85, M('MULTIPLY', oi.outputs['Random'], .3))
+    l.new(hv, hue.inputs['Value'])
+    lam = hue.outputs['Color']
+    refl = n.new('ShaderNodeMix'); refl.data_type = 'RGBA'
+    l.new(lam, refl.inputs['A']); refl.inputs['B'].default_value = (*W.lin('#c8e68a'), 1)
+    l.new(M('MULTIPLY', veins, .35), refl.inputs['Factor'])
     pb = n.new('ShaderNodeBsdfPrincipled')
-    l.new(vc.outputs['Result'], pb.inputs['Base Color'])
-    pb.inputs['Roughness'].default_value = .45
-    tl = n.new('ShaderNodeBsdfTranslucent')
-    warm = n.new('ShaderNodeMix'); warm.data_type = 'RGBA'; warm.blend_type = 'MULTIPLY'; warm.inputs['Factor'].default_value = 1
-    l.new(vc.outputs['Result'], warm.inputs['A']); warm.inputs['B'].default_value = (*W.lin('#ffe2a0'), 1)
-    l.new(warm.outputs['Result'], tl.inputs['Color'])
-    body = n.new('ShaderNodeMixShader'); body.inputs[0].default_value = .5
+    l.new(refl.outputs['Result'], pb.inputs['Base Color'])
+    pb.inputs['Roughness'].default_value = .42
+    pb.inputs['Specular IOR Level'].default_value = .45
+    trc = n.new('ShaderNodeMix'); trc.data_type = 'RGBA'; trc.blend_type = 'MULTIPLY'; trc.inputs['Factor'].default_value = 1
+    l.new(lam, trc.inputs['A']); trc.inputs['B'].default_value = (*W.lin('#fff0b0'), 1)
+    dark = n.new('ShaderNodeMix'); dark.data_type = 'RGBA'
+    l.new(trc.outputs['Result'], dark.inputs['A']); dark.inputs['B'].default_value = (*W.lin('#1a3a14'), 1)
+    l.new(M('MULTIPLY', veins, .55), dark.inputs['Factor'])
+    tl = n.new('ShaderNodeBsdfTranslucent'); l.new(dark.outputs['Result'], tl.inputs['Color'])
+    body = n.new('ShaderNodeMixShader'); body.inputs[0].default_value = .55
     l.new(pb.outputs[0], body.inputs[1]); l.new(tl.outputs[0], body.inputs[2])
-    em = n.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = .18
-    l.new(vc.outputs['Result'], em.inputs['Color'])
+    em = n.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = .12
+    l.new(dark.outputs['Result'], em.inputs['Color'])
     lit = n.new('ShaderNodeAddShader'); l.new(body.outputs[0], lit.inputs[0]); l.new(em.outputs[0], lit.inputs[1])
     tr = n.new('ShaderNodeBsdfTransparent')
     mx = n.new('ShaderNodeMixShader')
@@ -453,55 +527,52 @@ def leaf_mesh(name, length, width, bend=.18, twist=.25):
     return W.link(bpy.data.objects.new(name, me))
 
 
+
 def leaf_curtain(cam, frames=8):
-    """Leaf wipe (P02 → P03): a few big banana/heliconia leaves sweep up through the lens, backlit warm, with
-    motion blur, and the last frame is 100 % leaf (a final broad leaf closes the gap)."""
-    import bmesh as _bm  # noqa: F401  (leaf_mesh uses bmesh)
-    rnd = random.Random(7)
+    """Leaf wipe (P02 → P03): three banana leaves at different depths sweep up through the lens, backlit warm,
+    with motion blur; then a broad leaf lands in close-up and fills the frame. Focus pulls to it (see camera_rig),
+    so the last frame is a sharp, backlit leaf with its veins — the frame the game crossfades from."""
+    rnd = random.Random(11)
     mat = leaf_material()
     f0 = N_FRAMES - frames
-    specs = [(-.32, .62, 25, 2.0, .62), (.3, .7, -30, 2.2, .7), (-.05, .55, 8, 1.9, .55), (.42, .82, -55, 2.4, .8),
-             (-.48, .78, 50, 2.3, .75), (.08, .9, -12, 2.6, .9)]
-    for k, (x, depth, roll, length, width) in enumerate(specs):
-        leaf = leaf_mesh(f'leafwipe{k}', length, width, bend=rnd.uniform(.08, .2), twist=rnd.uniform(-.3, .3))
+    specs = [(-.35, 1.25, 28, 2.4, .8, 0), (.38, .9, -32, 2.2, .72, 1), (-.02, .65, 12, 2.0, .62, 2)]
+    for k, (x, depth, roll, length, width, delay) in enumerate(specs):
+        leaf = leaf_mesh(f'leafwipe{k}', length, width, bend=rnd.uniform(.1, .2), twist=rnd.uniform(-.35, .35))
         leaf.data.materials.append(mat)
         holder = W.empty(f'leafwipe_h{k}', (0, 0, 0), parent=cam)
         leaf.parent = holder
         leaf.location = (0, -length * .55, 0)
-        leaf.rotation_euler = (math.radians(rnd.uniform(-25, 10)), 0, 0)   # facing the lens, length pointing up
+        leaf.rotation_euler = (math.radians(rnd.uniform(-25, 5)), math.radians(rnd.uniform(-15, 15)), 0)
         holder.rotation_euler = (0, 0, math.radians(roll))
-        start = f0 + k
-        for f, y in ((start - 1, -1.9), (start, -1.55), (N_FRAMES, -.05 + .1 * rnd.random())):
+        start = f0 + delay
+        for f, y in ((start - 1, -2.2), (start, -1.8), (N_FRAMES, -.1 + .15 * rnd.random())):
             holder.location = (x, y, -depth)       # camera space: -Z forward, +Y up
             holder.keyframe_insert('location', frame=f)
         for f, hide in ((0, True), (start - 2, True), (start - 1, False)):
             leaf.hide_render = hide
             leaf.keyframe_insert('hide_render', frame=f)
-    # the closing leaf: broad, no tears in its centre, lands last and covers the lens completely
-    big = leaf_mesh('leafwipe_close', 3.0, 1.9, bend=.05, twist=.0)
+    big = leaf_mesh('leafwipe_close', 2.6, 1.6, bend=.12, twist=.15)
     big.data.materials.append(mat)
     hb = W.empty('leafwipe_hclose', (0, 0, 0), parent=cam)
     big.parent = hb
-    big.location = (0, -1.5, 0)
-    big.rotation_euler = (math.radians(-8), 0, 0)
-    for f, y in ((N_FRAMES - 4, -2.6), (N_FRAMES, .0)):
-        hb.location = (0, y, -.45)
+    big.location = (0, -1.3, 0)
+    big.rotation_euler = (math.radians(-12), math.radians(8), 0)
+    hb.rotation_euler = (0, 0, math.radians(-28))       # the midrib crosses the frame on a diagonal
+    for f, y in ((N_FRAMES - 4, -2.4), (N_FRAMES - 1, -.15), (N_FRAMES, -.05)):
+        hb.location = (.05, y, -.42)
         hb.keyframe_insert('location', frame=f)
     for f, hide in ((0, True), (N_FRAMES - 5, True), (N_FRAMES - 4, False)):
         big.hide_render = hide
         big.keyframe_insert('hide_render', frame=f)
-    # warm backlight behind the leaves (the sun through the canopy)
-    bl = W.area('LEAF_BACKLIGHT', (0, 0, 0), (0, 0, -1), 2.5, '#ffd79a', 0)
+    bl = W.area('LEAF_BACKLIGHT', (0, 0, 0), (0, 0, -1), 3.0, '#ffd890', 0)
     bl.parent = cam
-    bl.location = (0, .3, -2.6)
+    bl.location = (.4, .5, -2.4)
     bl.rotation_euler = (0, 0, 0)
     bl.data.energy = 0
     bl.data.keyframe_insert('energy', frame=f0 - 1)
-    bl.data.energy = 900
+    bl.data.energy = 1400
     bl.data.keyframe_insert('energy', frame=f0 + 2)
-    # motion blur only for the wipe (not animatable: frame_set_blur() switches it per rendered frame)
     bpy.context.scene.render.motion_blur_shutter = .6
-
 
 
 def film_world():
@@ -517,14 +588,16 @@ def film_world():
     ramp = n.new('ShaderNodeValToRGB'); ramp.name = 'SKY'
     ramp.color_ramp.interpolation = 'EASE'
     els = ramp.color_ramp.elements
-    els[0].position, els[0].color = 0.0, (*W.lin('#6d4a35'), 1)
-    els[1].position, els[1].color = 1.0, (*W.lin('#26303d'), 1)
-    e = els.new(.42); e.color = (*W.lin('#c88a55'), 1)
-    e2 = els.new(.7); e2.color = (*W.lin('#6a5a58'), 1)
+    SKY_P01 = [(0.0, '#4c3f45'), (.36, '#a5735a'), (.47, '#f6c08c'), (.53, '#d7a487'), (.68, '#7d7c94'),
+               (1.0, '#25324a')]                     # warm low haze, a narrow bright horizon, cool upper sky
+    els[0].position, els[0].color = SKY_P01[0][0], (*W.lin(SKY_P01[0][1]), 1)
+    els[1].position, els[1].color = SKY_P01[-1][0], (*W.lin(SKY_P01[-1][1]), 1)
+    for pos, c in SKY_P01[1:-1]:
+        e = els.new(pos); e.color = (*W.lin(c), 1)
     l.new(sep.outputs['Y'], ramp.inputs[0])
     # sun glow behind the arch (screen-space, aspect corrected)
     dx = n.new('ShaderNodeMath'); dx.operation = 'SUBTRACT'; dx.inputs[1].default_value = .7
-    dy = n.new('ShaderNodeMath'); dy.operation = 'SUBTRACT'; dy.inputs[1].default_value = .5
+    dy = n.new('ShaderNodeMath'); dy.operation = 'SUBTRACT'; dy.inputs[1].default_value = .49
     l.new(sep.outputs['X'], dx.inputs[0]); l.new(sep.outputs['Y'], dy.inputs[0])
     asp = n.new('ShaderNodeMath'); asp.operation = 'MULTIPLY'; asp.name = 'aspect'
     asp.inputs[1].default_value = 16 / 9
@@ -538,7 +611,7 @@ def film_world():
     hp = n.new('ShaderNodeMath'); hp.operation = 'POWER'; hp.inputs[1].default_value = 2.0
     l.new(halo.outputs['Result'], hp.inputs[0])
     disc = n.new('ShaderNodeMapRange')
-    disc.inputs['From Min'].default_value = .07; disc.inputs['From Max'].default_value = .05
+    disc.inputs['From Min'].default_value = .05; disc.inputs['From Max'].default_value = .035
     l.new(ln.outputs['Value'], disc.inputs['Value'])
     glow = n.new('ShaderNodeMix'); glow.data_type = 'RGBA'; glow.blend_type = 'SCREEN'; glow.name = 'GLOW'
     l.new(hp.outputs[0], glow.inputs['Factor'])
@@ -546,6 +619,35 @@ def film_world():
     sund = n.new('ShaderNodeMix'); sund.data_type = 'RGBA'; sund.name = 'DISC'
     l.new(disc.outputs['Result'], sund.inputs['Factor'])
     l.new(glow.outputs['Result'], sund.inputs['A']); sund.inputs['B'].default_value = (*W.lin('#fff1d6'), 1)
+    # 2–3 soft cloud strata, stretched noise in screen space, lit warm on the sun side
+    sx_ = n.new('ShaderNodeMath'); sx_.operation = 'MULTIPLY'; sx_.inputs[1].default_value = 1.3
+    sy_ = n.new('ShaderNodeMath'); sy_.operation = 'MULTIPLY'; sy_.inputs[1].default_value = 9.0
+    l.new(sep.outputs['X'], sx_.inputs[0]); l.new(sep.outputs['Y'], sy_.inputs[0])
+    sv_ = n.new('ShaderNodeCombineXYZ'); l.new(sx_.outputs[0], sv_.inputs[0]); l.new(sy_.outputs[0], sv_.inputs[1])
+    cn = n.new('ShaderNodeTexNoise'); cn.inputs['Scale'].default_value = 1.6; cn.inputs['Detail'].default_value = 6
+    cn.inputs['Roughness'].default_value = .55
+    l.new(sv_.outputs[0], cn.inputs['Vector'])
+    band = n.new('ShaderNodeValToRGB'); band.name = 'STRATA'
+    be = band.color_ramp.elements
+    be[0].position, be[0].color = .5, (0, 0, 0, 1)
+    be[1].position, be[1].color = .95, (0, 0, 0, 1)
+    for pos, v in ((.54, .0), (.59, .6), (.635, .0), (.655, .0), (.71, .5), (.76, .0), (.79, .0), (.85, .35), (.9, .0)):
+        e = be.new(pos); e.color = (v, v, v, 1)
+    l.new(sep.outputs['Y'], band.inputs[0])
+    shp = n.new('ShaderNodeMapRange')
+    shp.inputs['From Min'].default_value = .45; shp.inputs['From Max'].default_value = .7
+    l.new(cn.outputs['Fac'], shp.inputs['Value'])
+    cm_ = n.new('ShaderNodeMath'); cm_.operation = 'MULTIPLY'
+    l.new(band.outputs['Color'], cm_.inputs[0]); l.new(shp.outputs['Result'], cm_.inputs[1])
+    sunside = n.new('ShaderNodeMapRange')
+    sunside.inputs['From Min'].default_value = .2; sunside.inputs['From Max'].default_value = .85
+    l.new(sep.outputs['X'], sunside.inputs['Value'])
+    ccol = n.new('ShaderNodeMix'); ccol.data_type = 'RGBA'
+    ccol.inputs['A'].default_value = (*W.lin('#a8a0b4'), 1); ccol.inputs['B'].default_value = (*W.lin('#ffe1bf'), 1)
+    l.new(sunside.outputs['Result'], ccol.inputs['Factor'])
+    strata = n.new('ShaderNodeMix'); strata.data_type = 'RGBA'; strata.name = 'STRATA_MIX'
+    l.new(cm_.outputs[0], strata.inputs['Factor'])
+    l.new(sund.outputs['Result'], strata.inputs['A']); l.new(ccol.outputs['Result'], strata.inputs['B'])
     # calmer, darker left side (text zone): a soft horizontal multiply
     left = n.new('ShaderNodeMapRange')
     left.inputs['From Min'].default_value = .0; left.inputs['From Max'].default_value = .5
@@ -553,7 +655,7 @@ def film_world():
     l.new(sep.outputs['X'], left.inputs['Value'])
     calm = n.new('ShaderNodeMix'); calm.data_type = 'RGBA'; calm.blend_type = 'MULTIPLY'; calm.name = 'CALM'
     calm.inputs['Factor'].default_value = 1
-    l.new(sund.outputs['Result'], calm.inputs['A'])
+    l.new(strata.outputs['Result'], calm.inputs['A'])
     cl = n.new('ShaderNodeCombineColor'); l.new(left.outputs['Result'], cl.inputs[0])
     l.new(left.outputs['Result'], cl.inputs[1]); l.new(left.outputs['Result'], cl.inputs[2])
     l.new(cl.outputs[0], calm.inputs['B'])
@@ -566,7 +668,8 @@ def film_world():
     l.new(mx.outputs[0], n['World Output'].inputs['Surface'])
     bpy.context.scene.world = w
     # P02: everything drifts to the jungle mist (the game's first frame)
-    for f, cols in ((A1, ('#6d4a35', '#c88a55', '#6a5a58', '#26303d')), (N_FRAMES, ('#7fc6a6', '#a7dcc4', '#8fd0b4', '#5e9c88'))):
+    for f, cols in ((A1, tuple(c for _, c in SKY_P01)),
+                    (N_FRAMES, ('#7fc6a6', '#a7dcc4', '#c9ecd8', '#b3e0c9', '#8fd0b4', '#5e9c88'))):
         order = sorted(ramp.color_ramp.elements, key=lambda x: x.position)
         for el, c in zip(order, cols):
             el.color = (*W.lin(c), 1)
@@ -580,11 +683,16 @@ def film_world():
 def lighting(volume=False):
     """P01 light: low golden sun from upper left in front (long warm light), amber rim from the sun-glow side,
     sky fill, and a warm bounce aimed at the temple stairs so Mara starts in light, not in the arch's shadow."""
-    key = W.sun('KEY', (-.55, -.47, .62), '#ffcf98', 3.6, angle=1.8)
+    key = W.sun('KEY', (-.55, -.47, .62), '#ffcf98', 3.2, angle=1.8)
     W.area('RIM', (6.0, 11.0, 5.5), (0, .5, 1.4), 7, '#ffb877', 2000)
     W.area('FILL', (12, -8, 5), (0, 0, 1.2), 12, '#9fb8dc', 700)
-    stairs = W.area('STAIRS_BOUNCE', (1.2, -1.6, 2.9), (.22, .75, 1.3), 1.0, '#ffd2a0', 55)
-    stairs.data.spread = math.radians(35)     # a tight warm pool on the treads where Mara stands
+    stairs = W.area('STAIRS_BOUNCE', (1.4, -2.6, 2.4), (.05, .4, 1.4), 1.2, '#ffd8aa', 55)
+    stairs.data.spread = math.radians(40)     # Mara's face light: linked to Mara only (main()), so no stone blows out
+    keel = W.area('KEEL_BOUNCE', (.5, -3.0, -9.0), (0, -1.0, -2.5), 14, '#ffc48a', 0)   # warm bounce under the keel (P02)
+    keel.data.energy = 0
+    keel.data.keyframe_insert('energy', frame=A1 - 12)
+    keel.data.energy = 5200
+    keel.data.keyframe_insert('energy', frame=A1)
     film_world()
     W.set_fog('#a8805e', 26, .028, .7)          # warm aerial perspective: far islands go to amber silhouettes
     g = bpy.data.node_groups['DepthFog']
@@ -745,7 +853,7 @@ def mara_film():
 
 # ----------------------------------------------------------------------------- camera (P01 → P02, one take)
 T0 = Vector((.0, .3, 1.15))          # P01 aim (closer: Mara >= 12 % of the frame height at rest)
-AZ, PITCH, DIST = math.radians(33), math.radians(18), 16.8
+AZ, PITCH, DIST = math.radians(25), math.radians(18), 16.8
 C0 = T0 + DIST * Vector((math.sin(AZ) * math.cos(PITCH), -math.cos(AZ) * math.cos(PITCH), math.sin(PITCH)))
 SHIFT_X = -.26                       # pushes the island into the right 58 %; the left third is the text zone
 
@@ -786,8 +894,15 @@ def camera_rig(focus):
         aim = m + Vector((0, 0, .5 * (1 - u) - .2 * u))   # Mara a little above centre (~40 % from the top)
         key(f, m + off * (.85 + .15 * u), aim, 28 if f > A1 + 10 else 34, 0)
     cam.data.dof.use_dof = True
-    cam.data.dof.focus_object = focus
     cam.data.dof.aperture_fstop = 4.0
+    # focus follows Mara, then pulls to the closing leaf in the last frames (sharp veins on the final frame)
+    for f in list(range(0, N_FRAMES - 6, 6)) + [N_FRAMES - 6]:
+        sc.frame_set(f)
+        bpy.context.view_layer.update()
+        cam.data.dof.focus_distance = (focus.matrix_world.translation - cam.matrix_world.translation).length
+        cam.data.dof.keyframe_insert('focus_distance', frame=f)
+    cam.data.dof.focus_distance = .45
+    cam.data.dof.keyframe_insert('focus_distance', frame=N_FRAMES - 1)
     cam.data.sensor_width = 36
     cam.data.sensor_fit = 'HORIZONTAL'
     sc.camera = cam
@@ -810,6 +925,13 @@ def main():
     focus = mara_film()
     camera_rig(focus)
     sc = bpy.context.scene
+    # light linking: the stairs light only lights Mara (her face at rest), never the pale stone
+    lit = bpy.data.collections.new('MaraLit')
+    sc.collection.children.link(lit)
+    for o in bpy.data.objects:
+        if o.type == 'MESH' and o.name.startswith('Hero'):
+            lit.objects.link(o)
+    bpy.data.objects['STAIRS_BOUNCE'].light_linking.receiver_collection = lit
     sc.frame_start, sc.frame_end = 0, N_FRAMES
     settings(res, samples)
     sc.render.fps = FPS
