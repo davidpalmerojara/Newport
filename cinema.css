@@ -291,7 +291,7 @@
 
 [data-demo-stage]:is([data-state='playing'], [data-state='complete']) .mara-demo-intro,
 [data-demo-stage]:not([data-state='loading']) .mara-demo-loading,
-[data-demo-stage]:is([data-state='loading'], [data-state='unavailable']) [data-demo-start],
+[data-demo-stage][data-state='unavailable'] [data-demo-start],
 [data-demo-stage]:not([data-state='unavailable']) .mara-demo-unavailable,
 [data-demo-stage][data-state='paused'] [data-demo-start] span:first-child,
 [data-demo-stage]:not([data-state='paused']) [data-demo-start] span:last-child {
@@ -1197,4 +1197,35 @@ html:is([data-adventure="liana"], [data-adventure^="tesela."], [data-adventure="
   letter-spacing: .06em;
   text-shadow: 0 1px 2px #0009;
   pointer-events: none;
+}
+
+/* While the level loads, «Tomar el control» stays in place (and keeps focus). */
+[data-demo-stage][data-state='loading'] [data-demo-start] {
+  opacity: .55;
+  cursor: progress;
+}
+
+/* QA M6: the pantalla note on its own readable card, never cut off. */
+.pantalla-note {
+  top: 1.2rem;
+  bottom: auto;
+  max-width: min(32ch, calc(100% - 2.5rem));
+  padding: .8rem 1rem;
+  border-radius: 6px;
+  background: #e9e7dff0;
+  box-shadow: 0 6px 18px #10121618;
+}
+
+/* QA M5: on touch screens the paused panel sits below the controls bar. */
+@media (pointer: coarse) {
+  [data-demo-stage][data-state='paused'] .mara-demo-intro {
+    top: 5.5rem;
+  }
+}
+
+/* QA M4: a solid scrim behind the whole mobile hero copy (live 3D and poster). */
+@media (max-width: 760px) {
+  .cinema-home .hero-copy {
+    background: linear-gradient(#101216f5 0, #101216ee 88%, #10121600);
+  }
 }

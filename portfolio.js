@@ -70,6 +70,11 @@
         "Mara’s photo: Tesela’s glazed arch over the pool",
       );
     });
+    const stagePoster = query("[data-demo-stage] > picture img");
+    if (stagePoster) stagePoster.alt = say("Mara bajo un arco al inicio del Umbral de la selva", "Mara under an arch at the start of the Jungle Threshold");
+    const teselaPoster = query(".cinema-stills img");
+    if (teselaPoster) teselaPoster.alt = say("Mara en la plataforma de Tesela, ante el arco esmaltado y el estanque", "Mara on the Tesela platform, by the glazed arch and the pool");
+    if (query(".cinema-home")) document.title = say("David Palmero | Desarrollador web full stack", "David Palmero | Full stack web developer");
     store.set("portfolio-language", lang);
     syncLanguageUrl();
     document.dispatchEvent(new CustomEvent("portfolio-language", { detail: { lang } }));

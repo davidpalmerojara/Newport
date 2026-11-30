@@ -29,6 +29,19 @@ const SCENES = {
 };
 
 const root = document.documentElement;
+
+let webgl;
+/** Can this browser create a WebGL context at all? (checked once, no three.js needed) */
+function webglAvailable() {
+  if (webgl !== undefined) return webgl;
+  try {
+    const canvas = document.createElement('canvas');
+    webgl = Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+  } catch {
+    webgl = false;
+  }
+  return webgl;
+}
 if (document.querySelector('#umbral-mara') && document.querySelector('#proyeccion')) boot();
 
 function boot() {
@@ -55,7 +68,12 @@ function boot() {
     stage,
     /** Resolve the shared renderer (null when WebGL is unavailable). */
     getRenderer() {
-      // three.js (the largest chunk) is never requested before the first contentful paint.
+      // three.js (the largest chunk) is never requested before the first contentful
+      // paint, nor at all when the browser has no WebGL (QA M7).
+      if (!webglAvailable()) {
+        fallBack('webgl-unavailable');
+        return (rendererPromise ??= Promise.resolve(null));
+      }
       rendererPromise ??= afterFirstPaint().then(() => Promise.all([import('three'), import('./renderer.js')])).then(([three, { createSharedRenderer }]) => {
         ctx.three = three;
         const renderer = createSharedRenderer({ onLost: () => fallBack('webgl-context-lost') });
@@ -75,14 +93,19 @@ function boot() {
   ctx.director = director;
   quality.onChange(tier => { root.dataset.quality = tier; director.invalidate(); });
 
-  /** WebGL failed: still frames and full content, without changing the visitor's preference. */
+  /** WebGL failed: still frames and full content, without changing the visitor's preference,
+   *  and no toggle to switch an adventure that cannot run (QA M7). */
   function fallBack(reason) {
     root.dataset.app = reason;
-    setAdventure(false, { persist: false });
+    if (director.running) setAdventure(false, { persist: false });
+    else applyAdventureClass(false);
+    for (const button of document.querySelectorAll('.motion-toggle')) button.hidden = true;
+    root.dataset.webgl = 'off';
   }
 
   function currentSection() {
-    const probe = innerHeight * .4;
+    // The section under the header line (what the visitor is reading).
+    const probe = (document.querySelector('.site-header')?.offsetHeight ?? 76) + 12;
     for (const section of document.querySelectorAll('main > section[id]')) {
       const { top, bottom } = section.getBoundingClientRect();
       if (top <= probe && bottom > probe) return section.id;
@@ -179,7 +202,8 @@ function boot() {
   const syncChapters = () => { if (chapters) chapters.hidden = !root.classList.contains('adventure'); };
   new MutationObserver(syncChapters).observe(root, { attributes: true, attributeFilter: ['class'] });
 
-  const on = adventureWanted();
+  const on = adventureWanted() && webglAvailable();
+  if (!webglAvailable()) fallBack('webgl-unavailable');
   applyAdventureClass(on);
   syncChapters();
   root.dataset.app = on ? 'adventure' : 'still';

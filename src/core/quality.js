@@ -46,8 +46,9 @@ export function createQuality() {
     /** Pixel density cap and width cap for a surface of the given CSS width. */
     surface(cssWidth, mobile) {
       const s = quality.settings;
-      const cap = cssWidth > 850 ? s.density[0] : s.density[1];
-      return { density: Math.min(devicePixelRatio || 1, cap), maxWidth: s.maxWidth[mobile ? 1 : 0] };
+      const density = s.density ?? [1, 1];
+      const cap = cssWidth > 850 ? density[0] : density[1];
+      return { density: Math.min(devicePixelRatio || 1, cap), maxWidth: (s.maxWidth ?? [760, 400])[mobile ? 1 : 0] };
     },
     paintInterval(mobile) { return quality.settings.paintInterval?.[mobile ? 1 : 0] ?? 33; },
     /** Feed real frame intervals (ms) while a scene renders continuously. */

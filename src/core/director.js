@@ -28,6 +28,18 @@ export function createDirector({ timeline, scenes, ctx, states, quality }) {
   let anchor = null;
   const release = () => { anchor = null; };
   for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(type, release, { passive: true, capture: true });
+  // Our own jumps go to `expectedY`; any other scroll (scrollbar drag, find in
+  // page, a screen reader) also releases the anchor (QA m5).
+  let expectedY = null;
+  addEventListener('scroll', () => {
+    if (anchor && expectedY !== null && Math.abs(scrollY - expectedY) > 4) anchor = null;
+  }, { passive: true });
+  const jumpScroll = y => {
+    expectedY = y;
+    scrollTo({ top: y, behavior: 'instant' });
+  };
+  // Story position before a resize (QA m6): the beat and the progress inside it.
+  let lastWidth = innerWidth;
 
   function record(id) {
     if (!id) return null;
@@ -175,7 +187,22 @@ export function createDirector({ timeline, scenes, ctx, states, quality }) {
 
   function measure() {
     if (!running) return;
+    const widthChanged = innerWidth !== lastWidth;
+    lastWidth = innerWidth;
+    let keep = null;
+    if (widthChanged && !anchor && timeline.layout) {
+      const track = timeline.locate(scrollY);
+      const [start, end] = timeline.range(track);
+      keep = { track, f: end > start ? (scrollY - start) / (end - start) : 0 };
+    }
     timeline.measure();
+    if (keep) {
+      // Keep the visitor at the same point of the story, not the same scrollY.
+      const [start, end] = timeline.range(keep.track);
+      const y = Math.round(start + Math.min(1, Math.max(0, keep.f)) * (Number.isFinite(end) ? end - start : 0));
+      jumpScroll(y);
+      shownY = y;
+    }
     reanchor();
     schedule();
   }
@@ -187,7 +214,7 @@ export function createDirector({ timeline, scenes, ctx, states, quality }) {
       const track = timeline.forSection(anchor);
       const y = track ? timeline.rest(track) : scrollY;
       if (Math.abs(y - scrollY) > 1) {
-        scrollTo({ top: y, behavior: 'instant' });
+        jumpScroll(y);
         shownY = y;
         pendingJump = y;
         schedule();
@@ -282,7 +309,7 @@ export function createDirector({ timeline, scenes, ctx, states, quality }) {
       anchor = sectionId;
       exitCurrent(track, 0);
       active = null;
-      scrollTo({ top: y, behavior: 'instant' });
+      jumpScroll(y);
       shownY = clamp(y, 0, timeline.layout.maxScroll);
       pendingJump = shownY;
       if (track.scene) load(track.scene);

@@ -21,10 +21,11 @@ const rootFiles = [
 // template strings, the prebuilt level and its models, the comparator's worker
 // and wasm). assets/tesela is the old decoder that paxl/picklet still use
 // through script.js; the home page no longer loads it.
-const runtimeDirs = ['assets/app', 'assets/game', 'assets/mara', 'assets/posters', 'assets/tesela', 'assets/fonts', 'assets/licenses', 'assets/tesela-compare', 'assets/models'];
+const runtimeDirs = ['assets/app', 'assets/game', 'assets/mara', 'assets/tesela', 'assets/fonts', 'assets/licenses', 'assets/tesela-compare', 'assets/models'];
 const runtimeFiles = [
-  'assets/plates/mara-ruins.glb', 'assets/plates/mara-character.glb',
-  ...['mara-night', 'mara-tesela', 'mara-stairs', 'tesela-plate'].flatMap(n => [`assets/plates/${n}-720.webp`, `assets/plates/${n}-1440.webp`]),
+  // Loaded by the scenes by URL (photo beat, viewfinder).
+  'assets/posters/tesela-photo.webp',
+  'assets/posters/viewfinder/viewfinder-frame.svg', 'assets/posters/viewfinder/viewfinder-hud.svg',
   'output/pdf/david-palmero-jara-cv-es.pdf', 'output/pdf/david-palmero-jara-cv-en.pdf',
 ];
 

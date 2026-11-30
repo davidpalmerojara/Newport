@@ -23,20 +23,25 @@ let ws = null;
 const view = new THREE.PerspectiveCamera(22.9, 16 / 9, .02, 120);
 const corners = [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]];
 
-/** The image on the Tesela side of the comparator (pixel-identical WebP of the decode). */
+/**
+ * The comparator's current image, already in the page (QA m10): the decoded
+ * Tesela canvas/img on its Tesela side if it is there, otherwise the small WebP
+ * of its equal-size view (never the 700 KB lossless fallback).
+ */
 async function comparatorImage() {
   const comparator = await mountTesela().catch(() => null);
-  const manifest = comparator?.manifest;
   const id = comparator?.state.image ?? 'relieve';
-  const entry = manifest?.images.find(image => image.id === id) ?? manifest?.images[0];
-  const file = entry?.tesela.fallback?.file ?? 'relieve/tesela-q82.decoded.webp';
-  return { id, url: siteUrl(`assets/tesela-compare/${file}`) };
+  const node = document.querySelector('#comparador .tc-tesela-media canvas, #comparador .tc-tesela-media img');
+  if (node && (node.width || node.naturalWidth)) return { id: `${id}:decoded`, source: node };
+  const entry = comparator?.manifest?.images.find(image => image.id === id) ?? comparator?.manifest?.images[0];
+  const file = entry?.modes?.equalSize?.webp?.file ?? 'relieve/webp-q57.webp';
+  return { id: `${id}:webp`, url: siteUrl(`assets/tesela-compare/${file}`) };
 }
 
 async function ensureSurface() {
-  const { id, url } = await comparatorImage();
+  const { id, url, source } = await comparatorImage();
   if (surfaceFor === id && surface) return surface;
-  const next = createTiles(await loadImage(url));
+  const next = createTiles(source ?? await loadImage(url));
   paintScreen(next);
   surface = next;
   surfaceFor = id;

@@ -21,8 +21,7 @@ export function applyAdventureClass(on) {
   root.classList.toggle('adventure', on);
   root.classList.toggle('motion-paused', !on);
   for (const button of document.querySelectorAll('.motion-toggle')) {
-    button.hidden = false;
-    button.setAttribute('aria-pressed', String(!on));
+    button.hidden = root.dataset.webgl === 'off';
   }
 }
 
