@@ -21,7 +21,8 @@ for (const suite of run) {
   const file = path.join(repo, 'production/qa', FILES[suite] ?? `${suite}.mjs`);
   const t = Date.now();
   console.log(`\n=== ${suite} ===`);
-  const args = suite === 'static' ? ['--test', 'tests/'] : [file];
+  const tests = fs.readdirSync(path.join(repo, 'tests')).filter(f => f.endsWith('.test.mjs')).map(f => path.join('tests', f));
+  const args = suite === 'static' ? ['--test', ...tests] : [file];
   const res = spawnSync(process.execPath, args, { cwd: repo, stdio: suite === 'static' ? 'pipe' : 'inherit', encoding: 'utf8', timeout: 3 * 3600e3 });
   const json = path.join(OUT, `${suite}.json`);
   let items = fs.existsSync(json) ? JSON.parse(fs.readFileSync(json, 'utf8')).items : [];

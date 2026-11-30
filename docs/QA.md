@@ -8,7 +8,7 @@ reparta. QA no arregla código de producto (salvo textos/ARIA triviales de `inde
 
 ```sh
 ln -s <checkout con node_modules>/node_modules node_modules   # o npm ci
-npm run qa:static        # segundos: node --test tests/ (sin navegador)
+npm run qa:static        # segundos: node --test tests/*.test.mjs (sin navegador)
 npm run qa:quick         # ~5 min: static + build + seo + a11y + comparator
 npm run qa               # todo (≈ 1–1,5 h en una máquina sin GPU)
 npm run qa -- game narrative   # solo algunas suites
@@ -48,8 +48,8 @@ completo tarda ≈ 1–1,5 h aquí). ✔ pasa · ✘ falla · ⚠ aviso.
 
 | Área | ✔ | ✘ | ⚠ | Qué falla / avisa |
 | --- | --- | --- | --- | --- |
-| static (`node --test tests/`) | 6 | 1 | 0 | CSS en línea de `src/game/ui.js` contra la CSP (M2) |
-| build (bundle no-op, check, lint, test, build, dist) | 9 | 0 | 2 | 2 rutas referenciadas no encontradas por `build.mjs` (externas/opcionales; el enlace a enlace de `dist/` pasa: 278 destinos); ~3,7 MB sin usar en `dist/` (m12) |
+| static (`node --test tests/*.test.mjs`) | 6 | 1 | 0 | CSS en línea de `src/game/ui.js` contra la CSP (M2) |
+| build (bundle no-op, check, lint, test, build, dist) | 9 | 0 | 2 | 2 rutas referenciadas no encontradas por `build.mjs` (externas/opcionales; el enlace a enlace de `dist/` pasa: 278 destinos); 35 archivos, 3,6 MB sin usar en `dist/` (m12) |
 | seo / contenido (ES, EN, sin JS) | 56 | 0 | 0 | — |
 | a11y: axe (aventura arriba y en contacto, reducido, EN, móvil, sin JS; tesela, credits, privacy, mara-vey) | 10 | 0 | 0 | 0 infracciones serias/críticas; solo «revisar contraste» de texto sobre imágenes (lo mide la suite en píxeles) |
 | a11y: estructura, idioma | 8 | 1 | 0 | `alt` en español con EN (m7) |
