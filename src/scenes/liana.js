@@ -11,7 +11,7 @@
 import { between, clamp, ease, mix } from '../core/util.js';
 import { loadGame } from './shared/game.js';
 import { loadPhoto } from './shared/photo.js';
-import { lightMara, maraHolder, takeMara } from './shared/mara.js';
+import { lightMara, loadMara, maraHolder, prebake, takeMara } from './shared/mara.js';
 import { DIORAMA_MARA_SCALE, THREE, cameraFor, configureRenderer, loadProp, renderDiorama } from './shared/dioramas.js';
 
 let game = null;
@@ -38,6 +38,8 @@ const BEAT = () => [
   ['letGoLand', {}],
   ['walkTo', { point: set.spot, speed: .9, face: set.yaw }],
 ];
+
+const beatOptions = () => ({ from: { position: rope.curve.getPoint(rope.gripT), yaw: set.yaw }, key: 'liana-tesela' });
 
 function take(ctx) {
   const mara = ctx.mara;
@@ -132,6 +134,8 @@ export default {
     ]);
     set = photo;
     rope = await setupRope(ctx, photo);
+    await loadMara(ctx).catch(() => null);
+    prebake(ctx, BEAT(), beatOptions(), set.groundAt)?.then(result => { if (result?.duration) beatDuration = result.duration; });
   },
   enter(ctx) {
     ctx.director.claimCamera('liana');
@@ -149,7 +153,7 @@ export default {
     let baking = false;
     if (mara?.scrub) {
       take(ctx);
-      const result = mara.scrub(BEAT(), between(shown, .05, .97) * beatDuration, { from: { position: rope.curve.getPoint(rope.gripT), yaw: set.yaw }, key: 'liana-tesela' });
+      const result = mara.scrub(BEAT(), between(shown, .05, .97) * beatDuration, beatOptions());
       if (result.duration) beatDuration = result.duration;
       baking = result.duration === null;
     }

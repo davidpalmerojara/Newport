@@ -13,7 +13,7 @@ import { between, ease, mix, siteUrl } from '../../core/util.js';
 import { loadImage } from '../../core/loader.js';
 import { once } from '../../core/loader.js';
 import { drawMosaic, sampleMosaic } from '../../../mara-mosaic.js';
-import { lightMara, loadMara, maraHolder, takeMara } from './mara.js';
+import { lightMara, loadMara, maraHolder, prebake, takeMara } from './mara.js';
 import { DIORAMA_MARA_SCALE, THREE, cameraFor, configureRenderer, loadDiorama, loadProp, renderDiorama, skyCss } from './dioramas.js';
 
 const PHOTO_ASPECT = 1.5;
@@ -44,6 +44,7 @@ export const loadPhoto = once(async ctx => {
     yaw: Math.atan2(target.x - spot.x, target.z - spot.z),
   };
   visual().style.setProperty('--sky', skyCss(d.background));
+  prebake(ctx, SHOOT(), shootOptions(), d.groundAt)?.then(result => { if (result?.duration) shootDuration = result.duration; });
   return set;
 });
 

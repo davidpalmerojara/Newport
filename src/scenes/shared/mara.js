@@ -54,3 +54,19 @@ export function lightMara(ctx, camera, from = [sun.x, sun.y, sun.z]) {
   camera.updateMatrixWorld();
   toonUniforms(camera, new ctx.three.Vector3(...from).normalize(), performance.now() / 1000);
 }
+
+/**
+ * Bake a scrubbed beat ahead of time (idle chunks), on the beat's own ground:
+ * the bake's twin copies Mara's ground and scale when it is created.
+ */
+export function prebake(ctx, seq, opts, groundAt) {
+  const mara = ctx.mara;
+  if (!mara?.bake) return null;
+  const previous = mara.groundAt;
+  mara.setGround(groundAt);
+  try {
+    return mara.bake(seq, opts).catch(() => null);
+  } finally {
+    mara.setGround(previous);
+  }
+}
