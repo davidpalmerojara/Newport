@@ -3,6 +3,7 @@ import {
   OrthographicCamera, PCFShadowMap, Quaternion, Raycaster, Scene, Vector3, WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 import { createMaraShot, maraDuration } from './mara-shot.js';
 import { createCameraProp } from './mara-camera.js';
@@ -60,18 +61,30 @@ function stoneFinish(material, glaze, chalk, isArch) {
   };
 }
 
-export async function openScene() {
-  const renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
-  try {
+/**
+ * The live diorama of the home page (ruins + Mara + camera prop + workspace).
+ * It draws into the SHARED renderer owned by src/core (one three.js, one WebGL
+ * context); callers copy `renderer.domElement` into their own 2D surfaces.
+ * Temporary adapter until src/mara (rig) and the art agent's scenes land.
+ */
+export async function openScene({ renderer, assetBase, quality = {} } = {}) {
+  const owned = !renderer;
+  renderer ??= new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
+  const base = assetBase ?? new URL('./', import.meta.url).href;
+  // The shared renderer may have been configured by another scene: restore ours.
+  function configure() {
     renderer.setClearColor(0, 0);
     renderer.toneMapping = AgXToneMapping;
     renderer.toneMappingExposure = 1.08;
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = quality.shadows !== false;
     renderer.shadowMap.type = PCFShadowMap;
+  }
+  try {
+    configure();
 
     const loader = new GLTFLoader();
     const [environment, character] = await Promise.all(['mara-ruins', 'mara-character'].map(name =>
-      loader.loadAsync(new URL(`./${name}.glb`, import.meta.url).href)));
+      loader.loadAsync(new URL(`${name}.glb`, base).href)));
     const scene = new Scene();
     environment.scene.updateMatrixWorld(true);
     const bedrock = [];
@@ -86,6 +99,8 @@ export async function openScene() {
       floorRay.intersectObjects(bedrock, false, intersections);
       return intersections[0]?.point.y ?? -.16;
     }
+    // An untouched copy of the character for src/mara (the keyframed actor below poses the original).
+    const characterGltf = { ...character, scene: cloneSkinned(character.scene) };
     const { actor, move, explore, reachHands, handCenter, work, restoreHands } = createMaraShot(character.scene, groundAt);
     const { camera: cameraProp, screen, aspect: photoAspect } = createCameraProp();
     scene.add(environment.scene, actor, cameraProp);
@@ -115,7 +130,7 @@ export async function openScene() {
     const key = new DirectionalLight(0xffd8ae, 2.40);
     key.position.set(-3.6, 9, 6);
     key.castShadow = true;
-    key.shadow.mapSize.setScalar(1024);
+    key.shadow.mapSize.setScalar(quality.shadowMapSize ?? 1024);
     Object.assign(key.shadow.camera, { left: -7, right: 7, top: 8, bottom: -6, far: 24 });
     key.shadow.camera.updateProjectionMatrix();
     key.shadow.normalBias = .035;
@@ -152,12 +167,27 @@ export async function openScene() {
       glyph.emissiveIntensity = .19 + .20 * enamel;
     }
 
-    function framing(view) {
+    // The shared Mara of src/mara (createMara) can replace the keyframed actor
+    // beat by beat: draw({ actor: 'external' }) shows her instead.
+    let external = null;
+    let externalShown = false;
+    function adopt(object3d) {
+      external = object3d;
+      object3d.traverse(object => {
+        if (!object.isMesh) return;
+        object.castShadow = true;
+        object.frustumCulled = false;
+      });
+      object3d.visible = false;
+      scene.add(object3d);
+    }
+
+    function framing(view, target = externalShown ? external : actor) {
       scene.updateMatrixWorld();
-      const foot = projection.setFromMatrixPosition(actor.matrixWorld).project(view);
+      const foot = projection.setFromMatrixPosition(target.matrixWorld).project(view);
       const x = (foot.x + 1) / 2;
       const y = (1 - foot.y) / 2;
-      const head = projection.setFromMatrixPosition(actor.matrixWorld);
+      const head = projection.setFromMatrixPosition(target.matrixWorld);
       head.y += bodyHeight;
       head.project(view);
       return { x, y, height: y - (1 - head.y) / 2 };
@@ -194,7 +224,7 @@ export async function openScene() {
       camera.setViewOffset(width, height, (x - crop / 2) * width, (y - crop / 2) * height, width * crop, height * crop);
     }
 
-    function draw({ width, aspect = 6 / 5, seconds = maraDuration, roaming = false, orbit = 0, enamel = 0, lime = 0, push = 0, sun = 0, hideActor = false, photo = null, photoZoom = 0 }) {
+    function draw({ width, aspect = 6 / 5, seconds = maraDuration, roaming = false, orbit = 0, enamel = 0, lime = 0, push = 0, sun = 0, hideActor = false, photo = null, photoZoom = 0, actor: who = 'legacy' }) {
       if (renderer.getContext().isContextLost()) return null;
       const height = Math.round(width / aspect);
       if (canvas.width !== width || canvas.height !== height) renderer.setSize(width, height, false);
@@ -205,13 +235,16 @@ export async function openScene() {
       camera.zoom = 1 + push;
       camera.clearViewOffset();
       camera.updateMatrixWorld();
-      if (roaming && seconds >= maraDuration) canvas.dataset.motion = explore(seconds - maraDuration);
+      externalShown = who === 'external' && Boolean(external);
+      if (externalShown) canvas.dataset.motion = 'mara';
+      else if (roaming && seconds >= maraDuration) canvas.dataset.motion = explore(seconds - maraDuration);
       else {
         move(seconds);
         canvas.dataset.motion = 'jump';
       }
       actor.rotation.x = 0;
-      actor.visible = !hideActor;
+      actor.visible = !hideActor && !externalShown;
+      if (external) external.visible = externalShown && !hideActor;
       cameraProp.visible = false;
       if (photo !== null) photograph(photo);
       if (photoZoom && cameraProp.visible) zoomToScreen(width, height, photoZoom);
@@ -244,6 +277,7 @@ export async function openScene() {
         actor.visible = true;
         cameraProp.visible = false;
         environment.scene.visible = false;
+        if (external) external.visible = false;
         portrait.position.set(lerp(0, 8.6, settle), lerp(2.55, 6.15, settle), 20);
         portrait.lookAt(center);
         portrait.updateMatrixWorld();
@@ -259,7 +293,13 @@ export async function openScene() {
       };
     }
 
-    function traveler() {
+    function traveler({ yaw } = {}) {
+      if (externalShown) {
+        // Hand over from the shared Mara: start the dive from her stance and place.
+        move(maraDuration);
+        actor.position.copy(external.position);
+        if (yaw !== undefined) actor.rotation.y = yaw;
+      }
       const bones = [];
       actor.traverse(object => { if (object.isBone) bones.push({ object, start: object.quaternion.clone() }); });
       const originalYaw = actor.rotation.y;
@@ -281,6 +321,7 @@ export async function openScene() {
         actor.visible = true;
         cameraProp.visible = false;
         environment.scene.visible = false;
+        if (external) external.visible = false;
         portrait.position.copy(direction);
         portrait.position.x *= 1 - dive;
         portrait.position.y = lerp(direction.y, 1.6, dive);
@@ -312,15 +353,30 @@ export async function openScene() {
       return capturedMosaic;
     }
 
-    function drawWorkspace({ width, seconds = 0 }) {
-      if (renderer.getContext().isContextLost()) return null;
+    function ensureWorkspace() {
       if (!workspace) {
         const capture = captureMosaic();
         if (!capture) return null;
         workspace = createMaraWorkspace(environment.scene, capture);
       }
+      return workspace;
+    }
+
+    function drawWorkspace({ width, seconds = 0, actor: who = 'legacy' }) {
+      if (renderer.getContext().isContextLost()) return null;
+      if (!ensureWorkspace()) return null;
       const height = Math.round(width * 5 / 6);
       if (canvas.width !== width || canvas.height !== height) renderer.setSize(width, height, false);
+      if (who === 'external' && external?.parent === workspace.scene) {
+        // The shared Mara sits at the desk (the scene placed her in workspace.scene).
+        glaze.value = 0;
+        chalk.value = 0;
+        lightGlyph(0);
+        external.visible = true;
+        workspace.draw(seconds);
+        renderer.render(workspace.scene, workspace.camera);
+        return canvas;
+      }
       workspace.desk.add(actor);
       try {
         glaze.value = 0;
@@ -337,10 +393,12 @@ export async function openScene() {
       }
     }
 
-    return { draw, drawWorkspace, captureMosaic, traveler, lianaTraveler, framing: () => framing(camera), photoScreen: () => screen(camera), photoAspect, flashPosition, duration: maraDuration };
+    return { configure, adopt, groundAt, characterGltf, scene, draw, drawWorkspace, workspace: ensureWorkspace, captureMosaic, traveler, lianaTraveler, framing: () => framing(camera), photoScreen: () => screen(camera), photoAspect, flashPosition, duration: maraDuration };
   } catch (error) {
-    renderer.dispose();
-    renderer.forceContextLoss();
+    if (owned) {
+      renderer.dispose();
+      renderer.forceContextLoss();
+    }
     throw error;
   }
 }
