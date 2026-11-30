@@ -1081,3 +1081,14 @@ Hasta que la animática esté aprobada no se renderiza nada final.
 3. La frase de velocidad de codificación de Tesela: medirla y añadirla al manifiesto, o quitarla de la portada.
 4. ¿Se dispone del particionado real de bloques de Tesela? Decide si P07 es una ilustración.
 5. ¿Nivel completo (145 baldosas, de 35 a 50 s) o variante corta para la portada?
+
+### Respuestas de David (30-11-2026)
+
+1. **React y TypeScript:** ambos, en parte. Se usan en algunos proyectos de SYLTEC y en sus proyectos propios. Redactar sin
+   atribuir a SYLTEC proyectos concretos en React que no estén en `cv/content.js`.
+2. **Qué busca:** puestos full stack, abierto a modalidad. Línea de contacto: busca un puesto full stack; abierto a remoto,
+   híbrido o presencial.
+3. **Velocidad de codificación de Tesela:** la frase «de 10 a 20 veces más lento» ya está en `tesela.html` (página de David);
+   se mantiene con esa misma redacción.
+4. **Nivel:** variante corta para la portada (unos 15–20 s hasta la meta) y enlace al juego completo.
+5. **Chaqueta de Mara:** se oscurece solo en la web (ocre `#c49752` con costuras más oscuras); el juego no se toca.
