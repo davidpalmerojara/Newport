@@ -16,7 +16,7 @@ const header = () => document.querySelector('.site-header');
 const levelStage = () => document.querySelector('[data-demo-stage]');
 const heroSection = () => document.querySelector('.hero');
 
-function takeOff(ctx, progress, direction) { // eslint-disable-line no-unused-vars
+function takeOff(ctx, progress, direction) {
   const origin = locateMara(ctx);
   const ceiling = header().offsetHeight;
   if (!origin || origin.y - origin.height < ceiling || origin.y > innerHeight) return null;
