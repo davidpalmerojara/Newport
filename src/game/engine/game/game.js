@@ -172,6 +172,8 @@ export class Game {
     this.rescueTo = null;
     this.checkpoint = { x: s.x, y: s.y }; this.safeGround = { x: s.x, y: s.y }; this.safeT = 0;
     this.player = new Player(this, s.x, s.y);
+    this.hero.reclaim?.();
+    if (this.hero.root.parent !== this.scene) this.scene.add(this.hero.root);
     this.hero.resetSecondary?.();
     if (this.fx) this.fx.n = 0;
     this.camera.snap(this.player, this.level);
@@ -283,6 +285,7 @@ export class Game {
     this.renderT = t;
     this.camera.interpolate(alpha);
     const x = THREE.MathUtils.lerp(p.px, p.x, alpha), y = THREE.MathUtils.lerp(p.py, p.y, alpha);
+    if (this.hero.released) { this.heroShadow.visible = false; this.poseWorld(alpha, frameDt, t); return; }
     // liana swing (LIANA_SPEC §8.1): the rig tilts about her hands by φ
     const phi = p.pvisTh + (p.visTh - p.pvisTh) * alpha;
     if (phi !== 0) {
@@ -310,9 +313,14 @@ export class Game {
     const h = Math.max(0, p.y - gy);
     this.heroShadow.scale.setScalar(Math.max(0.35, 1 - h * 0.08));
     this.heroShadow.material.opacity = Math.max(0.25, 1 - h * 0.1);
+    this.poseWorld(alpha, frameDt, t);
+  }
+  /** Entities, environment, shared uniforms and particles for this frame. */
+  poseWorld(alpha, frameDt, t) {
     for (const e of this.entities) e.sync(alpha, t);
     for (const u of this.updaters) u(t, frameDt);
     updateSharedUniforms(this.camera.cam, this.sunDir, t);
+    this.hero.updateUniforms?.(this.camera.cam, this.sunDir, t);
     this.fx?.render?.(alpha, frameDt, this.camera.cam);
   }
 
@@ -327,6 +335,7 @@ export class Game {
     try { this.env?.dispose?.(); } catch (e) { console.warn('[env] dispose', e); }
     this.events.clear();
     this.fx?.clear?.();
+    this.hero?.release?.();
     if (this.hero?.root?.parent === this.scene) this.scene.remove(this.hero.root);
     this.R?.disposeScene?.(this.scene);
     this.scene.clear();

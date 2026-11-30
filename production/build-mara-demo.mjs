@@ -24,7 +24,7 @@ const assetsDir = path.join(root, 'assets/game');
 
 /** Every file the level requests (production/review-mara-demo.mjs checks: no 404, nothing unused). */
 export const MODELS = [
-  'hero',
+  // (Mara herself is the shared src/mara runtime: assets/mara/hero.glb, not part of the level)
   // kit props listed by src/game/level.js (+ the bridge plank for its '=' tiles)
   'rock_mossy_b', 'heliconia', 'ruin_pillar_b', 'monstera', 'vine_hang', 'fern', 'rope_bridge_segment',
   // world-1 environment (engine/render/env/layers.js, filtered for this level; cliff_falls on med / high, _lo on low)

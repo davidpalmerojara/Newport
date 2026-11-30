@@ -87,17 +87,18 @@ function scriptedRun(page) {
     const key = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true }));
     const plan = [   // take-off x (reached while grounded) → hold Jump for s
       { at: 13.7, hold: 0.14 },                                                    // the one-tile step
-      { at: 21.6, hold: 0.22 },                                                    // the pool gap
+      { at: 22.3, hold: 0.30 },                                                    // the pool gap
       { at: 31.3, hold: 0.12 }, { at: 32.4, hold: 0.12 }, { at: 33.4, hold: 0.14 },   // the carved stair
       { at: 46.7, hold: 0.26 },                                                    // off the ledge onto the liana
     ];
     const out = { samples: [], problems: [], t: 0, steps: 0, maxStep: 0 };
-    let next = 0, jumpUntil = -1, released = false, lastX = g.player.x, lastProgT = 0, px = g.player.x, py = g.player.y;
+    let next = 0, jumpUntil = -1, released = false, wasOnRope = false, lastX = g.player.x, lastProgT = 0, px = g.player.x, py = g.player.y;
     key('keydown', 'ArrowRight');
     dbg.onStep((dt) => {
       const p = g.player;
       out.t += dt; out.steps++;
-      if (g.state === 'play') {
+      const caught = !!p.liana !== wasOnRope; wasOnRope = !!p.liana;   // (the catch snaps her onto the rope: not a tunnel)
+      if (g.state === 'play' && !caught) {
         const d = Math.hypot(p.x - px, p.y - py);
         out.maxStep = Math.max(out.maxStep, d);
         if (d > 0.5) out.problems.push(`tunnel ${d.toFixed(2)} at x ${px.toFixed(2)}`);
@@ -110,6 +111,7 @@ function scriptedRun(page) {
       px = p.x; py = p.y;
       if (out.steps % 6 === 0) out.samples.push([+out.t.toFixed(2), +p.x.toFixed(2), +p.y.toFixed(2), g.state, p.liana ? 1 : 0]);
       if (jumpUntil >= 0 && out.t >= jumpUntil) { key('keyup', 'Space'); jumpUntil = -1; }
+      if (g.state === 'rescue') { next = plan.findIndex((q) => q.at >= g.safeGround.x - 0.01); released = false; out.rescues = (out.rescues ?? 0) + 1; }
       const st = plan[next];
       if (st && p.grounded && p.x >= st.at && g.state === 'play') { key('keydown', 'Space'); jumpUntil = out.t + st.hold; next++; }
       if (p.liana && !released && p.liana.th > 0.35 && p.liana.w > 0) { key('keydown', 'Space'); jumpUntil = out.t + 0.2; released = true; }
@@ -129,10 +131,11 @@ try {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
     const { errors, requests } = await open(page, '?q=low');
-    await page.waitForTimeout(800);
+    await page.waitForFunction(() => window.__game._debug.R.renderer.info.render.frame >= 2, null, { timeout: 120000 });
     await shot(page, 'd0-ready');
     const assetReqs = requests.filter((u) => u.includes('/assets/'));
-    assert.ok(assetReqs.every((u) => u.includes('/assets/game/')), `unexpected asset requests ${assetReqs.filter((u) => !u.includes('/assets/game/'))}`);
+    const mine = (u) => u.includes('/assets/game/') || u.endsWith('/assets/mara/hero.glb');   // (+ the shared Mara on this page)
+    assert.ok(assetReqs.every(mine), `unexpected asset requests ${assetReqs.filter((u) => !mine(u))}`);
     fs.writeFileSync(path.join(shots, 'requests.txt'), assetReqs.join('\n'));
     ok('mount desktop', `${assetReqs.length} asset files, ${errors.length} errors`);
     await page.click('#start');
@@ -144,7 +147,7 @@ try {
     ok('fromDrop lands on the start', `x ${s0.x.toFixed(2)} y ${s0.y.toFixed(2)}`);
     const runP = scriptedRun(page);
     runP.catch(() => {});   // (a failure below must not be masked by this one's rejection when the browser closes)
-    for (const [x, name] of [[12.5, 'd2-step'], [23.5, 'd3-gap'], [33.5, 'd4-stair'], [49, 'd5-liana'], [58, 'd5b-far']]) {
+    for (const [x, name] of [[23.5, 'd3-gap'], [49.5, 'd5-liana']]) {
       await page.waitForFunction((x) => window.__game._debug.game.player.x >= x || window.__game.status !== 'playing', x, { timeout: 120000 })
         .catch(async (e) => { throw new Error(`never reached x ${x}: ${JSON.stringify(await st(page))}`); });
       if ((await st(page)).status === 'playing') await shot(page, name);
@@ -255,6 +258,24 @@ try {
     assert.equal(await page.locator('.mg-touch').isVisible(), false, 'touch overlay hidden after the level');
     assert.deepEqual(errors, []);
     ok('mobile: overlay hides when the level is over; no page errors');
+    await ctx.close();
+  }
+  // ============================================================ beauty shots, high tier (each part of the level)
+  if (only === 'beauty') {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    const { errors } = await open(page, '?q=high&notoolbar');
+    await page.click('#start');
+    await page.waitForFunction(() => window.__game._debug.game.player.grounded, null, { timeout: 300000 });
+    for (const [x, y, name] of [[6, 3, 'h1-start'], [24, 4, 'h2-gap'], [40, 7, 'h3-ledge'], [46.5, 7, 'h4-liana'], [66, 7, 'h5-goal']]) {
+      await page.evaluate(([x, y]) => { window.__game._debug.freeze(true); window.__game._debug.place(x, y); }, [x, y]);
+      await shot(page, name);
+    }
+    await page.evaluate(() => window.__game.skip());
+    await page.waitForTimeout(3000);
+    await shot(page, 'h6-edge');
+    assert.deepEqual(errors, []);
+    ok('beauty shots (high tier)');
     await ctx.close();
   }
 } finally {

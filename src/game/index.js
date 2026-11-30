@@ -11,6 +11,7 @@
 // the page has a director (ctx.director) it calls game.update(dt) once per frame while the level is on screen; otherwise
 // the level runs its own requestAnimationFrame loop. Input is claimed only while the level is being played AND the
 // focus is inside `container` — the page never stays locked; the level pauses on blur, a hidden tab or focus leaving.
+import { Vector3, LineCurve3 } from 'three';
 import { Game } from './engine/game/game.js';
 import { EV } from './engine/game/events.js';
 import { FX } from './engine/fx/fx.js';
@@ -30,7 +31,7 @@ const DROP_H = 9;           // start({fromDrop}): she enters this many tiles abo
 /**
  * @param {object} ctx  { three?, renderer?, scene?, camera?, director?, mara?, quality?, reducedMotion? } (docs/AVENTURA.md)
  * @param {{container:HTMLElement, onEvent?:(type:string, detail?:object)=>void, assetBase?:string, lang?:'es'|'en',
- *          toolbar?:boolean, loop?:'own'|'external', preserveDrawingBuffer?:boolean}} opts
+ *          toolbar?:boolean, loop?:'own'|'external', driveMara?:boolean, preserveDrawingBuffer?:boolean}} opts
  */
 export async function mountGame(ctx = {}, opts = {}) {
   const { container, onEvent = () => {}, lang = document.documentElement.lang?.startsWith('en') ? 'en' : 'es' } = opts;
@@ -62,7 +63,7 @@ export async function mountGame(ctx = {}, opts = {}) {
   });
   const fx = new FX();
   const sfx = createSfx();
-  const game = new Game({ renderer: R.renderer, R, input, fx, makeHero: () => makeHero(ctx) });
+  const game = new Game({ renderer: R.renderer, R, input, fx, makeHero: () => makeHero(ctx, { driveUpdate: opts.driveMara !== false }) });
   try {
     await game.load(level);
   } catch (e) {
@@ -71,6 +72,7 @@ export async function mountGame(ctx = {}, opts = {}) {
     throw e;
   }
   wireJuice(game, sfx);
+  if (ctx.reducedMotion) game.camera.shake = () => {};   // (no screen shake with prefers-reduced-motion)
   game.hideHero = true;     // hidden until start(): the page's «caída» shows her falling first
 
   // ---------------------------------------------------------------- UI
@@ -82,6 +84,7 @@ export async function mountGame(ctx = {}, opts = {}) {
   } });
   container.setAttribute('aria-label', ui.t('region'));
   if (!container.getAttribute('role')) container.setAttribute('role', 'region');
+  ui.setCoins(0, game.coinCount);
   const touch = createTouch(ui.root, { input, t: ui.t });
   let touchSeen = matchMedia('(pointer: coarse)').matches;
 
@@ -208,6 +211,18 @@ export async function mountGame(ctx = {}, opts = {}) {
       return { x: (v.x + 1) / 2 * r.width, y: (1 - v.y) / 2 * r.height };
     },
     setSound(on) { sfx.on = on; },
+    /** The shared Mara (ctx.mara, or the one the level made on a page without it). */
+    get mara() { return game.hero.mara; },
+    /**
+     * Stop driving Mara (game mode off: mara.setLocomotion(null)); she stays where she stands, still in the level's
+     * scene, for the page's «liana» beat: mara.play('grabLiana', { rope: game.ropeCurve() }). restart() takes her back.
+     */
+    releaseHero() { game.hero.release(); needsRender = true; },
+    /** The long liana past the edge as a world-space curve, top → bottom (for grabLiana / descendLiana). */
+    ropeCurve() {
+      const l = level.anchors.liana;
+      return new LineCurve3(new Vector3(l.x, l.y, 0), new Vector3(l.x, l.tipY, 0));
+    },
     start({ fromDrop = true } = {}) {
       if (status === 'disposed' || status === 'playing') return;
       if (status !== 'ready' && status !== 'paused') game.resetLevel();
