@@ -36,7 +36,10 @@ function webglAvailable() {
   if (webgl !== undefined) return webgl;
   try {
     const canvas = document.createElement('canvas');
-    webgl = Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+    webgl = Boolean(gl);
+    // Release the probe at once: the page keeps a single WebGL context.
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
   } catch {
     webgl = false;
   }
@@ -104,6 +107,8 @@ function boot() {
   }
 
   function currentSection() {
+    // At the very bottom the visitor is at the contact, whatever the layout.
+    if (scrollY >= document.documentElement.scrollHeight - innerHeight - 4) return 'contacto';
     // The section under the header line (what the visitor is reading).
     const probe = (document.querySelector('.site-header')?.offsetHeight ?? 76) + 12;
     for (const section of document.querySelectorAll('main > section[id]')) {
@@ -122,7 +127,11 @@ function boot() {
       director.start();
       if (keep !== 'inicio') director.jumpTo(keep);
     } else if (!on && wasOn) {
-      document.getElementById(keep)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      // A section that only exists with the adventure (pantalla) hands over to the next one.
+      let target = document.getElementById(keep);
+      while (target && !target.offsetHeight) target = target.nextElementSibling;
+      const header = document.querySelector('.site-header')?.offsetHeight ?? 76;
+      if (target) scrollTo({ top: Math.max(0, target.getBoundingClientRect().top + scrollY - header), behavior: 'instant' });
     }
     root.dataset.app = on ? 'adventure' : persist ? 'still' : root.dataset.app;
   }
@@ -140,15 +149,22 @@ function boot() {
     if (!section) return;
     event.preventDefault();
     if (location.hash !== link.hash) history.pushState({ section }, '', link.hash);
-    go(section);
+    go(section, true, id);
   });
   addEventListener('popstate', () => {
-    const section = sectionFor(decodeURIComponent(location.hash.slice(1))) ?? 'inicio';
-    if (director.running) go(section, false);
+    const id = decodeURIComponent(location.hash.slice(1));
+    const section = sectionFor(id) ?? 'inicio';
+    if (director.running) go(section, false, id);
     else document.getElementById(section)?.scrollIntoView({ block: 'start', behavior: 'instant' });
   });
-  function go(section, focus = true) {
-    director.jumpTo(section);
+  /** An inner anchor (e.g. #p-mara-vey, #comparador) lands on its own element;
+   *  sections and the level's own anchors land on the beat's resting state. */
+  const innerTarget = (id, section) => {
+    if (!id || id === section || ['top', 'projects', 'umbral-mara'].includes(id)) return null;
+    return document.getElementById(id);
+  };
+  function go(section, focus = true, id = null) {
+    director.jumpTo(section, innerTarget(id, section));
     if (!focus) return;
     const target = document.getElementById(section);
     const heading = target?.querySelector('h1, h2');
@@ -202,16 +218,19 @@ function boot() {
   const syncChapters = () => { if (chapters) chapters.hidden = !root.classList.contains('adventure'); };
   new MutationObserver(syncChapters).observe(root, { attributes: true, attributeFilter: ['class'] });
 
-  const on = adventureWanted() && webglAvailable();
-  if (!webglAvailable()) fallBack('webgl-unavailable');
+  // Reduced motion / stored preference: no WebGL probe, no three.js, no models.
+  const wanted = adventureWanted();
+  const on = wanted && webglAvailable();
   applyAdventureClass(on);
-  syncChapters();
   root.dataset.app = on ? 'adventure' : 'still';
+  if (wanted && !on) fallBack('webgl-unavailable');
+  syncChapters();
   if (!on) return;
-  const deepLink = sectionFor(decodeURIComponent(location.hash.slice(1)));
+  const hashId = decodeURIComponent(location.hash.slice(1));
+  const deepLink = sectionFor(hashId);
   director.start();
   if (location.hash && deepLink && deepLink !== 'inicio') {
-    director.jumpTo(deepLink);
+    director.jumpTo(deepLink, innerTarget(hashId, deepLink));
     // The browser scrolls to the fragment itself (with scroll-padding) once the
     // page has loaded: put the section back at its resting state afterwards.
     const settle = () => requestAnimationFrame(() => director.reanchor());
