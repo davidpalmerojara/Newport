@@ -7,7 +7,10 @@
     "build": "node production/bundle.mjs && node production/build.mjs",
     "check": "node --check portfolio.js && node production/check.mjs",
     "lint": "html-validate *.html",
-    "test": "node production/verify-codec.mjs"
+    "test": "node production/verify-codec.mjs",
+    "qa": "node production/qa/run.mjs",
+    "qa:quick": "node production/qa/run.mjs build seo a11y comparator",
+    "qa:static": "node --test tests/"
   },
   "devDependencies": {
     "axe-core": "4.11.0",
