@@ -47,7 +47,7 @@ Problemas que hay que resolver (auditoría del 30-11-2026):
 | `production/qa/**`, `tests/**` | QA | pruebas de navegador, rendimiento, accesibilidad |
 
 Nadie toca archivos de otro propietario: si necesita un cambio, lo pide al coordinador. Código traído de plataformgame:
-copia recortada con su ruta de origen y la revisión (`9d73d6c`) en la cabecera de cada archivo; no se modifica el repo del
+copia recortada con su ruta de origen y la revisión en la cabecera de cada archivo (juego: `w1/playtest` @ `b48bd46`; rig de Mara: `9d73d6c`); no se modifica el repo del
 juego.
 
 ## Contratos

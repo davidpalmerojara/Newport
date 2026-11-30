@@ -4,24 +4,17 @@ Portfolio estático, en español e inglés. La portada reúne Mara Vey, Tesela, 
 
 ## Vista local
 
-```powershell
-python .claude/serve.py 5500
-```
-
-Abre [localhost:5500](http://localhost:5500/). Se necesita Python 3.10 o posterior. El servidor admite las rutas con y sin `.html`.
-
-Para jugar dentro de la ficha en localhost, genera una copia local de Mara Vey en `tmp/mara-play/`. El dominio público incrusta el juego publicado, cuyo servidor permite marcos desde `davidpalmero.dev` y sus subdominios. `tmp/` queda fuera de `dist/`.
-
-```powershell
-New-Item -ItemType Directory -Force tmp | Out-Null
-git clone https://github.com/davidpalmerojara/plataformgame.git tmp/mara-play-source
-Push-Location tmp/mara-play-source
+```sh
 npm ci
-npm run build -- --outDir ../mara-play
-Pop-Location
+npm run dev        # compila src/ en assets/app/ y sirve en http://localhost:5500 (sin caché)
 ```
 
-El umbral de la selva, en la portada, usa el motor de esa misma revisión de Mara Vey. Para regenerarlo, usa una copia de consulta del juego en `.research/plataformgame` y las dependencias instaladas con el comando anterior. `node production/build-mara-demo.mjs` genera el paquete estático en `assets/mara-demo/`. El trazado está en `production/mara-demo-level.js`.
+Se necesita Node 20+ (solo para herramientas) y Python 3.10+ para el servidor local, que admite las rutas con y sin
+`.html`. La portada es HTML estático: el JS de la aventura (`src/`) se compila con esbuild en `assets/app/` (nombres con
+hash, salida idéntica desde cualquier ruta). `assets/app/` se versiona; tras una fusión, `npm run bundle`.
+
+Para jugar dentro de la ficha de Mara Vey en localhost, genera una copia local del juego en `tmp/mara-play/` (ver el
+repositorio `plataformgame`); el dominio público incrusta el juego publicado.
 
 ## Archivos
 
@@ -33,17 +26,17 @@ El umbral de la selva, en la portada, usa el motor de esa misma revisión de Mar
 
 ## Comprobaciones
 
-```powershell
-npm ci
-npm run check
-npm run lint
-npm test
-npm run build
+```sh
+npm run bundle     # src/ → assets/app/ y actualiza index.html
+npm run check      # enlaces, anclajes, JSON-LD, bloque estático del comparador y que assets/app esté al día
+npm run lint       # html-validate
+npm test           # decodificador y manifiesto del comparador de Tesela (necesita python3 + Pillow)
+npm run build      # bundle + dist/: páginas públicas y solo los assets que usan (sin src/, production/, cv/)
 ```
 
-`build` prepara `dist/` con los archivos públicos, sin fuentes de Blender, copias de consulta ni herramientas de desarrollo. La web no necesita Node en producción. `npm test` decodifica la muestra con el mismo WASM que usa el navegador y comprueba que rechaza un archivo truncado. El proyecto usa JavaScript nativo, así que `npm run check` comprueba su sintaxis y los enlaces locales.
-
-Para repetir la revisión en Chrome instalado, sirve la web en el puerto 5501. `node production/browser-review.mjs` verifica el portfolio y guarda capturas en `tmp/review/`. `node production/review-cinema.mjs` verifica la transformación en escritorio y móvil emulado y guarda sus fotogramas en `tmp/review-plates/`. `node production/review-mara-demo.mjs` prueba la caída, los controles y la salida del Umbral.
+La arquitectura (director, tramos, escenas, adaptadores) está en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md); los
+contratos entre agentes en [docs/AVENTURA.md](docs/AVENTURA.md); los modelos en [docs/ASSETS.md](docs/ASSETS.md); Mara en
+[docs/MARA.md](docs/MARA.md); el comparador en [docs/TESELA.md](docs/TESELA.md).
 
 ## Render y muestra de Tesela
 
@@ -51,6 +44,6 @@ Abre los dos `.blend` en Blender 5.0. Para regenerar la escena de Mara, ejecuta 
 
 Desde la raíz del portfolio, `python production/export_plates.py` (Pillow, FontTools y Brotli) crea las imágenes web y la entrada para `node production/encode_demo.mjs`. El navegador carga el decodificador al pulsar «Ver en Tesela».
 
-`node production/bundle-cinema.mjs --live` actualiza el paquete web de Three.js. El salto y las poses están en `production/mara-shot.js`. El recorrido por la terraza está en `production/mara-walk.js`.
+`npm run bundle` actualiza el paquete web (Three.js incluido, una sola copia). El salto y las poses están en `production/mara-shot.js`. El recorrido por la terraza está en `production/mara-walk.js`.
 
 Consulta [dirección artística](ART_DIRECTION.md) y [créditos](ASSET_CREDITS.md).

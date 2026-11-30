@@ -56,8 +56,8 @@
       'Mara Vey with her arch and temple, original game models',
     ));
     query('.experience-art')?.setAttribute('aria-label', say(
-      'Mara Vey trabaja con un portátil entre las ruinas mayas',
-      'Mara Vey working on a laptop among the Maya ruins',
+      'Mara Vey trabaja con un portátil en su taller entre las ruinas, de noche',
+      'Mara Vey working on a laptop in her workshop among the ruins, at night',
     ));
     if (alt)
       alt.alt = say(

@@ -24,6 +24,7 @@ const SCENES = {
   taller: () => import('../scenes/taller.js'),
   cierre: () => import('../scenes/cierre.js'),
   comparador: () => import('../scenes/comparador.js'),
+  pantalla: () => import('../scenes/pantalla.js'),
 };
 
 const root = document.documentElement;

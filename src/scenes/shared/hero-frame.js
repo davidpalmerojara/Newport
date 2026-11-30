@@ -5,6 +5,7 @@
  */
 import { between, ease, isMobile } from '../../core/util.js';
 import { drawLive } from './live.js';
+import { lightMara } from './mara.js';
 
 export const hero = {
   seconds: 0,
@@ -40,6 +41,7 @@ export function paintHero(ctx, dt, { frozen = false, hideActor = false, force = 
   const rect = stage.fit(bounds);
   hero.rect = rect;
   hero.settings = settingsAt(hero.seconds, live.duration, Boolean(ctx.mara));
+  lightMara(ctx, live.camera, [-.36, .9, .6]);
   const model = drawLive(ctx, rect, { ...hero.settings, hideActor });
   if (!model) return false;
   stage.canvas.dataset.scene = 'live';
