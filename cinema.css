@@ -1151,8 +1151,18 @@ html:is([data-adventure="liana"], [data-adventure^="tesela."], [data-adventure="
 }
 
 @media (max-width: 760px) {
+  /* On phones the header menu is the navigation; the dots would cover text. */
   .chapters {
-    right: .35rem;
-    padding: .2rem;
+    display: none !important;
+  }
+
+  /* The island sits in the lower part of a taller hero, below the copy. */
+  .adventure .cinema-home .hero,
+  .cinema-home .hero {
+    min-height: calc(150svh - 76px);
+  }
+
+  .hero-projects a {
+    padding: .45rem .7rem;
   }
 }

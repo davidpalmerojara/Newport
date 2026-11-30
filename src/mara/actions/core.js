@@ -61,15 +61,20 @@ export function* turnInPlace(m, yawTarget, opts = {}) {
     m.look.action = eyePoint(m, fwd(yawTarget, new Vector3()), 4, -0.05);
   }
   yield* wait(m, T.anticipation * Math.min(1.5, Math.abs(total)));
+  // the body turns on one continuous ease over all the steps (no stop-and-go between them); each step plants its
+  // foot at the stance of the end of its chunk
+  const total2 = 2 * n;
+  let k = 0;
   for (let i = 0; i < n; i++) {
-    const y0 = start + total * (i / n), y1 = start + total * ((i + 1) / n);
-    for (const [side, dur, a, c] of [[lead, T.lead, 0, 0.72], [other(lead), T.trail, 0.72, 1]]) {
+    const y1 = start + total * ((i + 1) / n);
+    for (const [side, dur] of [[lead, T.lead], [other(lead), T.trail]]) {
       const target = b.stancePoint(side, y1);
       const sw = b.step(side, target, b.stanceYaw(side, y1), dur, T.height);
       while (!sw.done) {
         yield;
-        b.yaw = lerp(y0, y1, lerp(a, c, smoother(sw.u)));
+        b.yaw = start + total * sstep(0, 1, (k + sw.u) / total2);
       }
+      k++;
     }
   }
   b.yaw = start + total;
@@ -662,3 +667,70 @@ export function* fall(m, opts = {}) {
   };
 }
 const _v4 = new Vector3(), _v5 = new Vector3();
+
+// ---------------------------------------------------------------------------- wave
+/**
+ * wave { target?: Vector3 (who she waves at, e.g. the camera), side ('R'), waves (3), raise (0.45), lower (0.5),
+ * turn (true) } — turns toward the target if it is off to the side, shifts her weight onto the far leg, raises one
+ * hand above the shoulder palm out and waves from the elbow, head tilted, then lowers it. Event 'wave' when the
+ * hand starts waving.
+ */
+export function* wave(m, opts = {}) {
+  const b = m.body, s = m.scale;
+  const side = opts.side ?? 'R', sg = side === 'L' ? 1 : -1;
+  const waves = opts.waves ?? 3, raise = opts.raise ?? 0.45, lower = opts.lower ?? 0.5, period = opts.period ?? 0.46;
+  const target = opts.target?.clone() ?? null;
+  if (target && opts.turn !== false) {
+    const ang = wrap(Math.atan2(target.x - b.pos.x, target.z - b.pos.z) - b.yaw);
+    // face it, keeping a quarter of the turn in the torso / head
+    if (Math.abs(ang) > 0.45) yield* turnInPlace(m, b.yaw + ang * 0.85, { keepLook: !!target });
+  }
+  const look = target ?? eyePoint(m, fwd(b.yaw, new Vector3()), 4, 0);
+  let t = 0, k = 0, osc = 0;
+  const D = raise + waves * period + lower;
+  const q = new Quaternion();
+  const L = m.layer('wave', {
+    fade: 0.2, order: 6,
+    pre: (P, w) => {
+      const a = k * w;
+      P.a('Spine', -0.03 * a, 0, -0.05 * sg * a);
+      P.a('Chest', -0.04 * a, 0, -0.03 * sg * a);
+      P.a('Head', -0.02 * a, 0, 0.09 * sg * a + 0.02 * osc * a);
+      P.a(`Shoulder.${side}`, 0, 0, 0.12 * a);
+    },
+    post: (w) => {
+      const a = k * w;
+      if (a <= 0.001) return;
+      const yaw = m.yaw;
+      const sh = m.bones[`UpperArm.${side}`].getWorldPosition(new Vector3());
+      const l = left(yaw, new Vector3()), f = fwd(yaw, new Vector3());
+      // hand above and outside the shoulder, a little forward; the wave swings it sideways from the elbow
+      const p = sh.clone().addScaledVector(UP, (0.36 - 0.02 * Math.abs(osc)) * s).addScaledVector(l, sg * (0.24 + 0.1 * osc) * s).addScaledVector(f, 0.06 * s);
+      // palm toward whoever she waves at, fingers up, tilting with the wave
+      const toT = (target ? new Vector3().subVectors(target, p).setY(0).normalize() : f.clone());
+      const palm = toT.clone();
+      const thumb = l.clone().multiplyScalar(-sg).addScaledVector(UP, 0.4 * osc);
+      handFrame(side, palm, thumb, q);
+      const pole = sh.clone().addScaledVector(l, sg * 0.5 * s).addScaledVector(UP, -0.45 * s).addScaledVector(f, -0.05 * s);
+      m.reach(side, p, { quat: q, pole, w: a, qw: a, grip: true });
+    },
+  });
+  try {
+    b.support = side === 'R' ? 0.65 : -0.65;       // weight onto the far leg
+    m.look.speed = 0.9;
+    m.look.action = look;
+    let waving = false;
+    while (t < D) {
+      t += yield;
+      k = sstep(0, raise, t) * (1 - sstep(D - lower, D, t));
+      const wt = t - raise;
+      osc = wt > 0 && wt < waves * period ? Math.sin((TAU * wt) / period) * sstep(0, 0.15, wt) * (1 - sstep(waves * period - 0.2, waves * period, wt)) : 0;
+      if (!waving && wt > 0) { waving = true; m._emit('wave', { side }); }
+    }
+  } finally {
+    L.off(0.25);
+    b.support = 0;
+    m.look.speed = 1;
+    m.look.action = null;
+  }
+}
