@@ -22,6 +22,7 @@ export function measureLayout() {
     stageTop: docTop(nivelTrack),
     stageH: stage.offsetHeight,
     trackH: nivelTrack.offsetHeight,
+    lianaTop: docTop($('.liana-track')),
     cinemaTop: docTop(cinema),
     cinemaH: cinema.offsetHeight,
     stickyH: sticky.offsetHeight,
@@ -45,7 +46,9 @@ export const cinemaProgress = (y, L) => between((y - cinemaStart(L)) / travel(L)
 
 const caidaStart = L => Math.max(13, L.stageTop - L.H - .97 * L.stageH);
 const nivelStart = L => L.stageTop - L.H;
-const nivelEnd = L => nivelStart(L) + Math.max(0, L.trackH - L.stageH) + .11 * L.stageH;
+const nivelEnd = L => nivelStart(L) + Math.max(0, L.trackH - L.stageH);
+// The Mara Vey card scrolls by on its own (no 3D over it); the liana starts once it has left.
+const lianaStart = L => Math.max(nivelEnd(L), L.lianaTop - L.H);
 const pantallaTravel = L => Math.max(1, L.pantallaH - L.pantallaStickyH);
 const pantallaStart = L => L.pantallaTop - .85 * L.V;
 const pantallaEnd = L => L.pantallaTop - L.H + pantallaTravel(L);
@@ -54,7 +57,7 @@ const cierreStart = L => Math.min(L.contactTop - .6 * L.V, L.maxScroll - 2);
 const contactTravel = L => Math.max(1, L.contactH - L.contactStickyH);
 
 /** Projection sub-ranges: photograph [0, .40], viewfinder [.40, .77], mosaic [.77, 1]. */
-export const PROJECTION = { foto: [0, .40], visor: [.40, .77], mosaico: [.77, 1] };
+export const PROJECTION = { foto: [0, .30], visor: [.30, .66], mosaico: [.66, 1] };
 const sub = ([a, b]) => (y, L) => (cinemaProgress(y, L) - a) / (b - a);
 
 export const TRACKS = [
@@ -67,7 +70,8 @@ export const TRACKS = [
     id: 'nivel', scene: 'nivel', section: 'mara-vey',
     start: nivelStart, end: nivelEnd, rest: L => nivelStart(L) + 1, state: 'nivel.listo',
   },
-  { id: 'liana', scene: 'liana', start: nivelEnd, end: cinemaStart, state: 'liana' },
+  { id: 'ficha', scene: null, start: nivelEnd, end: lianaStart, state: 'nivel.ficha' },
+  { id: 'liana', scene: 'liana', start: lianaStart, end: cinemaStart, state: 'liana' },
   {
     id: 'tesela-foto', scene: 'tesela-foto', section: 'proyeccion',
     start: cinemaStart, end: L => cinemaAt(PROJECTION.foto[1], L), progress: sub(PROJECTION.foto),

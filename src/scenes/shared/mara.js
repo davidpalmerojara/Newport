@@ -20,6 +20,10 @@ export const loadMara = once(async ctx => {
     seed: 3,
     castShadow: true,
   });
+  // A soft warm fill that travels with her: she reads in the night dioramas too.
+  const fill = new ctx.three.PointLight('#ffe2c4', 1.4, 3.2, 2);
+  fill.position.set(.35, 1.55, 1.1);
+  mara.object3d.add(fill);
   ctx.mara = mara;
   return mara;
 });

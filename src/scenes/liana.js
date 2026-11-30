@@ -77,7 +77,6 @@ function draw(ctx, p) {
   const { stage, project, chapter, visual, ceiling } = els();
   const { width, height, top } = stage.getBoundingClientRect();
   stage.dataset.exit = p.toFixed(3);
-  project.style.setProperty('--mara-descent', ease(between(p, .26, .55)));
   chapter.style.setProperty('--mara-descent', '1');
   const { overlay } = ctx.stage;
   overlay.show();

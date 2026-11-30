@@ -14,6 +14,7 @@ import { loadImage } from '../../core/loader.js';
 import { once } from '../../core/loader.js';
 import { drawMosaic, sampleMosaic } from '../../../mara-mosaic.js';
 import { lightMara, loadMara, maraHolder, prebake, takeMara } from './mara.js';
+import { PROJECTION } from '../../core/beats.js';
 import { DIORAMA_MARA_SCALE, THREE, cameraFor, configureRenderer, loadDiorama, loadProp, renderDiorama, skyCss } from './dioramas.js';
 
 const PHOTO_ASPECT = 1.5;
@@ -94,25 +95,59 @@ export function landingFrame(aspect) {
   return { x: (foot.x + 1) / 2, y, height: y - (1 - head.y) / 2 };
 }
 
+const [FOTO_END, VISOR_END] = [PROJECTION.foto[1], PROJECTION.visor[1]];
+
 /**
- * The view moves from the general camera to Mara's eye: the diorama's `photo3x2`
- * camera, the one the photo (tesela-photo.webp) was rendered with. Its frame
- * ends exactly on the rect where the 2D photo then takes over.
+ * Storyboard 09: during the photo the view dollies from the general shot to
+ * over Mara's right shoulder (35 mm), so the camera in her hands reads and the
+ * flash is visible. Storyboard 10 (visor): the view stays over her shoulder,
+ * Mara stays visible, and the photo appears exactly on the camera's SCREEN
+ * (projected corners), then grows out of the camera body to the photo frame.
  */
-function placeViewfinder(bounds, artwork, k) {
-  const aspect = bounds.width / bounds.height;
+function shoulderCamera(aspect) {
+  const T = THREE;
+  const spot = set.spot;
+  const yaw = set.yaw;
+  const back = new T.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+  const right = new T.Vector3(-Math.cos(yaw), 0, Math.sin(yaw));
+  const camera = new T.PerspectiveCamera(37.8, aspect, .05, 120);
+  camera.position.copy(spot).addScaledVector(back, 1.35).addScaledVector(right, .55).add(new T.Vector3(0, 1.72, 0));
+  const target = set.target.clone().lerp(spot.clone().add(new T.Vector3(0, 1.45, 0)), .35);
+  camera.userData.target = target;
+  return camera;
+}
+
+function placeDolly(aspect, k) {
   const start = cameraFor(set.entry, aspect < 1 ? 'mobile9x16' : 'desktop16x9', aspect);
-  const eye = cameraFor(set.entry, 'photo3x2', PHOTO_ASPECT);
-  const endFov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(eye.fov) / 2) * bounds.height / artwork.h));
+  const end = shoulderCamera(aspect);
   const u = ease(k);
-  const w = (Math.exp(u * 2.4) - 1) / (Math.exp(2.4) - 1);
   view.aspect = aspect;
-  view.fov = Math.exp(mix(Math.log(start.fov), Math.log(endFov), w));
-  view.position.lerpVectors(start.position, eye.position, w);
+  view.fov = Math.exp(mix(Math.log(start.fov), Math.log(end.fov), u));
+  view.position.lerpVectors(start.position, end.position, u);
   view.up.set(0, 1, 0);
-  view.lookAt(start.userData.target.clone().lerp(eye.userData.target, w));
+  view.lookAt(start.userData.target.clone().lerp(end.userData.target, u));
   view.updateProjectionMatrix();
-  return w;
+  view.updateMatrixWorld();
+}
+
+/** The camera SCREEN's projected rect in the slot (CSS px), or null. */
+function screenRect(bounds) {
+  const { screen } = set;
+  if (!screen || !set.prop.visible) return null;
+  set.prop.updateMatrixWorld(true);
+  screen.geometry.computeBoundingBox();
+  const box = screen.geometry.boundingBox;
+  const xs = [];
+  const ys = [];
+  for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+    const local = new THREE.Vector3(i ? box.max.x : box.min.x, j ? box.max.y : box.min.y, (box.min.z + box.max.z) / 2);
+    const q = screen.localToWorld(local).project(view);
+    xs.push((q.x + 1) / 2 * bounds.width);
+    ys.push((1 - q.y) / 2 * bounds.height);
+  }
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
 }
 
 /** Draw the projection at p into the stage (display canvas in .cinema-visual). */
@@ -126,12 +161,11 @@ export function project(ctx, p) {
   const section = document.querySelector('.cinema');
   section.dataset.step = p < .17 ? 'arch' : p > .87 ? 'tesela' : 'between';
   section.dataset.progress = p.toFixed(3);
-  const aim = between(p, 0, .40);
-  const baking = poseMara(ctx, aim * shootDuration);
-  if (p >= .77) {
-    // The photo, then its tiles.
+  const baking = poseMara(ctx, between(p, 0, FOTO_END * .92) * shootDuration);
+  if (p >= VISOR_END) {
+    // The photo, then its tiles (adaptive blocks; an illustration, not the codec).
     mosaic ??= sampleMosaic(set.photo, PHOTO_ASPECT);
-    const split = between(p, .81, .995);
+    const split = between(p, VISOR_END + .04, .99);
     if (split > 0) drawMosaic(stage.ctx, mosaic, artwork, split);
     else stage.put(mosaic.frame, artwork);
     canvas.dataset.scene = split === 1 ? 'mosaic' : split > 0 ? 'tiles' : 'photo';
@@ -140,36 +174,45 @@ export function project(ctx, p) {
   const aspect = bounds.width / bounds.height;
   const width = stage.renderWidth(bounds.width);
   const height = Math.round(width / aspect);
-  let frame;
-  if (p < .40) {
-    frame = renderPlatform(ctx, width, height);
-    canvas.dataset.scene = 'live';
-  } else {
-    const k = between(p, .40, .74);
-    const w = placeViewfinder(bounds, artwork, k);
-    // Her head is between the view and the camera's screen: she steps out of frame first.
-    if (ctx.mara) ctx.mara.object3d.visible = w < .25;
-    set.prop.visible = w < .25 && set.prop.visible;
-    lightMara(ctx, view, set.entry.light?.key?.from);
-    frame = renderDiorama(ctx, set.scene, view, width, height);
-    canvas.dataset.scene = 'camera';
-  }
+  placeDolly(aspect, between(p, .02, FOTO_END));
+  if (ctx.mara && maraHolder() === 'photo') ctx.mara.object3d.visible = true;
+  lightMara(ctx, view, set.entry.light?.key?.from);
+  const frame = renderDiorama(ctx, set.scene, view, width, height);
   if (!frame) return baking;
-  stage.put(frame, { x: 0, y: 0, w: bounds.width, h: bounds.height });
-  // The 2D photo takes over exactly where the screen ends up.
-  const handover = ease(between(p, .72, .77));
-  if (handover > 0) stage.put(mosaic?.frame ?? set.photo, artwork, handover);
-  const flash = Math.max(0, 1 - (performance.now() - flashAt) / 260);
-  if (flash > 0 && p < .45) {
-    set.prop.updateMatrixWorld(true);
+  const rect = { x: 0, y: 0, w: bounds.width, h: bounds.height };
+  canvas.dataset.scene = p < FOTO_END ? 'live' : 'camera';
+  if (p < FOTO_END) {
+    stage.put(frame, rect);
+  } else {
+    // Visor: the scene dims, the photo sits exactly on the camera's screen, then
+    // grows out of the camera body (a dark frame) to the photo frame.
+    const k = between(p, FOTO_END, VISOR_END - .02);
+    stage.put(frame, rect, 1 - .65 * ease(between(k, .2, .9)));
+    const lcd = screenRect(bounds);
+    const grow = ease(between(k, .15, 1));
+    const from = lcd ?? stage.fit(bounds, .2, PHOTO_ASPECT);
+    const r = { x: mix(from.x, artwork.x, grow), y: mix(from.y, artwork.y, grow), w: mix(from.w, artwork.w, grow), h: mix(from.h, artwork.h, grow) };
+    const pad = Math.max(6, r.w * .06) * (1 - ease(between(k, .7, 1)));
+    if (pad > .5) {
+      stage.ctx.fillStyle = '#1c1a1f';
+      stage.ctx.beginPath();
+      stage.ctx.roundRect(r.x - pad, r.y - pad, r.w + 2 * pad, r.h + 2 * pad, pad * .8);
+      stage.ctx.fill();
+    }
+    stage.put(set.photo, r, ease(between(k, 0, .12)));
+  }
+  const flash = Math.max(0, 1 - (performance.now() - flashAt) / 250);
+  if (flash > 0 && p < FOTO_END + .05) {
+    // A real flash: the frame goes white for an instant, brightest at the lens.
+    stage.ctx.fillStyle = `rgb(255 250 240 / ${flash * .55})`;
+    stage.ctx.fillRect(0, 0, bounds.width, bounds.height);
     const lens = set.prop.getObjectByName('SOCKET_Lens')?.getWorldPosition(new THREE.Vector3());
     if (lens) {
-      const camera = cameraFor(set.entry, aspect < 1 ? 'mobile9x16' : 'desktop16x9', aspect);
-      const q = lens.project(camera);
+      const q = lens.project(view);
       const x = (q.x + 1) / 2 * bounds.width;
       const y = (1 - q.y) / 2 * bounds.height;
-      const glow = stage.ctx.createRadialGradient(x, y, 0, x, y, bounds.height * .22);
-      glow.addColorStop(0, `rgb(255 243 216 / ${flash * .75})`);
+      const glow = stage.ctx.createRadialGradient(x, y, 0, x, y, bounds.height * .3);
+      glow.addColorStop(0, `rgb(255 255 255 / ${flash})`);
       glow.addColorStop(1, 'transparent');
       stage.ctx.fillStyle = glow;
       stage.ctx.fillRect(0, 0, bounds.width, bounds.height);

@@ -107,7 +107,10 @@
   max-width: none;
   margin: 0;
   transform: none;
-  background: var(--sky, transparent);
+  /* The poster's warm halo behind the island, live too. */
+  background:
+    radial-gradient(ellipse 38% 46% at 68% 46%, color-mix(in srgb, var(--glow, #6b4a2a) 75%, transparent), transparent 70%),
+    var(--sky, transparent);
 }
 
 .cinema-home .hero-art img {
@@ -150,9 +153,7 @@
   font-size: clamp(1.1rem, 1.65vw, 1.55rem);
 }
 
-.cinema-home .mara-section :is(.mara-heading, .project-foot):not(:has(:focus-visible)) {
-  opacity: calc(1 - var(--mara-descent, 0));
-}
+
 
 .cinema-home .mara-window {
   margin: 0;
@@ -161,7 +162,7 @@
 /* The level stays pinned for a band of scroll while the visitor plays, so small
    scrolls do not interrupt the game (the director pauses it past the band). */
 .adventure .nivel-track {
-  min-height: calc(100svh - 76px + 55svh);
+  min-height: calc(100svh - 76px + 100svh);
 }
 
 /* overflow: hidden would make the section a scroll container and break sticky. */
@@ -413,7 +414,7 @@
 }
 
 .adventure .cinema {
-  min-height: 340svh;
+  min-height: 260svh;
 }
 
 .adventure .cinema-sticky {
@@ -582,7 +583,7 @@
   }
 
   .adventure .cinema {
-    min-height: 300svh;
+    min-height: 240svh;
   }
 
   .adventure .cinema-sticky {
@@ -691,7 +692,7 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
 
 .adventure .pantalla {
   display: block;
-  height: 280svh;
+  height: 150svh;
   color: var(--ink);
   background: linear-gradient(var(--paper), #e4e7df 38%);
 }
@@ -787,7 +788,7 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
 }
 
 .adventure .contact {
-  min-height: 300svh;
+  min-height: 180svh;
 }
 
 .adventure .contact-sticky {
@@ -807,7 +808,7 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
 
 @media (max-width: 760px) {
   .adventure .pantalla {
-    height: 240svh;
+    height: 140svh;
   }
 
   .pantalla-note {
@@ -851,4 +852,307 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
   inset: 0;
   background: var(--sky, transparent);
   pointer-events: none;
+}
+
+/* ---- Polish round (creative review) ------------------------------------ */
+
+/* Hero hierarchy: role + specialty in amber, proof line, CV first, projects. */
+.cinema-home .hero .role {
+  color: var(--gallery-bronze);
+  font-size: clamp(1.2rem, 1.6vw, 1.5rem);
+  font-weight: 500;
+  letter-spacing: -.01em;
+}
+
+.cinema-home .hero h1 {
+  font-size: clamp(3.75rem, 7vw, 8rem);
+  margin-top: .6rem;
+}
+
+.hero-proof {
+  margin-top: 1.1rem;
+  color: var(--gallery-secondary);
+  font-size: clamp(.95rem, 1.1vw, 1.1rem);
+}
+
+.hero-proof abbr {
+  text-decoration: none;
+}
+
+.cinema-home .hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin-top: 1.6rem;
+}
+
+.cinema-home .hero-actions .button.solid {
+  color: var(--gallery-depth);
+  background: var(--gallery-bronze);
+  border: 1px solid var(--gallery-bronze);
+}
+
+.cinema-home .hero-actions .button.solid:hover {
+  background: var(--gallery-text);
+  border-color: var(--gallery-text);
+}
+
+.cinema-home .hero-actions .button.plain {
+  color: var(--gallery-text);
+  border: 1px solid #efeee968;
+  padding-inline: 1.1rem;
+  text-decoration: none;
+}
+
+.hero-projects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin: 1.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-projects a {
+  display: flex;
+  flex-direction: column;
+  gap: .1rem;
+  min-height: 44px;
+  padding: .55rem .85rem;
+  border-radius: 6px;
+  background: #101216b8;
+  border: 1px solid #efeee926;
+  color: var(--gallery-text);
+  font-size: .78rem;
+  line-height: 1.3;
+}
+
+.hero-projects a strong {
+  font-size: .95rem;
+  font-weight: 600;
+}
+
+.hero-projects a span {
+  color: var(--gallery-secondary);
+}
+
+.hero-projects a:hover {
+  border-color: var(--gallery-bronze);
+}
+
+/* The hero copy never sits on the island: a scrim on narrow screens. */
+@media (max-width: 760px) {
+  .cinema-home .hero-copy {
+    margin: -2.65rem -1.25rem 0;
+    padding: 2.4rem 1.25rem 3.2rem;
+    background: linear-gradient(#101216f2 0, #101216e0 72%, #10121600);
+  }
+
+  .cinema-home .header-tools > .languages,
+  .cinema-home .header-tools > .contact-link {
+    display: none;
+  }
+}
+
+.nav-languages {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .site-header nav .nav-languages {
+    display: flex;
+    margin-top: .6rem;
+  }
+}
+
+/* Mara Vey: what it is and the role, plainly. */
+.project-role {
+  max-width: 52ch;
+  margin-top: .9rem;
+  color: var(--gallery-secondary);
+  font-size: .95rem;
+}
+
+/* The liana has its own stretch of scroll after the Mara Vey card. */
+.liana-track {
+  display: none;
+}
+
+.adventure .liana-track {
+  display: block;
+  height: 100svh;
+  background: var(--gallery);
+}
+
+/* Level controls: Pausa · Reiniciar · Saltar el juego ↓ (solid). */
+.mara-demo-keys .demo-skip {
+  padding: .35rem .8rem;
+  border-radius: 4px;
+  background: var(--gallery-bronze);
+  color: #101216;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+/* One caption per beat in the arch-to-mosaic chapter. */
+.cinema-copy [data-beat] {
+  display: none;
+}
+
+.cinema-copy [data-beat="mosaico"],
+html[data-adventure="liana"] .cinema-copy [data-beat="foto"],
+html[data-adventure^="tesela."] .cinema-copy [data-beat="foto"],
+html[data-adventure="visor"] .cinema-copy [data-beat="visor"] {
+  display: block;
+  animation: caption-in .2s ease both;
+}
+
+html:is([data-adventure="liana"], [data-adventure^="tesela."], [data-adventure="visor"]) .cinema-copy [data-beat="mosaico"] {
+  display: none;
+}
+
+@keyframes caption-in {
+  from { opacity: 0; }
+}
+
+/* No text over the active 3D: the pantalla note leaves before the camera moves. */
+.pantalla-note {
+  transition: opacity .3s ease;
+}
+
+.pantalla[data-night] .pantalla-note {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Tesela: limits and how to read the metrics. */
+.tesela-limits {
+  max-width: 34ch;
+  margin: -.8rem 0 1.4rem;
+  color: #4d5752;
+  font-size: .9rem;
+}
+
+.metric-note {
+  margin-top: .6rem;
+  color: #4d5752;
+  font-size: .85rem;
+}
+
+/* Experience: denser, and no repeated still next to the live workshop. */
+.cinema-home .experience-heading h2 {
+  font-size: clamp(2.4rem, 3.4vw, 3rem);
+}
+
+.adventure .experience-art {
+  display: none;
+}
+
+.job-points {
+  margin: .8rem 0 1rem;
+  padding-left: 1.1rem;
+}
+
+.job-points li {
+  margin: .3rem 0;
+  line-height: 1.55;
+}
+
+.cinema-home .cv-button {
+  display: inline-flex;
+  margin-top: 1.4rem;
+  color: var(--white, #f6f8f4);
+  background: var(--ink);
+}
+
+/* Contact actions as buttons. */
+.cinema-home .contact-links a {
+  padding: .55rem 1rem;
+  border: 1px solid #efeee968;
+  border-radius: 4px;
+  font-size: 1.05rem;
+}
+
+.cinema-home .contact-links a:first-child {
+  background: var(--gallery-bronze);
+  border-color: var(--gallery-bronze);
+  color: #101216;
+}
+
+.cinema-home .copy-email {
+  margin-left: 1rem;
+  padding: .45rem .8rem;
+  border: 1px solid #efeee940;
+  border-radius: 4px;
+}
+
+/* Chapter indicator (also navigation). */
+.chapters {
+  position: fixed;
+  z-index: 25;
+  right: 1.1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: .15rem;
+  padding: .35rem;
+  border-radius: 8px;
+  background: #10121699;
+  backdrop-filter: blur(6px);
+}
+
+.chapters[hidden] {
+  display: none !important;
+}
+
+.chapters a {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5rem;
+  min-height: 30px;
+  padding: .15rem .45rem;
+  color: #b9bdc1;
+  font-size: .72rem;
+  letter-spacing: .02em;
+  text-decoration: none;
+}
+
+.chapters a::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .55;
+}
+
+.chapters a[aria-current="true"] {
+  color: var(--gallery-bronze);
+}
+
+.chapters a[aria-current="true"]::after {
+  opacity: 1;
+  transform: scale(1.4);
+}
+
+@media (max-width: 1100px) {
+  .chapters a > span,
+  .chapters a {
+    font-size: 0;
+    gap: 0;
+  }
+
+  .chapters a::after {
+    width: 8px;
+    height: 8px;
+  }
+}
+
+@media (max-width: 760px) {
+  .chapters {
+    right: .35rem;
+    padding: .2rem;
+  }
 }

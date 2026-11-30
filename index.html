@@ -60,10 +60,10 @@
     <link rel="stylesheet" href="assets/tesela-compare/tesela.css" />
     <script src="portfolio.js" defer></script>
     <!-- app -->
-    <link rel="modulepreload" href="assets/app/chunks/chunk-X6EYPHYW.js" />
+    <link rel="modulepreload" href="assets/app/chunks/chunk-DTSQPC7M.js" />
     <link rel="modulepreload" href="assets/app/chunks/chunk-SQ76ZAML.js" />
     <link rel="modulepreload" href="assets/app/chunks/chunk-VC46IEJQ.js" />
-    <script type="module" src="assets/app/main-UD4H7SUC.js"></script>
+    <script type="module" src="assets/app/main-HWGZR6UD.js"></script>
     <!-- /app -->
     <title>David Palmero | Desarrollador web full stack</title>
     <script type="application/ld+json">
@@ -134,6 +134,10 @@
         ><a href="#contacto"
           ><span data-es="Contacto" data-en="Contact">Contacto</span></a
         >
+        <div class="languages nav-languages" role="group" aria-label="Idioma">
+          <button type="button" data-lang="es" aria-pressed="true">ES</button
+          ><button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </div>
       </nav>
       <div class="header-tools">
         <button class="motion-toggle" type="button" aria-pressed="false" hidden>
@@ -155,38 +159,40 @@
         >
       </div>
     </header>
+    <nav class="chapters" aria-label="Capítulos" hidden>
+      <a href="#inicio" data-chapter="inicio"><span data-es="Inicio" data-en="Home">Inicio</span></a>
+      <a href="#mara-vey" data-chapter="mara-vey">Mara Vey</a>
+      <a href="#tesela" data-chapter="tesela">Tesela</a>
+      <a href="#experiencia" data-chapter="experiencia"><span data-es="Experiencia" data-en="Experience">Experiencia</span></a>
+      <a href="#contacto" data-chapter="contacto"><span data-es="Contacto" data-en="Contact">Contacto</span></a>
+    </nav>
     <main id="main">
       <section class="hero" id="inicio" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="role" data-es="Desarrollador web full stack" data-en="Full stack web developer">Desarrollador web full stack</p>
+          <p class="role" data-es="Desarrollador web full stack · React + TypeScript" data-en="Full stack web developer · React + TypeScript">Desarrollador web full stack · React + TypeScript</p>
           <h1 id="hero-title">David<br />Palmero</h1>
-          <p class="hero-specialty">React &amp; TypeScript</p>
-          <p class="hero-work">
-            <span
-              data-es="En SYLTEC desde 2025."
-              data-en="At SYLTEC since 2025."
-              >En SYLTEC desde 2025.</span
-            ><br /><span
-              data-es="Aplicaciones reales, en producción."
-              data-en="Real applications, in production."
-              >Aplicaciones reales, en producción.</span
-            >
+          <p class="hero-proof">
+            <span data-es="En SYLTEC desde 2025" data-en="At SYLTEC since 2025">En SYLTEC desde 2025</span> · 42 Madrid ·
+            <abbr title="Ciclo Formativo de Grado Superior en Desarrollo de Aplicaciones Web">CFGS DAW</abbr>
           </p>
           <div class="hero-actions">
-            <a class="button solid" href="#mara-vey"
-              ><span data-es="Explorar proyectos" data-en="Explore projects"
-                >Explorar proyectos</span
-              ></a
-            ><a
-              class="button plain"
+            <a
+              class="button solid"
               href="output/pdf/david-palmero-jara-cv-es.pdf"
               data-cv
               download="David-Palmero-Jara-CV.pdf"
-              ><span data-es="Descargar CV" data-en="Download CV"
-                >Descargar CV</span
-              ></a
-            >
+              ><span data-es="Descargar CV" data-en="Download CV">Descargar CV</span></a
+            ><a class="button plain" href="https://github.com/davidpalmerojara" target="_blank" rel="noreferrer">GitHub</a
+            ><a class="button plain" href="https://www.linkedin.com/in/davidpalmerojara/" target="_blank" rel="noreferrer">LinkedIn</a>
           </div>
+          <ul class="hero-projects" aria-label="Proyectos">
+            <li>
+              <a href="#mara-vey"><strong>Mara Vey</strong><span data-es="juego de plataformas jugable" data-en="playable platform game">juego de plataformas jugable</span></a>
+            </li>
+            <li>
+              <a href="#tesela"><strong>Tesela</strong><span data-es="formato de imagen · Rust + WebAssembly" data-en="image format · Rust + WebAssembly">formato de imagen · Rust + WebAssembly</span></a>
+            </li>
+          </ul>
         </div>
         <figure class="hero-art" role="img" aria-label="Mara Vey en la escalera del templo, entre el arco y los pilares del juego">
           <picture
@@ -203,20 +209,9 @@
         </figure>
         <div class="hero-bottom">
           <span>Valladolid, España</span
-          ><a href="#umbral-mara"
-            ><span
-              data-es="Entrar en el nivel"
-              data-en="Enter the level"
-              >Entrar en el nivel</span
-            ></a
           ><button class="motion-toggle motion-inline" type="button" aria-pressed="false" hidden
             ><span class="motion-on" data-es="Ver sin animación" data-en="View without animation">Ver sin animación</span
             ><span class="motion-off" data-es="Ver con animación" data-en="View with animation">Ver con animación</span></button
-          ><a
-            href="https://www.linkedin.com/in/davidpalmerojara/"
-            target="_blank"
-            rel="noreferrer"
-            >LinkedIn</a
           >
         </div>
       </section>
@@ -250,8 +245,7 @@
               <p class="mara-hardware-keys" data-es="Flechas para moverte · Espacio para saltar" data-en="Arrow keys to move · Space to jump">Flechas para moverte · Espacio para saltar</p>
               <button type="button" data-demo-pause hidden><span data-es="Pausa" data-en="Pause">Pausa</span></button>
               <button type="button" data-demo-restart hidden><span data-es="Reiniciar" data-en="Restart">Reiniciar</span></button>
-              <button type="button" data-demo-skip hidden><span data-es="Saltar el juego" data-en="Skip the game">Saltar el juego</span></button>
-              <a href="#proyeccion"><span data-es="Seguir el portfolio" data-en="Continue the portfolio">Seguir el portfolio</span></a>
+              <button type="button" class="demo-skip" data-demo-skip hidden><span data-es="Saltar el juego ↓" data-en="Skip the game ↓">Saltar el juego ↓</span></button>
             </div>
             <div class="mara-demo-touch">
               <div>
@@ -272,9 +266,16 @@
           <div><h2 id="mara-title">Mara Vey</h2></div>
           <p class="project-line">
             <span
-              data-es="Marqué la dirección del juego. Mis pruebas en móvil llevaron a añadir una zona para practicar el salto desde la balsa en el juego completo."
-              data-en="I set the direction for the game. My mobile playtests led to a practice area for the raft jump in the full game."
-              >Marqué la dirección del juego. Mis pruebas en móvil llevaron a añadir una zona para practicar el salto desde la balsa en el juego completo.</span
+              data-es="Un juego de plataformas en 2.5D hecho con three.js, en unas ruinas en la selva. Se juega en el navegador y en el móvil."
+              data-en="A 2.5D platformer built with three.js, set in jungle ruins. It runs in the browser, on phones too."
+              >Un juego de plataformas en 2.5D hecho con three.js, en unas ruinas en la selva. Se juega en el navegador y en el móvil.</span
+            >
+          </p>
+          <p class="project-role">
+            <span
+              data-es="Mi papel: marqué la dirección y las prioridades, elegí entre propuestas y probé el juego en el móvil. Los agentes de Claude Code escribieron las especificaciones y el código, y generaron los modelos 3D, el audio y las herramientas de QA."
+              data-en="My role: I set the direction and priorities, chose between proposals and playtested on my phone. Claude Code agents wrote the specifications and code, and generated the 3D models, audio and QA tools."
+              >Mi papel: marqué la dirección y las prioridades, elegí entre propuestas y probé el juego en el móvil. Los agentes de Claude Code escribieron las especificaciones y el código, y generaron los modelos 3D, el audio y las herramientas de QA.</span
             >
           </p>
         </div>
@@ -295,6 +296,7 @@
           </div>
         </div>
       </section>
+      <div class="liana-track" aria-hidden="true"></div>
       <section
         class="cinema"
         id="proyeccion"
@@ -303,7 +305,9 @@
         <div class="cinema-sticky">
           <div class="cinema-copy">
             <h2 id="cinema-title" data-es="Del arco al mosaico" data-en="From arch to mosaic">Del arco al mosaico</h2>
-            <p data-es="La toma se divide en bloques. Tesela usa los bloques vecinos para predecir el siguiente y guarda la diferencia para reconstruirlo." data-en="The photograph is split into blocks. Tesela predicts each block from its neighbours and stores the difference needed to reconstruct it.">La toma se divide en bloques. Tesela usa los bloques vecinos para predecir el siguiente y guarda la diferencia para reconstruirlo.</p>
+            <p data-beat="foto" data-es="Mara llega al arco esmaltado, saca la cámara y dispara." data-en="Mara reaches the glazed arch, takes out her camera and shoots.">Mara llega al arco esmaltado, saca la cámara y dispara.</p>
+            <p data-beat="visor" data-es="La foto, en la pantalla de su cámara." data-en="The photo, on her camera’s screen.">La foto, en la pantalla de su cámara.</p>
+            <p data-beat="mosaico" data-es="La toma se divide en bloques. Tesela usa los bloques vecinos para predecir el siguiente y guarda la diferencia para reconstruirlo." data-en="The photograph is split into blocks. Tesela predicts each block from its neighbours and stores the difference needed to reconstruct it.">La toma se divide en bloques. Tesela usa los bloques vecinos para predecir el siguiente y guarda la diferencia para reconstruirlo.</p>
             <button class="cinema-play" type="button" hidden data-es="Reproducir transformación" data-en="Play transformation">Reproducir transformación</button>
           </div>
           <figure class="cinema-visual">
@@ -330,6 +334,13 @@
             >
           </p>
           <p class="tech">Rust · WebAssembly · Web Workers</p>
+          <p class="tesela-limits">
+            <span
+              data-es="Es experimental: codificar es de 10 a 20 veces más lento que con WebP o JPEG XL y el navegador necesita un decodificador WebAssembly."
+              data-en="It is experimental: encoding is 10 to 20 times slower than with WebP or JPEG XL, and the browser needs a WebAssembly decoder."
+              >Es experimental: codificar es de 10 a 20 veces más lento que con WebP o JPEG XL y el navegador necesita un decodificador WebAssembly.</span
+            >
+          </p>
           <a
             class="button solid"
             href="https://tesela.davidpalmero.dev/"
@@ -387,11 +398,12 @@
           </figure>
           <!-- /tesela-compare:static -->
           </div>
+          <p class="metric-note" data-es="SSIMULACRA2 y PSNR: más alto = mejor." data-en="SSIMULACRA2 and PSNR: higher is better.">SSIMULACRA2 y PSNR: más alto = mejor.</p>
           <p
             class="project-contribution"
-            data-es="Probé Tesela con mis fotos. Para el banco de pruebas, pedí comparar cuánto ocupaba cada archivo a igual calidad perceptual."
-            data-en="I tested Tesela with my own photos. For the benchmark, I asked to compare file sizes at the same perceptual quality."
-          >Probé Tesela con mis fotos. Para el banco de pruebas, pedí comparar cuánto ocupaba cada archivo a igual calidad perceptual.</p>
+            data-es="Mi papel: puse el objetivo y fijé las reglas de comparación (medir los códecs a la misma calidad perceptual) y probé con mis fotos. Los agentes de Claude Code generaron el código en Rust, los bancos de pruebas y la documentación siguiendo mis indicaciones."
+            data-en="My role: I set the goal and the comparison rules (measure codecs at equal perceptual quality) and tested with my own photos. Claude Code agents generated the Rust code, benchmarks and documentation following my direction."
+          >Mi papel: puse el objetivo y fijé las reglas de comparación (medir los códecs a la misma calidad perceptual) y probé con mis fotos. Los agentes de Claude Code generaron el código en Rust, los bancos de pruebas y la documentación siguiendo mis indicaciones.</p>
         </div>
       </section>
       <section class="pantalla" id="pantalla" aria-labelledby="pantalla-title">
@@ -452,6 +464,25 @@
                 ellas portales turísticos e institucionales.</span
               >
             </p>
+            <ul class="job-points">
+              <li>
+                <span
+                  data-es="Portales turísticos e institucionales, entre otros: frontend, sitios en Drupal y WordPress, apps con Flutter y backends con Django."
+                  data-en="Tourism and public-sector portals, among others: frontend, Drupal and WordPress sites, Flutter apps and Django backends."
+                  >Portales turísticos e institucionales, entre otros: frontend, sitios en Drupal y WordPress, apps con Flutter y backends con Django.</span
+                >
+              </li>
+              <li>
+                <span data-es="Del análisis al despliegue y el mantenimiento." data-en="From analysis to deployment and maintenance.">Del análisis al despliegue y el mantenimiento.</span>
+              </li>
+              <li>
+                <span
+                  data-es="Prácticas de febrero a junio de 2025; después, contrato formativo y ahora indefinido."
+                  data-en="Internship from February to June 2025; then a training contract, now permanent."
+                  >Prácticas de febrero a junio de 2025; después, contrato formativo y ahora indefinido.</span
+                >
+              </li>
+            </ul>
             <p class="primary-tech">React &amp; TypeScript</p>
             <p class="other-tech">
               Drupal / PHP · Django · WordPress · Flutter
@@ -493,7 +524,7 @@
             </p>
           </div>
           <a
-            class="text-link"
+            class="button solid cv-button"
             href="output/pdf/david-palmero-jara-cv-es.pdf"
             data-cv
             download="David-Palmero-Jara-CV.pdf"
@@ -541,7 +572,7 @@
 
           </div>
           <figure class="cierre-visual" aria-hidden="true">
-            <img src="assets/posters/closing-16x9-960.webp" width="960" height="540" loading="lazy" alt="" />
+            <img src="assets/posters/closing-16x9-960.webp" width="960" height="540" decoding="async" alt="" />
           </figure>
         </div>
       </section>

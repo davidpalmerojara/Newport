@@ -18,11 +18,19 @@ repositorio `plataformgame`); el dominio público incrusta el juego publicado.
 
 ## Archivos
 
-- `index.html`, `mara-vey.html`, `tesela.html` y `credits.html` contienen las páginas nuevas. Los textos de interfaz están en el HTML, con atributos `data-es` y `data-en`. La elección del idioma se comparte con las páginas anteriores.
-- `portfolio.css` y `portfolio.js` contienen el diseño general, navegación, juego integrado y comparador. `cinema.css` define la portada y la escena del arco. Las páginas históricas usan `styles.css`, `script.js` y `legal.js`.
-- `output/pdf/` contiene los dos CV públicos. El texto fuente está en `cv/content.js`.
-- `production/blender/mara-vey-plates.blend` contiene la escena con los modelos del juego. `production/blender/tesela-image-plate.blend` contiene el relieve. `assets/plates/` contiene los renders que compone `plates.js`.
-- `_headers` y `_redirects` mantienen encabezados y rutas públicas para un futuro despliegue en Netlify.
+- `index.html`: la portada (HTML indexable; textos con `data-es` / `data-en`). `mara-vey.html`, `tesela.html`,
+  `credits.html` y `privacy.html` son las demás páginas; `paxl.html` y `picklet.html` son páginas antiguas con URL pública.
+- `src/core/`: el director de la aventura (bucle único, tramos de scroll, estados, entrada, calidad, carga).
+- `src/scenes/`: una escena por tramo (`hero`, `caida`, `nivel`, `liana`, `tesela-foto`, `visor`, `mosaico`,
+  `comparador`, `pantalla`, `taller`, `cierre`) y `shared/` (dioramas, Mara, juego, escritorio, foto, teselas).
+- `src/mara/` (personaje), `src/game/` (nivel jugable), `src/tesela/` (comparador): módulos de los otros agentes.
+- `assets/app/`: el paquete compilado (`npm run bundle`). `assets/models/` y `assets/posters/`: dioramas, props y
+  carteles de arte; `assets/game/`, `assets/mara/`, `assets/tesela-compare/`: datos de cada módulo.
+- `portfolio.css`, `cinema.css`, `portfolio.js`: estilos y script comunes (idioma, menú). Las páginas antiguas usan
+  `styles.css`, `script.js` y `legal.js`.
+- `output/pdf/`: los dos CV públicos; su texto fuente está en `cv/content.js`.
+- `production/`: herramientas (compilación, comprobaciones, Blender, Tesela). No se publica.
+- `docs/`: arquitectura y contratos (`ARQUITECTURA.md`, `AVENTURA.md`, `ASSETS.md`, `MARA.md`, `TESELA.md`, `STORYBOARD.md`).
 
 ## Comprobaciones
 
