@@ -162,7 +162,8 @@ if (want('scroll')) {
 // ---------------------------------------------------------------- deep links
 const LINKS = {
   '#inicio': EXPECT.hero, '#mara-vey': EXPECT.nivel, '#tesela': ['comparador'], '#experiencia': ['taller'], '#contacto': EXPECT.cierre,
-  '#top': EXPECT.hero, '#projects': EXPECT.nivel, '#umbral-mara': EXPECT.nivel, '#p-mara-vey': EXPECT.nivel, '#proyeccion': EXPECT['tesela-foto'],
+  '#top': EXPECT.hero, '#projects': EXPECT.nivel, '#umbral-mara': EXPECT.nivel, '#p-mara-vey': EXPECT.ficha, // the Mara Vey card (its own beat)
+   '#proyeccion': EXPECT['tesela-foto'],
   '#p-tesela': ['comparador'], '#comparador': ['comparador'], '#pantalla': ['pantalla'], '#experience': ['taller'], '#stack': ['taller'], '#about': ['taller'], '#contact': EXPECT.cierre,
 };
 if (want('deeplinks')) await r.step('deep links', async () => {
