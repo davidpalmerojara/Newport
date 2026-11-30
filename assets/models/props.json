@@ -1,8 +1,8 @@
 {
  "camera": {
   "file": "assets/models/camera.glb",
-  "tris": 1750,
-  "bytes": 23704
+  "tris": 2130,
+  "bytes": 28904
  },
  "laptop": {
   "file": "assets/models/laptop.glb",
@@ -17,7 +17,7 @@
  "lamp": {
   "file": "assets/models/lamp.glb",
   "tris": 660,
-  "bytes": 8468
+  "bytes": 8828
  },
  "liana": {
   "file": "assets/models/liana.glb",

@@ -183,6 +183,18 @@ W.write_manifest('workspace', {
                    'fogFar': 55},
 })
 
+
+# ---------------------------------------------------------------- backdrop: the poster's far islands, exported
+import posters as P  # noqa: E402
+BD = P.backdrop('workspace', [(-26, 40, 4, 2.0), (28, 46, -3, 2.4), (5, 75, 10, 3.0)], 8, cam_d, ('#26304a', 14, .035, .75), (.55, .75, .6),
+                ambient=0.5, extra=())
+W.update_manifest('workspace', backdrop=BD)
+W.update_manifest('workspace', light={
+    'fill': {'type': 'hemisphere', 'sky': '#5a6fa8', 'ground': '#2a2420', 'intensity': .9},
+    'front': {'type': 'directional', 'color': '#8fa2d8', 'intensity': 1.0, 'from': W.to_three((-.6, -.7, .45))},
+    'warm': {'type': 'directional', 'color': '#ffb877', 'intensity': .55, 'from': W.to_three((0, -.9, .45))}})
+W.update_manifest('workspace', background={'glow': W.glow_record(*('#7a6aa0', (.75, .62), .5))})
+
 if '--posters' not in ARGS:
     sys.exit(0)
 
@@ -208,5 +220,4 @@ m_root, arm = W.mara((STOOL.x, STOOL.y - .02, .03), math.pi, dict(W.POSES['sit']
 hip = W.bone_world(arm, 'Hips', 'head')
 m_root.location.z += (STOOL.z + .46 + .09) - hip.z
 P.workspace_lighting(LAMP, LANT)
-P.distant_islands([(-26, 40, 4, 2.0), (28, 46, -3, 2.4), (5, 75, 10, 3.0)], seed=8)
 P.render_posters('workspace', cam_d, cam_m, draft=DRAFT)

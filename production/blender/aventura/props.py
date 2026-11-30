@@ -105,6 +105,9 @@ def _keep_uv_finalize(ob):
 
 
 # ----------------------------------------------------------------------------- photo camera
+CAM_S = 1.12
+
+
 def build_camera(prefix='cam'):
     """Compact retro rangefinder in Mara's kit colours (leather wrap, brass plates, jade accent).
     Body 12 x 4 x 7 cm. Root origin = body centre. Lens looks +Y (Blender) = -Z (three.js), like a
@@ -112,12 +115,19 @@ def build_camera(prefix='cam'):
     parts = []
     body = _box(f'{prefix}_body', (.12, .036, .062), (0, 0, 0), bevel=.008, segs=3)
     _paint_solid(body, LEATHER, .12, 3)
+    # silver top/bottom plates and a chrome lens ring: light shapes against the dark leather read at 40 px
     top = _box(f'{prefix}_top', (.123, .038, .016), (0, 0, .036), bevel=.005)
-    _paint_solid(top, BRASS, .08, 4)
+    _paint_solid(top, '#dcd6c8', .05, 4)
     bot = _box(f'{prefix}_bottom', (.123, .038, .008), (0, 0, -.033), bevel=.003)
-    _paint_solid(bot, BRASS, .08, 5)
-    lens_ring = _cyl(f'{prefix}_lensring', .024, .012, (0, .024, -.002), 'Y', 28, .003)
-    _paint_solid(lens_ring, BRASS, .06, 6)
+    _paint_solid(bot, '#cfc8b8', .05, 5)
+    lens_ring = _cyl(f'{prefix}_lensring', .026, .014, (0, .024, -.002), 'Y', 28, .003)
+    _paint_solid(lens_ring, '#e4e1da', .04, 6)
+    hood = _cyl(f'{prefix}_hood', .0235, .01, (0, .053, -.002), 'Y', 28, .002)
+    _paint_solid(hood, '#1d2124', .05, 15)
+    flashwin = _box(f'{prefix}_flash', (.026, .004, .012), (-.036, .019, .018), bevel=.0015, segs=1)
+    _paint_solid(flashwin, '#f4f1e8', 0, 16)
+    bezel = _box(f'{prefix}_bezel', (.06, .003, .042), (.012, -.018, -.004), bevel=.003, segs=1)
+    _paint_solid(bezel, '#2a2e33', .03, 17)
     lens = _cyl(f'{prefix}_lens', .02, .03, (0, .036, -.002), 'Y', 28, .004)
     _paint_solid(lens, DARK, .1, 7)
     grip_ridges = _cyl(f'{prefix}_focus', .0215, .008, (0, .046, -.002), 'Y', 20, .002)
@@ -137,34 +147,43 @@ def build_camera(prefix='cam'):
         lugs.append(lug)
     grip = _box(f'{prefix}_grip', (.022, .01, .052), (.044, .021, -.002), bevel=.006, segs=2)
     _paint_solid(grip, LEATHER_LT, .12, 14)
-    parts = [body, top, bot, lens_ring, lens, grip_ridges, finder, shutter, dial, jade, grip] + lugs
+    parts = [body, top, bot, lens_ring, lens, grip_ridges, finder, shutter, dial, jade, grip, hood, flashwin,
+             bezel] + lugs
     _bake(parts)
     for o in parts:
         W.assign(o, W.M('metal') if o in (top, bot, lens_ring, dial, grip_ridges) + tuple(lugs) else W.M('cloth'))
+    # neck strap (its own mesh STRAP so a scene can hide or swing it): dark leather band hanging from the lugs
+    spts = [Vector((-.068, 0, .022)), Vector((-.085, .0, -.04)), Vector((-.06, .004, -.15)), Vector((0, .006, -.2)),
+            Vector((.06, .004, -.15)), Vector((.085, 0, -.04)), Vector((.068, 0, .022))]
+    strap = K.tube('STRAP', spts, .0055, sides=6, tag='stone', cap_start=False, cap_end=False, flatten=(1, .35))
+    _paint_solid(strap, '#3a2416', .1, 18)
+    W.assign(strap, W.M('cloth'))
     W.assign(lens, W.flat_mat('M_Lens', '#0c1418', rough=.05, coat=1.0))
     # rear screen (UV 0..1) facing the photographer (-Y)
-    screen = _plane('SCREEN', .05, .034, (.012, -.0185, -.004), '-Y')
+    screen = _plane('SCREEN', .054, .036, (.012, -.0198, -.004), '-Y')
     W.assign(screen, W.M('screen'))
     root = W.empty('camera', (0, 0, 0), size=.05)
-    # modelled with the lens toward Blender +Y; turn it so the lens looks along three.js +Z (docs/MARA.md)
-    flip = Matrix.Rotation(math.pi, 4, 'Z')
-    for o in parts + [screen]:
+    # modelled with the lens toward Blender +Y; turn it so the lens looks along three.js +Z (docs/MARA.md);
+    # scaled 1.12 (stylised, like Mara's chunky kit) so the silhouette reads in the over-the-shoulder shot
+    flip = Matrix.Scale(CAM_S, 4) @ Matrix.Rotation(math.pi, 4, 'Z')
+    for o in parts + [screen, strap]:
         o.data.transform(flip)
         o.parent = root
+    S = CAM_S
     sockets = {
         # three.js frame of the camera root: lens toward +Z, +Y up; the photographer stands at -Z, so her
         # right hand is on the -X end (the leather grip). Palm (-Z) into the body, thumb side (+X) up.
-        'SOCKET_Grip': socket_pt('SOCKET_Grip', (-.066, -.006, .0), (1, 0, .15), (0, 1, -.75), root),
+        'SOCKET_Grip': socket_pt('SOCKET_Grip', (-.066 * S, -.006 * S, .0), (1, 0, .15), (0, 1, -.75), root),
         # left hand under the lens, palm up into it, thumb side forward
-        'SOCKET_Support': socket_pt('SOCKET_Support', (.0, -.04, .03), (0, 1, 0), (0, 0, 1), root),
+        'SOCKET_Support': socket_pt('SOCKET_Support', (.0, -.04 * S, .03 * S), (0, 1, 0), (0, 0, 1), root),
         # LCD centre on the back (brought to the eye); looks along +Z like the lens
-        'SOCKET_Eye': socket('SOCKET_Eye', (-.012, -.004, -.02), parent=root),
+        'SOCKET_Eye': socket('SOCKET_Eye', (-.012 * S, -.004 * S, -.022 * S), parent=root),
         # front of the lens: flash / shutter origin, +Z forward
-        'SOCKET_Lens': socket('SOCKET_Lens', (0, -.002, .052), parent=root),
-        'STRAP_L': socket('STRAP_L', (.068, .022, 0), parent=root, size=.01),
-        'STRAP_R': socket('STRAP_R', (-.068, .022, 0), parent=root, size=.01),
+        'SOCKET_Lens': socket('SOCKET_Lens', (0, -.002 * S, .058 * S), parent=root),
+        'STRAP_L': socket('STRAP_L', (.068 * S, .022 * S, 0), parent=root, size=.01),
+        'STRAP_R': socket('STRAP_R', (-.068 * S, .022 * S, 0), parent=root, size=.01),
     }
-    return root, parts + [screen], sockets
+    return root, parts + [screen, strap], sockets
 
 
 # ----------------------------------------------------------------------------- laptop
@@ -394,6 +413,7 @@ def build_lamp(prefix='lamp'):
         W.assign(o, W.M('metal'))
     shade.data.materials[0] = W.M('metal')
     bulb = K.ico('LAMP_BULB', .025, loc=(-.05, -.16 - .02, .4 - .045), sub=1, tag='stone')
+    W.solid(bulb, '#ffe2b0')
     W.assign(bulb, W.M('lamp'))
     root = W.empty('lamp', size=.1)
     for o in parts + [bulb]:
@@ -464,5 +484,6 @@ def build_lantern(prefix, loc, scale=1.0):
     for o in parts:
         W.solid(o, '#8a6a3c', .1, 2)
     glow = K.ico('LANTERN_GLOW', .055 * s, loc=tuple(L), sub=2, tag='stone', scale=(1, 1, 1.25))
+    W.solid(glow, '#ffe2b0')
     W.assign(glow, W.M('lamp'))
     return parts, glow

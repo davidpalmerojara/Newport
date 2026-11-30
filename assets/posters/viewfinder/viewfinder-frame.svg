@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000">
+  <!-- Back of Mara's camera seen from her eye: leather body, silver top plate, dark bezel around a 3:2 window.
+       Transparent window: x 200..1400, y 140..940 (1200 x 800, same 3:2 as cameras.photo3x2). -->
+  <defs>
+    <radialGradient id="leather" cx="50%" cy="54%" r="75%">
+      <stop offset="0" stop-color="#6a3b20"/>
+      <stop offset=".7" stop-color="#4c2916"/>
+      <stop offset="1" stop-color="#2e180c"/>
+    </radialGradient>
+    <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ece7dc"/>
+      <stop offset="1" stop-color="#b9b2a2"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".10"/>
+      <stop offset=".45" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#leather)" fill-rule="evenodd"
+        d="M0 0H1600V1000H0Z M226 140H1374A26 26 0 0 1 1400 166V914A26 26 0 0 1 1374 940H226A26 26 0 0 1 200 914V166A26 26 0 0 1 226 140Z"/>
+  <path fill="url(#silver)" d="M0 0H1600V64H0Z"/>
+  <path fill="#9c9483" d="M0 64H1600V70H0Z"/>
+  <rect x="1360" y="14" width="64" height="36" rx="18" fill="#e41f2e"/>
+  <circle cx="1270" cy="32" r="22" fill="#c9c3b5" stroke="#8f8777" stroke-width="4"/>
+  <circle cx="330" cy="32" r="8" fill="#2fe0a0"/>
+  <path fill="none" stroke="#1d2124" stroke-width="26"
+        d="M226 127H1374A39 39 0 0 1 1413 166V914A39 39 0 0 1 1374 953H226A39 39 0 0 1 187 914V166A39 39 0 0 1 226 127Z"/>
+  <path fill="url(#glass)" d="M200 140H1400V940H200Z"/>
+</svg>
