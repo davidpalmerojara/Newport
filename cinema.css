@@ -827,3 +827,13 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
 .pantalla[data-night] .pantalla-note p {
   color: #b9bdc1;
 }
+
+/* The Tesela platform's sky fades in behind the viewfinder (photo.js). */
+.adventure .cinema-visual::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--sky, transparent);
+  opacity: var(--sky-opacity, 0);
+  pointer-events: none;
+}

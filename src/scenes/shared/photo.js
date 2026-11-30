@@ -4,9 +4,9 @@
  * tesela-foto [0, .40], visor [.40, .77] and mosaico [.77, 1]:
  *  - foto: Mara (scrubbed, reversible) takes out the camera (camera.glb), aims at
  *    PHOTO_target and shoots; the flash fires on the `shutter` event.
- *  - visor: the camera's SCREEN shows the photo (assets/posters/tesela-photo.webp,
- *    rendered with the diorama's `photo3x2` camera); the view moves over her
- *    shoulder into that screen until it fills the frame where the 2D photo sits.
+ *  - visor: the view travels to her eye — the diorama's `photo3x2` camera, the
+ *    one assets/posters/tesela-photo.webp was rendered with — and ends framed
+ *    exactly where the 2D photo takes over (the camera.glb SCREEN shows it too).
  *  - mosaico: the same photo splits into tiles (an illustration, not the codec).
  */
 import { between, ease, mix, siteUrl } from '../../core/util.js';
@@ -14,7 +14,7 @@ import { loadImage } from '../../core/loader.js';
 import { once } from '../../core/loader.js';
 import { drawMosaic, sampleMosaic } from '../../../mara-mosaic.js';
 import { loadLive } from './live.js';
-import { loadMara, takeMara } from './mara.js';
+import { loadMara, maraHolder, takeMara } from './mara.js';
 import { DIORAMA_MARA_SCALE, THREE, cameraFor, loadDiorama, loadProp, skyCss } from './dioramas.js';
 
 const PHOTO_ASPECT = 1.5;
@@ -55,26 +55,31 @@ const SHOOT = () => [
   ['idle', { variants: [] }, .6],
 ];
 
-/** Mara on the platform, posed at the photo beat's time t (seconds). */
+const shootOptions = () => ({ from: { position: set.spot, yaw: set.yaw }, key: 'tesela-photo' });
+
+/** Mara on the platform, posed at the photo beat's time t (seconds). Returns
+ *  true while the beat is still being baked up to t (keep asking for frames). */
 export function poseMara(ctx, t) {
   const mara = ctx.mara;
-  if (!mara?.scrub || !set) return;
+  if (!mara?.scrub || !set) return false;
   if (takeMara('photo')) {
     mara.reset();
     mara.object3d.scale.setScalar(DIORAMA_MARA_SCALE);
     set.scene.add(mara.object3d);
     mara.setGround(set.groundAt);
+    mara.bake?.(SHOOT(), shootOptions());
   }
   mara.object3d.visible = true;
-  const result = mara.scrub(SHOOT(), t, { from: { position: set.spot, yaw: set.yaw }, key: 'tesela-photo' });
+  const result = mara.scrub(SHOOT(), t, shootOptions());
   if (result.duration) shootDuration = result.duration;
-  if (result.events?.some(event => event.type === 'shutter' || event.name === 'shutter' || event === 'shutter')) flashAt = performance.now();
+  if (result.events?.some(event => event.name === 'shutter')) flashAt = performance.now();
+  return result.duration === null && (result.baked ?? 0) < t;
 }
 
 /** Render the platform with the general camera into a rect of the given size. */
 export function renderPlatform(ctx, width, height, { hideMara = false } = {}) {
   const camera = cameraFor(set.entry, width / height < 1 ? 'mobile9x16' : 'desktop16x9', width / height);
-  if (ctx.mara && takeMara('photo') === false) ctx.mara.object3d.visible = !hideMara;
+  if (ctx.mara && maraHolder() === 'photo') ctx.mara.object3d.visible = !hideMara;
   return ctx.assets.live?.renderView(set.scene, camera, width, height) ?? null;
 }
 
@@ -88,29 +93,23 @@ export function landingFrame(aspect) {
   return { x: (foot.x + 1) / 2, y, height: y - (1 - head.y) / 2 };
 }
 
+/**
+ * The view moves from the general camera to Mara's eye: the diorama's `photo3x2`
+ * camera, the one the photo (tesela-photo.webp) was rendered with. Its frame
+ * ends exactly on the rect where the 2D photo then takes over.
+ */
 function placeViewfinder(bounds, artwork, k) {
   const aspect = bounds.width / bounds.height;
   const start = cameraFor(set.entry, aspect < 1 ? 'mobile9x16' : 'desktop16x9', aspect);
-  const { screen } = set;
-  screen.updateMatrixWorld(true);
-  screen.geometry.computeBoundingBox();
-  const size = screen.geometry.boundingBox.getSize(new THREE.Vector3()).multiply(screen.getWorldScale(new THREE.Vector3()));
-  const center = screen.getWorldPosition(new THREE.Vector3());
-  const quat = screen.getWorldQuaternion(new THREE.Quaternion());
-  // The SCREEN faces the photographer (−Z of the camera prop).
-  const back = new THREE.Vector3(0, 0, -1).applyQuaternion(set.prop.getWorldQuaternion(new THREE.Quaternion()));
-  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(quat);
-  const distance = .32;
-  const screenH = Math.max(size.y, .001);
-  const endFov = THREE.MathUtils.radToDeg(2 * Math.atan((screenH / 2) * (bounds.height / artwork.h) / distance));
+  const eye = cameraFor(set.entry, 'photo3x2', PHOTO_ASPECT);
+  const endFov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(eye.fov) / 2) * bounds.height / artwork.h));
   const u = ease(k);
   const w = (Math.exp(u * 2.4) - 1) / (Math.exp(2.4) - 1);
-  const endPos = center.clone().addScaledVector(back, distance);
   view.aspect = aspect;
   view.fov = Math.exp(mix(Math.log(start.fov), Math.log(endFov), w));
-  view.position.lerpVectors(start.position, endPos, w);
-  view.up.copy(new THREE.Vector3(0, 1, 0).lerp(up, w).normalize());
-  view.lookAt(start.userData.target.clone().lerp(center, Math.min(1, w * 1.6)));
+  view.position.lerpVectors(start.position, eye.position, w);
+  view.up.set(0, 1, 0);
+  view.lookAt(start.userData.target.clone().lerp(eye.userData.target, w));
   view.updateProjectionMatrix();
   return w;
 }
@@ -126,8 +125,10 @@ export function project(ctx, p) {
   const section = document.querySelector('.cinema');
   section.dataset.step = p < .17 ? 'arch' : p > .87 ? 'tesela' : 'between';
   section.dataset.progress = p.toFixed(3);
+  // The platform's evening sky comes up behind the view as it reaches her eye.
+  visual().style.setProperty('--sky-opacity', ease(between(p, .55, .76)).toFixed(3));
   const aim = between(p, 0, .40);
-  poseMara(ctx, aim * shootDuration);
+  const baking = poseMara(ctx, aim * shootDuration);
   if (p >= .77) {
     // The photo, then its tiles.
     mosaic ??= sampleMosaic(set.photo, PHOTO_ASPECT);
@@ -135,7 +136,7 @@ export function project(ctx, p) {
     if (split > 0) drawMosaic(stage.ctx, mosaic, artwork, split);
     else stage.put(mosaic.frame, artwork);
     canvas.dataset.scene = split === 1 ? 'mosaic' : split > 0 ? 'tiles' : 'photo';
-    return false;
+    return baking;
   }
   const aspect = bounds.width / bounds.height;
   const width = stage.renderWidth(bounds.width);
@@ -147,11 +148,13 @@ export function project(ctx, p) {
   } else {
     const k = between(p, .40, .74);
     const w = placeViewfinder(bounds, artwork, k);
-    if (ctx.mara) ctx.mara.object3d.visible = w < .35;
+    // Her head is between the view and the camera's screen: she steps out of frame first.
+    if (ctx.mara) ctx.mara.object3d.visible = w < .25;
+    set.prop.visible = w < .25 && set.prop.visible;
     frame = ctx.assets.live?.renderView(set.scene, view, width, height);
     canvas.dataset.scene = 'camera';
   }
-  if (!frame) return false;
+  if (!frame) return baking;
   stage.put(frame, { x: 0, y: 0, w: bounds.width, h: bounds.height });
   // The 2D photo takes over exactly where the screen ends up.
   const handover = ease(between(p, .72, .77));
@@ -173,7 +176,7 @@ export function project(ctx, p) {
     }
     return true;
   }
-  return false;
+  return baking;
 }
 
 /** Scene factory: one projection sub-range [a, b] per scene. */

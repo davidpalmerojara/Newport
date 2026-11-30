@@ -415,7 +415,6 @@ export async function openScene({ renderer, assetBase, quality = {} } = {}) {
       glaze.value = 0;
       chalk.value = 0;
       lightGlyph(0);
-      if (external) external.visible = true;
       renderer.render(view, viewCamera);
       return canvas;
     }
