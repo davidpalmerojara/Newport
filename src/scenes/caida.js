@@ -6,6 +6,7 @@
  */
 import { clamp, mix, smooth } from '../core/util.js';
 import { loadLive } from './shared/live.js';
+import { maraHolder } from './shared/mara.js';
 import { loadGame } from './shared/game.js';
 import { hero, heroSlot, locateMara, paintHero } from './shared/hero-frame.js';
 
@@ -42,7 +43,7 @@ function release(ctx) {
   delete stage.dataset.entry;
   if (!game?.started) {
     delete stage.dataset.drop;
-    game?.drop(1, { redraw: true });
+    game?.drop(1, { redraw: true, hidden: true }); // (the level shows Mara when it starts: nivel.enter)
   }
 }
 
@@ -86,7 +87,8 @@ function paint(ctx, shown) {
 
 export default {
   id: 'caida',
-  usesMara: true,
+  // The level holds Mara (game mode) once it has her: then it drives her, not the director.
+  get usesMara() { return maraHolder() !== 'nivel'; },
   async load(ctx) {
     loadGame(ctx).then(session => { game = session; ctx.director.invalidate(); }, () => {});
     await loadLive(ctx).catch(() => null);

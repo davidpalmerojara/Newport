@@ -7,6 +7,7 @@ import { isMobile } from '../core/util.js';
 import { loadLive } from './shared/live.js';
 import { deskMode, typeAtDesk, workspaceReady } from './shared/desk.js';
 import { cameraFor, skyCss } from './shared/dioramas.js';
+import { lightMara } from './shared/mara.js';
 
 let ws = null;
 let paintedAt = -Infinity;
@@ -36,6 +37,7 @@ export default {
     const aspect = bounds.width / bounds.height;
     const camera = cameraFor(ws.entry, aspect < 1 ? 'mobile9x16' : 'desktop16x9', aspect);
     const width = stage.renderWidth(bounds.width);
+    lightMara(ctx, camera, ws.entry.light?.moon?.from);
     const frame = ctx.assets.live?.renderView(ws.scene, camera, width, Math.round(width / aspect));
     if (!frame) return false;
     stage.canvas.dataset.scene = 'workspace';

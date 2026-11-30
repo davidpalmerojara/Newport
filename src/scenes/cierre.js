@@ -10,7 +10,7 @@ import { between, ease, isMobile, mix } from '../core/util.js';
 import { loadLive } from './shared/live.js';
 import { bakeLeave, leaveDesk, workspaceReady } from './shared/desk.js';
 import { DIORAMA_MARA_SCALE, THREE, cameraFor, loadDiorama, skyCss } from './shared/dioramas.js';
-import { takeMara } from './shared/mara.js';
+import { lightMara, takeMara } from './shared/mara.js';
 
 const slot = () => document.querySelector('.cierre-visual');
 const view = new THREE.PerspectiveCamera(22.9, 16 / 9, .05, 120);
@@ -88,6 +88,7 @@ export default {
     }
     node.style.setProperty('--sky', skyCss((inWorkspace ? ws : closing).background));
     const width = stage.renderWidth(bounds.width);
+    lightMara(ctx, view, diorama.entry.light?.moon?.from);
     const frame = ctx.assets.live?.renderView(diorama.scene, view, width, Math.round(width / aspect));
     if (!frame) return false;
     stage.canvas.dataset.scene = inWorkspace ? 'workspace-leave' : 'closing';

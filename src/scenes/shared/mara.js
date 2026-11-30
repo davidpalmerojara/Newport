@@ -12,11 +12,13 @@ export const MARA_SCALE = 1.24;
 
 export const loadMara = once(async ctx => {
   const live = await loadLive(ctx);
-  const { createMara } = await import('../../mara/index.js');
+  const { createMara, updateSharedUniforms } = await import('../../mara/index.js');
+  toonUniforms = updateSharedUniforms;
   const mara = await createMara(ctx, {
     gltf: live.characterGltf,
-    look: 'standard', // the GLB's own materials: the current look of the page
-    outline: false,
+    // One look for the whole site (ART_DIRECTION): the game's toon shading + ink outline.
+    look: 'toon',
+    outline: true,
     groundAt: live.groundAt,
     seed: 3,
     castShadow: true,
@@ -48,3 +50,12 @@ export function resetPosture(mara) {
 
 /** The scene id currently holding Mara (see takeMara). */
 export const maraHolder = () => holder;
+
+/** Feed the toon rim light with the camera and the scene's key light (call before rendering her). */
+let toonUniforms = null;
+const sun = { x: -.55, y: .62, z: .62 };
+export function lightMara(ctx, camera, from = [sun.x, sun.y, sun.z]) {
+  if (!toonUniforms || !ctx.three || !camera) return;
+  camera.updateMatrixWorld();
+  toonUniforms(camera, new ctx.three.Vector3(...from).normalize(), performance.now() / 1000);
+}

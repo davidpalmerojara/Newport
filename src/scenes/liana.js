@@ -7,6 +7,7 @@
  */
 import { mix, smooth, clamp } from '../core/util.js';
 import { loadLive } from './shared/live.js';
+import { maraHolder } from './shared/mara.js';
 import { loadGame } from './shared/game.js';
 import { landingFrame, loadPhoto, poseMara, renderPlatform } from './shared/photo.js';
 
@@ -171,7 +172,7 @@ function draw(ctx, p) {
 
 export default {
   id: 'liana',
-  usesMara: true,
+  get usesMara() { return maraHolder() !== 'nivel'; },
   async load(ctx) {
     await Promise.all([
       loadLive(ctx),

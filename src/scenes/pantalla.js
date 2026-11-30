@@ -12,6 +12,7 @@ import { loadImage } from '../core/loader.js';
 import { loadLive } from './shared/live.js';
 import { mountTesela } from './shared/comparator.js';
 import { typeAtDesk, workspaceReady } from './shared/desk.js';
+import { lightMara } from './shared/mara.js';
 import { THREE, cameraFor, skyCss } from './shared/dioramas.js';
 import { createTiles, drawTiles, paintScreen } from './shared/tiles.js';
 
@@ -120,6 +121,7 @@ export default {
     }
     placeCamera(bounds.width / bounds.height, between(p, .5, .97));
     const width = stage.renderWidth(bounds.width);
+    lightMara(ctx, view, ws.entry.light?.moon?.from);
     const frame = ctx.assets.live?.renderView(ws.scene, view, width, Math.round(width * bounds.height / bounds.width));
     if (frame) stage.put(frame, { x: 0, y: 0, w: bounds.width, h: bounds.height });
     return true;

@@ -419,7 +419,7 @@ export async function openScene({ renderer, assetBase, quality = {} } = {}) {
       return canvas;
     }
 
-    return { configure, adopt, workspaceParts, renderView, groundAt, characterGltf, scene, draw, drawWorkspace, workspace: ensureWorkspace, captureMosaic, traveler, lianaTraveler, framing: () => framing(camera), photoScreen: () => screen(camera), photoAspect, flashPosition, duration: maraDuration };
+    return { camera, configure, adopt, workspaceParts, renderView, groundAt, characterGltf, scene, draw, drawWorkspace, workspace: ensureWorkspace, captureMosaic, traveler, lianaTraveler, framing: () => framing(camera), photoScreen: () => screen(camera), photoAspect, flashPosition, duration: maraDuration };
   } catch (error) {
     if (owned) {
       renderer.dispose();

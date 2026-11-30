@@ -14,7 +14,7 @@ import { loadImage } from '../../core/loader.js';
 import { once } from '../../core/loader.js';
 import { drawMosaic, sampleMosaic } from '../../../mara-mosaic.js';
 import { loadLive } from './live.js';
-import { loadMara, maraHolder, takeMara } from './mara.js';
+import { lightMara, loadMara, maraHolder, takeMara } from './mara.js';
 import { DIORAMA_MARA_SCALE, THREE, cameraFor, loadDiorama, loadProp, skyCss } from './dioramas.js';
 
 const PHOTO_ASPECT = 1.5;
@@ -80,6 +80,7 @@ export function poseMara(ctx, t) {
 export function renderPlatform(ctx, width, height, { hideMara = false } = {}) {
   const camera = cameraFor(set.entry, width / height < 1 ? 'mobile9x16' : 'desktop16x9', width / height);
   if (ctx.mara && maraHolder() === 'photo') ctx.mara.object3d.visible = !hideMara;
+  lightMara(ctx, camera, set.entry.light?.key?.from);
   return ctx.assets.live?.renderView(set.scene, camera, width, height) ?? null;
 }
 
@@ -151,6 +152,7 @@ export function project(ctx, p) {
     // Her head is between the view and the camera's screen: she steps out of frame first.
     if (ctx.mara) ctx.mara.object3d.visible = w < .25;
     set.prop.visible = w < .25 && set.prop.visible;
+    lightMara(ctx, view, set.entry.light?.key?.from);
     frame = ctx.assets.live?.renderView(set.scene, view, width, height);
     canvas.dataset.scene = 'camera';
   }
