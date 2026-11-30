@@ -125,8 +125,6 @@ export function project(ctx, p) {
   const section = document.querySelector('.cinema');
   section.dataset.step = p < .17 ? 'arch' : p > .87 ? 'tesela' : 'between';
   section.dataset.progress = p.toFixed(3);
-  // The platform's evening sky comes up behind the view as it reaches her eye.
-  visual().style.setProperty('--sky-opacity', ease(between(p, .55, .76)).toFixed(3));
   const aim = between(p, 0, .40);
   const baking = poseMara(ctx, aim * shootDuration);
   if (p >= .77) {

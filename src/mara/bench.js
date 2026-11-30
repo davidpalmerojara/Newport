@@ -74,6 +74,8 @@ scene.add(laptop);
 // tower + rope
 const rope = createRope({ top: new THREE.Vector3(0.28, 5.0, -2.8), length: 4.85, sway: 0.05 });
 scene.add(rope.object3d);
+// a second curve for the switch test: same line, slightly offset and longer (not drawn)
+const ropeB = createRope({ top: new THREE.Vector3(0.3, 5.05, -2.79), length: 4.95, sway: 0.05 });
 const beam = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, 0.12), mat('#5b4a3a')); beam.position.set(-0.3, 5.05, -2.8); scene.add(beam);
 
 // landmarks
@@ -142,6 +144,14 @@ const SCRIPTS = {
     ],
   },
   // game mode: a fake side-scroller player drives setLocomotion (same inputs as the game's HeroRig), then free mode
+  // arrives already hanging (from the level above); the rope switches to another curve mid-way (like the core's
+  // crossfade from the game's rope to the diorama's liana.json) and its points move over time (tick)
+  hangDescend: {
+    at: [P(0.08, 0, -2.8), Math.PI / 2], steps: [
+      ['descendLiana', { rope: (t) => (t < 2.5 ? rope.curve : ropeB.curve), fromHang: true, startT: 0.3, yaw: Math.PI / 2 }],
+      ['letGoLand', {}], ['idle', {}, 0.8],
+    ],
+  },
   deskEnd: {
     at: [P(DESK.x, 0, -0.15), Math.PI], steps: [
       ['sitDown', { seat: SEAT_POINT, yaw: Math.PI, instant: true }], ['closeLaptop', { laptop }], ['standUp', {}], ['walkTo', { point: P(1.0, 0, 0.9), speed: 1.0 }],
@@ -253,7 +263,7 @@ function measure() {
 
 function stepSim(dt) {
   runner.update(dt);
-  rope.update(simT);
+  rope.update(simT); ropeB.update(simT);
   mara.update(dt);
   simT += dt;
   measure();
@@ -379,12 +389,12 @@ window.bench = {
    * Scrub a script with mara.scrub at the given times (any order: forward, backward, jumps) and render a sheet.
    * Returns { png, duration, ms: average ms per scrub call (after the bake) }.
    */
-  async scrubSheet(script, { times, views: vs = ['front', 'side'], tile = 240, cols = 12, h = 0.95, d = 4.0 } = {}) {
+  async scrubSheet(script, { times, views: vs = ['front', 'side'], tile = 240, cols = 12, h = 0.95, d = 4.0, holdAt = null, holdFrames = 20 } = {}) {
     window.__recording = true;
     await build(script);
     const sc = SCRIPTS[script];
     const steps = sc.steps.map(([n, o, hold]) => { const oo = { ...o }; if (typeof oo.keys === 'function') oo.keys = oo.keys(); return [n, oo, hold]; });
-    const sopts = { from: { position: sc.at[0], yaw: sc.at[1] }, key: script, laptop, tick: (t) => rope.update(t) };
+    const sopts = { from: { position: sc.at[0], yaw: sc.at[1] }, key: script, laptop, tick: (t) => { rope.update(t); ropeB.update(t); } };
     const full = await mara.bake(steps, sopts);
     const c = new THREE.PerspectiveCamera(30, 1, 0.05, 80);
     const canvas = document.createElement('canvas');
@@ -392,11 +402,12 @@ window.bench = {
     const imgs = [];
     let ms = 0;
     for (const t of tl) {
-      rope.update(t);
+      rope.update(t); ropeB.update(t);
       const t0 = performance.now();
       mara.scrub(steps, t, sopts);
       ms += performance.now() - t0;
       mara.update(1 / 60);
+      if (holdAt != null && Math.abs(t - holdAt) < 1e-6) for (let i = 0; i < holdFrames; i++) mara.update(1 / 60);
       const row = [];
       for (const v of vs) {
         placeCam(c, v, { h, d });

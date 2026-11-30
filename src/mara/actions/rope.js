@@ -1,5 +1,8 @@
-// Liana actions: grabLiana → descendLiana → letGoLand. The rope is a THREE.Curve in world space given by the scene
-// (getPointAt(0) = top, getPointAt(1) = bottom), re-read every frame so it can sway. Both hands are IK'd onto points
+// Liana actions: grabLiana → descendLiana → letGoLand (and `hang`). The rope is a THREE.Curve in world space given by
+// the scene (getPointAt(0) = top, getPointAt(1) = bottom), or a provider `(t) => Curve` re-read every frame — t is the
+// scrub time while scrubbing, Mara's own clock otherwise — so it can sway or switch to another curve mid-way.
+// Positions along it are kept as fractions of the rope (arc length measured on the first curve), so a switch to a
+// curve of another length keeps her at the same relative spot. Both hands are IK'd onto points
 // of the curve (the glove's grip centre on the rope axis, thumb side up the rope); the body hangs under the upper grip.
 import { Quaternion, Vector3 } from 'three';
 import { GEOM } from '../mara.js';
@@ -15,10 +18,13 @@ export const T_ROPE = {
 const _v = new Vector3(), _v2 = new Vector3(), _v3 = new Vector3(), _q = new Quaternion();
 const CHEST_GAP = 0.2; // rope in front of the chest while hanging
 
-function ropeState(m, curve) {
-  if (m._rope && m._rope.curve === curve) return m._rope;
+function ropeState(m, rope) {
+  if (m._rope && m._rope.src === rope) return m._rope;
+  const provider = typeof rope === 'function' ? rope : () => rope;
+  const curve = provider(m._seqT ?? m.t);
+  const len = curve.getLength();
   const R = m._rope = {
-    curve, len: curve.getLength(), sH: { L: 0, R: 0 }, gripW: { L: 0, R: 0 }, free: { L: null, R: null },
+    src: rope, provider, curve, len, len0: len, sH: { L: 0, R: 0 }, gripW: { L: 0, R: 0 }, free: { L: null, R: null },
     hang: 0, wrap: 0, reach: 0, drop: 0, look: new Vector3(), yaw: m.body.yaw, sB: 0, legSwing: 0, release: 0,
   };
   // pose: arms overhead (IK finishes them), legs come up around the rope, chest opens
@@ -39,13 +45,13 @@ function ropeState(m, curve) {
     },
     post: (w) => {
       const s = m.scale, yaw = R.yaw;
-      R.len = R.curve.getLength();
+      refreshRope(m, R);
       const f = fwd(yaw, _v3);
       for (const side of ['L', 'R']) {
         const gw = R.gripW[side] * w;
         if (gw <= 0.001) continue;
-        const p = R.free[side] ?? curveAt(R.curve, R.sH[side], _v, R.len);
-        const u = clamp(R.sH[side] / R.len, 0, 1);
+        const p = R.free[side] ?? curveAt(R.curve, R.sH[side], _v, R.len0);
+        const u = clamp(R.sH[side] / R.len0, 0, 1);
         const tan = R.curve.getTangentAt(u, _v2).negate();      // up the rope
         handFrame(side, f, tan, _q);
         const pole = m.bones[`UpperArm.${side}`].getWorldPosition(new Vector3())
@@ -57,9 +63,25 @@ function ropeState(m, curve) {
   return R;
 }
 
+/** Re-read the rope (provider) for this frame. */
+function refreshRope(m, R) {
+  const c = R.provider(m._seqT ?? m.t);
+  if (c !== R.curve) R.curve = c;
+  R.len = c.getLength();
+}
+/** Arc length (in first-curve units) where the current curve crosses height y. */
+const sAtHeight = (R, y) => curveSAtHeight(R.curve, y, R.len) * (R.len0 / R.len);
+
 /** The body hangs from arc length sB: rope point there minus the hang height, rope just in front of the chest. */
 function hangRoot(m, R, out) {
-  curveAt(R.curve, R.sB, out, R.len);
+  refreshRope(m, R);
+  curveAt(R.curve, R.sB, out, R.len0);
+  // a gentle pendulum while she just hangs (R.sway: 0..1)
+  if (R.sway > 0.001) {
+    const t = m.t;
+    out.addScaledVector(left(R.yaw, _v2), 0.035 * m.scale * R.sway * Math.sin(t * 1.55))
+      .addScaledVector(fwd(R.yaw, _v2), 0.025 * m.scale * R.sway * Math.sin(t * 1.1 + 0.8));
+  }
   out.addScaledVector(fwd(R.yaw, _v2), -CHEST_GAP * m.scale);
   out.y -= (GEOM.handHang - 0.1) * m.scale;   // grip centre sits ~0.1 above the wrists: arms just short of locked
   return out;
@@ -68,12 +90,12 @@ function hangRoot(m, R, out) {
 /** Feet hooked around the rope: one in front, one behind, knees soft; `wrap` 0..1 blends in from wherever they were. */
 function wrapFeet(m, R, dt) {
   const b = m.body, s = m.scale, f = fwd(R.yaw, _v3), l = left(R.yaw, new Vector3());
-  const swing = 0.05 * Math.sin(m.t * 2.1) * s;
+  const swing = (0.05 + 0.05 * (R.sway ?? 0)) * Math.sin(m.t * 2.1) * s;
   for (const ft of b.feet) {
     const lead = ft.side === 'L';
     const y = b.pos.y + (lead ? 0.24 : 0.16) * s + (GEOM.ankle * s);
-    const sAt = curveSAtHeight(R.curve, y, R.len);
-    const p = curveAt(R.curve, sAt, new Vector3(), R.len)
+    const sAt = sAtHeight(R, y);
+    const p = curveAt(R.curve, sAt, new Vector3(), R.len0)
       .addScaledVector(f, (lead ? -0.03 : -0.1) * s + swing * (lead ? 1 : -0.6))
       .addScaledVector(l, (lead ? 0.035 : -0.035) * s);
     ft.ankleAt ??= new Vector3();
@@ -87,10 +109,58 @@ function releaseFeet(m) {
   for (const f of m.body.feet) { f.ankleAt = null; f.pole = null; f.footQuat = null; f._from = null; }
 }
 
-/** grabLiana { rope: Curve } — step up to the rope, reach, grip with both hands, hop on and wrap the legs. */
+/** While she just hangs: the rope's gentle pendulum and loose legs fade in. */
+function hangHold(m, R) {
+  return (function* hold() {
+    for (;;) {
+      const dt = yield;
+      R.sway = Math.min(1, (R.sway ?? 0) + dt / 1.2);
+      hangRoot(m, R, m.body.pos);
+      wrapFeet(m, R, dt);
+    }
+  })();
+}
+
+/** Start already hanging (e.g. handed over from the level): both hands on the rope at fraction startT. */
+function startHanging(m, opts) {
+  const b = m.body, s = m.scale;
+  const R = ropeState(m, opts.rope);
+  R.yaw = opts.yaw ?? b.yaw;
+  b.yaw = R.yaw;
+  R.sH.R = clamp(opts.startT ?? 0.42, 0, 1) * R.len0;
+  R.sH.L = R.sH.R + 0.2 * s;
+  R.sB = R.sH.R;
+  R.hang = 1; R.wrap = 1; R.reach = 0; R.release = 0; R.drop = 0; R.sway = 0;
+  R.gripW.L = R.gripW.R = 1;
+  const L = m.getLayer('rope');
+  if (L) L.x = 1;
+  b.rootLocked = true;
+  for (const f of b.feet) { f.free = true; f.swing = null; f._from = null; f.heelRise = 0; }
+  hangRoot(m, R, b.pos);
+  wrapFeet(m, R, 0);
+  m._hold = () => hangHold(m, R);
+  m._emit('grab:rope', { position: curveAt(R.curve, R.sH.R, new Vector3(), R.len0), fromHang: true });
+  return R;
+}
+
+/**
+ * hang { rope, startT?, yaw?, duration } — hold on and hang (gentle sway, loose legs). If she is not on this rope
+ * yet, she starts hanging at fraction startT (default 0.42).
+ */
+export function* hang(m, opts = {}) {
+  let R = m._rope && (!opts.rope || m._rope.src === opts.rope) ? m._rope : null;
+  if (!R) { if (!opts.rope) return { noRope: true }; R = startHanging(m, opts); yield; }
+  const g = hangHold(m, R);
+  g.next();
+  let t = 0;
+  const D = opts.duration ?? Infinity;
+  try { while (t < D) { const dt = yield; t += dt; g.next(dt); } } finally { g.return(); }
+}
+
+/** grabLiana { rope: Curve | (t) => Curve } — step up to the rope, reach, grip with both hands, hop on and wrap the legs. */
 export function* grabLiana(m, opts = {}) {
   const b = m.body, s = m.scale, T = { ...T_ROPE.grab, ...opts };
-  const curve = opts.rope;
+  const curve = typeof opts.rope === 'function' ? opts.rope(m._seqT ?? m.t) : opts.rope;
   // where the rope passes at chest height, and where to stand
   const at = curveAt(curve, curveSAtHeight(curve, b.pos.y + 1.3 * s), new Vector3());
   const dir = new Vector3(at.x - b.pos.x, 0, at.z - b.pos.z);
@@ -99,7 +169,7 @@ export function* grabLiana(m, opts = {}) {
   stand.y = m.groundY(stand.x, stand.z, b.pos.y);
   if (stand.distanceTo(b.pos) > 0.1 * s) yield* walkTo(m, { point: stand, face: yaw, speed: opts.speed ?? 1.2, settle: false });
   else if (Math.abs(wrap(yaw - b.yaw)) > 0.15) yield* turnInPlace(m, yaw);
-  const R = ropeState(m, curve);
+  const R = ropeState(m, opts.rope);
   R.yaw = yaw;
   const top0 = b.pos.y + T.topGrip * s;
   try {
@@ -143,7 +213,7 @@ export function* grabLiana(m, opts = {}) {
     if (R.hang < 1) { /* interrupted mid-grab: keep hanging state consistent */ R.hang = 1; R.wrap = 1; }
   }
   // the action ends hanging; the rope layer keeps her there until descendLiana / letGoLand
-  m._hold = function* hold() { for (;;) { yield; hangRoot(m, R, b.pos); wrapFeet(m, R, 0); } };
+  m._hold = () => hangHold(m, R);
   yield* settleHang(m, R, 0.35);
 }
 
@@ -152,10 +222,15 @@ function* settleHang(m, R, dur) {
   while (t < dur) { t += yield; hangRoot(m, R, m.body.pos); wrapFeet(m, R, 0); }
 }
 
-/** descendLiana { rope, speed (m/s), until: feet height above the ground to stop at } — hand over hand down the rope. */
+/**
+ * descendLiana { rope, speed (m/s), until: feet height above the ground to stop at, fromHang?, startT?, yaw? } —
+ * hand over hand down the rope. With fromHang (or startT) and no current grip, she starts already hanging at fraction
+ * startT (default 0.42) instead of walking up and grabbing.
+ */
 export function* descendLiana(m, opts = {}) {
   const b = m.body, s = m.scale, T = { ...T_ROPE.descend, ...opts };
-  const R = m._rope?.curve === opts.rope || !opts.rope ? m._rope : null;
+  let R = m._rope && (!opts.rope || m._rope.src === opts.rope) ? m._rope : null;
+  if (!R && (opts.fromHang || opts.startT != null)) { R = startHanging(m, opts); yield; }
   if (!R) { yield* grabLiana(m, opts); return yield* descendLiana(m, { ...opts }); }
   const D = T.cycle * s;                 // body travel per hand cycle
   const grip = 0.8;                       // fraction of the cycle a hand holds on
@@ -186,6 +261,7 @@ export function* descendLiana(m, opts = {}) {
       const pulse = 0.65 + 0.7 * Math.sin(Math.PI * local) ** 2;
       const ds = v * dt * pulse;
       phase += ds / D;
+      R.sway = Math.max(0, (R.sway ?? 0) - dt * 2.5);
       R.sB = startSB + phase * D;
       R.look.copy(b.pos).addScaledVector(fwd(R.yaw, _v), 0.6 * s).addScaledVector(left(R.yaw, _v2), 0.9 * s).setY(ground);
       for (const side of ['L', 'R']) {
@@ -200,7 +276,7 @@ export function* descendLiana(m, opts = {}) {
           const x = smoother((cyc - grip) / (1 - grip));
           sH = lerp(gripS, gripS + D, x);
           // off the rope a little while it moves
-          const p = curveAt(R.curve, sH, h.from, R.len);
+          const p = curveAt(R.curve, sH, h.from, R.len0);
           p.addScaledVector(fwd(R.yaw, _v), -0.05 * s * Math.sin(Math.PI * x));
           R.free[side] = p;
         }
@@ -226,6 +302,7 @@ export function* descendLiana(m, opts = {}) {
   } finally {
     R.free.L = R.free.R = null;
     m.look.action = null;
+    m._hold = () => hangHold(m, R);
   }
 }
 

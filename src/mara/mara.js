@@ -404,7 +404,7 @@ export class Mara {
     dt = clamp(dt || 0, 0, 1 / 20);
     this.t += dt;
     if (this.mode === 'game') return this._updateGame(dt);
-    if (this.mode === 'scrub') { this._flush(); return; }   // posed by scrub()
+    if (this.mode === 'scrub') { this._scrubIdleStep?.(); this._flush(); return; }   // posed by scrub() (+ the hang idle)
     this._runAction(dt);
     const b = this.body;
     b.update(dt);

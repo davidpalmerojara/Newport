@@ -413,7 +413,7 @@
 }
 
 .adventure .cinema {
-  min-height: 240svh;
+  min-height: 340svh;
 }
 
 .adventure .cinema-sticky {
@@ -582,7 +582,7 @@
   }
 
   .adventure .cinema {
-    min-height: 180svh;
+    min-height: 300svh;
   }
 
   .adventure .cinema-sticky {
@@ -777,7 +777,7 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
 }
 
 .adventure .contact {
-  min-height: 210svh;
+  min-height: 300svh;
 }
 
 .adventure .contact-sticky {
@@ -840,6 +840,5 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
   position: absolute;
   inset: 0;
   background: var(--sky, transparent);
-  opacity: var(--sky-opacity, 0);
   pointer-events: none;
 }

@@ -60,7 +60,7 @@ function placeCamera(aspect, k) {
   const target = start.userData.target.clone().lerp(end.userData.target, w);
   view.lookAt(target);
   // Close to the screen, a deeper near plane cuts away her arm and shoulder.
-  view.near = mix(.3, .05, w);
+  view.near = mix(aspect < 1 ? .62 : .3, .05, w);
   view.updateProjectionMatrix();
   view.updateMatrixWorld();
 }

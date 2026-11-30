@@ -18,7 +18,7 @@ let closing = null;
 let paintedAt = -Infinity;
 let leaveDuration = 9; // until the bake reports the real one
 let arriveDuration = 5;
-const CUT = .5; // progress where the closing diorama takes over
+const CUT = .42; // progress where the closing diorama takes over
 
 function closingBeat(ctx, t) {
   const mara = ctx.mara;
@@ -81,7 +81,7 @@ export default {
       frameCamera(ws.entry, aspect, follow, ease(between(p, .2, CUT)) * .6, .85);
     } else {
       diorama = closing;
-      if (mara) closingBeat(ctx, between(p, CUT, .92) * arriveDuration);
+      if (mara) closingBeat(ctx, between(p, CUT + .03, .85) * arriveDuration);
       const follow = (mara ? mara.object3d.position : closing.anchor('MARA_under_arch')).clone().setY(1.3);
       frameCamera(closing.entry, aspect, follow, ease(between(p, CUT, 1)) * .45, .9);
     }
