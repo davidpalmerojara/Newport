@@ -112,8 +112,9 @@ function shoulderCamera(aspect) {
   const back = new T.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   const right = new T.Vector3(-Math.cos(yaw), 0, Math.sin(yaw));
   const camera = new T.PerspectiveCamera(37.8, aspect, .05, 120);
-  camera.position.copy(spot).addScaledVector(back, 1.35).addScaledVector(right, .55).add(new T.Vector3(0, 1.72, 0));
-  const target = set.target.clone().lerp(spot.clone().add(new T.Vector3(0, 1.45, 0)), .35);
+  // High and wide of her right shoulder, so the camera in her hands clears her head.
+  camera.position.copy(spot).addScaledVector(back, 1.5).addScaledVector(right, 1.0).add(new T.Vector3(0, 2.05, 0));
+  const target = set.target.clone().lerp(spot.clone().add(new T.Vector3(0, 1.5, 0)), .45);
   camera.userData.target = target;
   return camera;
 }
