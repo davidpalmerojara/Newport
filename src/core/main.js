@@ -168,6 +168,14 @@ function boot() {
   if (!on) return;
   const deepLink = sectionFor(decodeURIComponent(location.hash.slice(1)));
   director.start();
-  if (location.hash && deepLink && deepLink !== 'inicio') director.jumpTo(deepLink);
+  if (location.hash && deepLink && deepLink !== 'inicio') {
+    director.jumpTo(deepLink);
+    // The browser scrolls to the fragment itself (with scroll-padding) once the
+    // page has loaded: put the section back at its resting state afterwards.
+    const settle = () => requestAnimationFrame(() => director.reanchor());
+    if (document.readyState === 'complete') settle();
+    else addEventListener('load', settle, { once: true });
+    setTimeout(() => director.reanchor(), 600);
+  }
 
 }

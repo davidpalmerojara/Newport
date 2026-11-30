@@ -16,10 +16,11 @@ export const hero = {
 
 export const heroSlot = () => document.querySelector('.hero-art');
 
-function settingsAt(seconds, duration) {
+function settingsAt(seconds, duration, external) {
   const track = ease(between(seconds, .42, 2.04));
   const sun = ease(between(seconds, .43, 1.26)) * (1 - .62 * ease(between(seconds, 1.45, duration)));
-  return { seconds, roaming: true, orbit: .12 * track, push: .029 * track, sun };
+  // With the shared Mara (src/mara) the diorama shows her instead of the keyframed actor.
+  return { seconds, roaming: true, orbit: .12 * track, push: .029 * track, sun, actor: external ? 'external' : 'legacy' };
 }
 
 /**
@@ -38,7 +39,7 @@ export function paintHero(ctx, dt, { frozen = false, hideActor = false, force = 
   const bounds = stage.prepare(slot);
   const rect = stage.fit(bounds);
   hero.rect = rect;
-  hero.settings = settingsAt(hero.seconds, live.duration);
+  hero.settings = settingsAt(hero.seconds, live.duration, Boolean(ctx.mara));
   const model = drawLive(ctx, rect, { ...hero.settings, hideActor });
   if (!model) return false;
   stage.canvas.dataset.scene = 'live';

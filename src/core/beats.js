@@ -56,13 +56,13 @@ export const TRACKS = [
   { id: 'caida', scene: 'caida', start: caidaStart, end: nivelStart, state: 'caida' },
   {
     id: 'nivel', scene: 'nivel', section: 'mara-vey',
-    start: nivelStart, end: nivelEnd, rest: nivelStart, state: 'nivel.listo',
+    start: nivelStart, end: nivelEnd, rest: L => nivelStart(L) + 1, state: 'nivel.listo',
   },
   { id: 'liana', scene: 'liana', start: nivelEnd, end: cinemaStart, state: 'liana' },
   {
     id: 'tesela-foto', scene: 'tesela-foto', section: 'proyeccion',
     start: cinemaStart, end: L => cinemaAt(PROJECTION.foto[1], L), progress: sub(PROJECTION.foto),
-    rest: cinemaStart, state: p => (p < .2 ? 'tesela.llegada' : 'tesela.foto'),
+    rest: L => cinemaStart(L) + 1, state: p => (p < .2 ? 'tesela.llegada' : 'tesela.foto'),
   },
   {
     id: 'visor', scene: 'visor',

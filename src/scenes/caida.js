@@ -21,7 +21,7 @@ function takeOff(ctx, progress, direction) {
   const ceiling = header().offsetHeight;
   if (!origin || origin.y - origin.height < ceiling || origin.y > innerHeight) return null;
   const live = ctx.assets.live;
-  const render = live.traveler();
+  const render = live.traveler({ yaw: ctx.mara?.yaw });
   // The diorama stays behind, without Mara.
   const { stage } = ctx;
   stage.prepare(heroSlot());
@@ -85,6 +85,7 @@ function paint(ctx, shown) {
 
 export default {
   id: 'caida',
+  usesMara: true,
   async load(ctx) {
     loadGame(ctx).then(session => { game = session; ctx.director.invalidate(); }, () => {});
     await loadLive(ctx).catch(() => null);

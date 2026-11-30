@@ -23,6 +23,11 @@ export function createDirector({ timeline, scenes, ctx, states, quality }) {
   let userMoved = false;
   let pendingJump = null;
   let cameraOwner = null;
+  // After a jump, the section stays anchored while late layout changes (fonts,
+  // images) move it, until the visitor scrolls or interacts themselves.
+  let anchor = null;
+  const release = () => { anchor = null; };
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(type, release, { passive: true, capture: true });
 
   function record(id) {
     if (!id) return null;
@@ -137,7 +142,10 @@ export function createDirector({ timeline, scenes, ctx, states, quality }) {
     }
     if (rec?.ready && entered === rec) {
       try {
-        if (rec.scene.update?.(ctx, Math.min(elapsed, 100) / 1000, progress)) {
+        const dt = Math.min(elapsed, 100) / 1000;
+        // The shared Mara advances once per frame, only for scenes that show her.
+        if (rec.scene.usesMara && ctx.mara) ctx.mara.update(dt);
+        if (rec.scene.update?.(ctx, dt, progress)) {
           more = true;
           quality.sample(elapsed);
         }
@@ -168,7 +176,23 @@ export function createDirector({ timeline, scenes, ctx, states, quality }) {
   function measure() {
     if (!running) return;
     timeline.measure();
+    reanchor();
     schedule();
+  }
+
+  /** Put an anchored section back at its resting position (fonts, images or the
+   *  browser's own fragment scroll may have moved it after the jump). */
+  function reanchor() {
+    if (anchor) {
+      const track = timeline.forSection(anchor);
+      const y = track ? timeline.rest(track) : scrollY;
+      if (Math.abs(y - scrollY) > 1) {
+        scrollTo({ top: y, behavior: 'instant' });
+        shownY = y;
+        pendingJump = y;
+        schedule();
+      }
+    }
   }
 
   let resizeTimer;
@@ -213,6 +237,7 @@ export function createDirector({ timeline, scenes, ctx, states, quality }) {
       return true;
     },
     get cameraOwner() { return cameraOwner; },
+    reanchor,
     start({ y = null } = {}) {
       if (running) return;
       running = true;
@@ -229,6 +254,7 @@ export function createDirector({ timeline, scenes, ctx, states, quality }) {
     },
     stop() {
       if (!running) return;
+      anchor = null;
       exitCurrent(null, 0);
       running = false;
       active = null;
@@ -253,6 +279,7 @@ export function createDirector({ timeline, scenes, ctx, states, quality }) {
       if (!track) return false;
       const y = timeline.rest(track);
       userMoved = true;
+      anchor = sectionId;
       exitCurrent(track, 0);
       active = null;
       scrollTo({ top: y, behavior: 'instant' });
