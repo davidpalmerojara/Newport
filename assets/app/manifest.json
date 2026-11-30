@@ -1,5 +1,5 @@
 {
-  "entry": "assets/app/main-X25FX42B.js",
+  "entry": "assets/app/main-LXXIDLCY.js",
   "preload": [
     "assets/app/chunks/chunk-DTSQPC7M.js",
     "assets/app/chunks/chunk-SQ76ZAML.js",
@@ -7,16 +7,16 @@
   ],
   "chunks": [
     {
-      "file": "assets/app/chunks/pantalla-IY7WO6IS.js",
+      "file": "assets/app/chunks/pantalla-NAQKIOA5.js",
       "bytes": 4977,
       "imports": [
-        "assets/app/chunks/chunk-KZKYUX56.js",
+        "assets/app/chunks/chunk-AJ3LZGI3.js",
         "assets/app/chunks/chunk-FWMVA2EM.js",
         "assets/app/chunks/chunk-HHQDDJKB.js",
         "assets/app/chunks/chunk-6I6YQMCX.js",
         "assets/app/chunks/chunk-WIXXVZQO.js",
         "assets/app/chunks/chunk-SFDVSQPB.js",
-        "assets/app/chunks/chunk-ATIJWJ7N.js",
+        "assets/app/chunks/chunk-3EQKO73V.js",
         "assets/app/chunks/chunk-VF472BI5.js",
         "assets/app/chunks/chunk-SQ76ZAML.js",
         "assets/app/chunks/chunk-VC46IEJQ.js"
@@ -31,90 +31,90 @@
       ]
     },
     {
-      "file": "assets/app/chunks/tesela-foto-TV6NXYK6.js",
+      "file": "assets/app/chunks/tesela-foto-MAVVPR2T.js",
       "bytes": 356,
       "imports": [
-        "assets/app/chunks/chunk-IFJN5WUU.js",
+        "assets/app/chunks/chunk-ZAZXJNO4.js",
         "assets/app/chunks/chunk-DTSQPC7M.js",
         "assets/app/chunks/chunk-HHQDDJKB.js",
         "assets/app/chunks/chunk-6I6YQMCX.js",
         "assets/app/chunks/chunk-WIXXVZQO.js",
         "assets/app/chunks/chunk-SFDVSQPB.js",
-        "assets/app/chunks/chunk-ATIJWJ7N.js",
+        "assets/app/chunks/chunk-3EQKO73V.js",
         "assets/app/chunks/chunk-VF472BI5.js",
         "assets/app/chunks/chunk-SQ76ZAML.js",
         "assets/app/chunks/chunk-VC46IEJQ.js"
       ]
     },
     {
-      "file": "assets/app/chunks/visor-KSVDL4ID.js",
+      "file": "assets/app/chunks/visor-LFL7HZVU.js",
       "bytes": 351,
       "imports": [
-        "assets/app/chunks/chunk-IFJN5WUU.js",
+        "assets/app/chunks/chunk-ZAZXJNO4.js",
         "assets/app/chunks/chunk-DTSQPC7M.js",
         "assets/app/chunks/chunk-HHQDDJKB.js",
         "assets/app/chunks/chunk-6I6YQMCX.js",
         "assets/app/chunks/chunk-WIXXVZQO.js",
         "assets/app/chunks/chunk-SFDVSQPB.js",
-        "assets/app/chunks/chunk-ATIJWJ7N.js",
+        "assets/app/chunks/chunk-3EQKO73V.js",
         "assets/app/chunks/chunk-VF472BI5.js",
         "assets/app/chunks/chunk-SQ76ZAML.js",
         "assets/app/chunks/chunk-VC46IEJQ.js"
       ]
     },
     {
-      "file": "assets/app/chunks/mosaico-OLXRWFIS.js",
+      "file": "assets/app/chunks/mosaico-KX5ARFKY.js",
       "bytes": 355,
       "imports": [
-        "assets/app/chunks/chunk-IFJN5WUU.js",
+        "assets/app/chunks/chunk-ZAZXJNO4.js",
         "assets/app/chunks/chunk-DTSQPC7M.js",
         "assets/app/chunks/chunk-HHQDDJKB.js",
         "assets/app/chunks/chunk-6I6YQMCX.js",
         "assets/app/chunks/chunk-WIXXVZQO.js",
         "assets/app/chunks/chunk-SFDVSQPB.js",
-        "assets/app/chunks/chunk-ATIJWJ7N.js",
+        "assets/app/chunks/chunk-3EQKO73V.js",
         "assets/app/chunks/chunk-VF472BI5.js",
         "assets/app/chunks/chunk-SQ76ZAML.js",
         "assets/app/chunks/chunk-VC46IEJQ.js"
       ]
     },
     {
-      "file": "assets/app/chunks/taller-2IT4VAUC.js",
+      "file": "assets/app/chunks/taller-2ZKHBLEC.js",
       "bytes": 1097,
       "imports": [
-        "assets/app/chunks/chunk-KZKYUX56.js",
+        "assets/app/chunks/chunk-AJ3LZGI3.js",
         "assets/app/chunks/chunk-HHQDDJKB.js",
         "assets/app/chunks/chunk-6I6YQMCX.js",
         "assets/app/chunks/chunk-WIXXVZQO.js",
         "assets/app/chunks/chunk-SFDVSQPB.js",
-        "assets/app/chunks/chunk-ATIJWJ7N.js",
+        "assets/app/chunks/chunk-3EQKO73V.js",
         "assets/app/chunks/chunk-VF472BI5.js",
         "assets/app/chunks/chunk-SQ76ZAML.js",
         "assets/app/chunks/chunk-VC46IEJQ.js"
       ]
     },
     {
-      "file": "assets/app/chunks/cierre-FUWDWQEN.js",
-      "bytes": 2427,
+      "file": "assets/app/chunks/cierre-5WT2EZBR.js",
+      "bytes": 2494,
       "imports": [
-        "assets/app/chunks/chunk-KZKYUX56.js",
+        "assets/app/chunks/chunk-AJ3LZGI3.js",
         "assets/app/chunks/chunk-HHQDDJKB.js",
         "assets/app/chunks/chunk-6I6YQMCX.js",
         "assets/app/chunks/chunk-WIXXVZQO.js",
         "assets/app/chunks/chunk-SFDVSQPB.js",
-        "assets/app/chunks/chunk-ATIJWJ7N.js",
+        "assets/app/chunks/chunk-3EQKO73V.js",
         "assets/app/chunks/chunk-VF472BI5.js",
         "assets/app/chunks/chunk-SQ76ZAML.js",
         "assets/app/chunks/chunk-VC46IEJQ.js"
       ]
     },
     {
-      "file": "assets/app/chunks/chunk-KZKYUX56.js",
-      "bytes": 2257,
+      "file": "assets/app/chunks/chunk-AJ3LZGI3.js",
+      "bytes": 2272,
       "imports": [
         "assets/app/chunks/chunk-HHQDDJKB.js",
         "assets/app/chunks/chunk-SFDVSQPB.js",
-        "assets/app/chunks/chunk-ATIJWJ7N.js",
+        "assets/app/chunks/chunk-3EQKO73V.js",
         "assets/app/chunks/chunk-VF472BI5.js"
       ]
     },
@@ -151,7 +151,7 @@
       ]
     },
     {
-      "file": "assets/app/main-X25FX42B.js",
+      "file": "assets/app/main-LXXIDLCY.js",
       "bytes": 14183,
       "imports": [
         "assets/app/chunks/chunk-DTSQPC7M.js",
@@ -178,15 +178,15 @@
       ]
     },
     {
-      "file": "assets/app/chunks/hero-ARENH4FY.js",
+      "file": "assets/app/chunks/hero-R2UTSGWP.js",
       "bytes": 1643,
       "imports": [
-        "assets/app/chunks/chunk-L3JAOCFC.js",
+        "assets/app/chunks/chunk-OXYAJXER.js",
         "assets/app/chunks/chunk-HHQDDJKB.js",
         "assets/app/chunks/chunk-6I6YQMCX.js",
         "assets/app/chunks/chunk-WIXXVZQO.js",
         "assets/app/chunks/chunk-SFDVSQPB.js",
-        "assets/app/chunks/chunk-ATIJWJ7N.js",
+        "assets/app/chunks/chunk-3EQKO73V.js",
         "assets/app/chunks/chunk-VF472BI5.js",
         "assets/app/chunks/chunk-SQ76ZAML.js",
         "assets/app/chunks/chunk-VC46IEJQ.js"
@@ -212,67 +212,67 @@
       ]
     },
     {
-      "file": "assets/app/chunks/caida-2GYQX2SD.js",
+      "file": "assets/app/chunks/caida-LB3JKH67.js",
       "bytes": 2203,
       "imports": [
-        "assets/app/chunks/chunk-L3JAOCFC.js",
+        "assets/app/chunks/chunk-OXYAJXER.js",
         "assets/app/chunks/chunk-HHQDDJKB.js",
         "assets/app/chunks/chunk-6I6YQMCX.js",
         "assets/app/chunks/chunk-WIXXVZQO.js",
         "assets/app/chunks/chunk-SFDVSQPB.js",
-        "assets/app/chunks/chunk-7UXN2VZ7.js",
-        "assets/app/chunks/chunk-ATIJWJ7N.js",
+        "assets/app/chunks/chunk-AXOVB4AN.js",
+        "assets/app/chunks/chunk-3EQKO73V.js",
         "assets/app/chunks/chunk-VF472BI5.js",
         "assets/app/chunks/chunk-SQ76ZAML.js",
         "assets/app/chunks/chunk-VC46IEJQ.js"
       ]
     },
     {
-      "file": "assets/app/chunks/chunk-L3JAOCFC.js",
-      "bytes": 1351,
+      "file": "assets/app/chunks/chunk-OXYAJXER.js",
+      "bytes": 1366,
       "imports": [
         "assets/app/chunks/chunk-HHQDDJKB.js",
-        "assets/app/chunks/chunk-ATIJWJ7N.js",
+        "assets/app/chunks/chunk-3EQKO73V.js",
         "assets/app/chunks/chunk-VF472BI5.js",
         "assets/app/chunks/chunk-SQ76ZAML.js"
       ]
     },
     {
-      "file": "assets/app/chunks/nivel-U4NBKQVW.js",
+      "file": "assets/app/chunks/nivel-FZDYWSYS.js",
       "bytes": 1931,
       "imports": [
-        "assets/app/chunks/chunk-7UXN2VZ7.js",
-        "assets/app/chunks/chunk-ATIJWJ7N.js",
+        "assets/app/chunks/chunk-AXOVB4AN.js",
+        "assets/app/chunks/chunk-3EQKO73V.js",
         "assets/app/chunks/chunk-VF472BI5.js",
         "assets/app/chunks/chunk-SQ76ZAML.js",
         "assets/app/chunks/chunk-VC46IEJQ.js"
       ]
     },
     {
-      "file": "assets/app/chunks/liana-XRKTBVL6.js",
+      "file": "assets/app/chunks/liana-LAHCIH4C.js",
       "bytes": 3828,
       "imports": [
-        "assets/app/chunks/chunk-IFJN5WUU.js",
+        "assets/app/chunks/chunk-ZAZXJNO4.js",
         "assets/app/chunks/chunk-DTSQPC7M.js",
         "assets/app/chunks/chunk-HHQDDJKB.js",
         "assets/app/chunks/chunk-6I6YQMCX.js",
         "assets/app/chunks/chunk-WIXXVZQO.js",
         "assets/app/chunks/chunk-SFDVSQPB.js",
-        "assets/app/chunks/chunk-7UXN2VZ7.js",
-        "assets/app/chunks/chunk-ATIJWJ7N.js",
+        "assets/app/chunks/chunk-AXOVB4AN.js",
+        "assets/app/chunks/chunk-3EQKO73V.js",
         "assets/app/chunks/chunk-VF472BI5.js",
         "assets/app/chunks/chunk-SQ76ZAML.js",
         "assets/app/chunks/chunk-VC46IEJQ.js"
       ]
     },
     {
-      "file": "assets/app/chunks/chunk-IFJN5WUU.js",
-      "bytes": 6508,
+      "file": "assets/app/chunks/chunk-ZAZXJNO4.js",
+      "bytes": 6534,
       "imports": [
         "assets/app/chunks/chunk-DTSQPC7M.js",
         "assets/app/chunks/chunk-HHQDDJKB.js",
         "assets/app/chunks/chunk-SFDVSQPB.js",
-        "assets/app/chunks/chunk-ATIJWJ7N.js",
+        "assets/app/chunks/chunk-3EQKO73V.js",
         "assets/app/chunks/chunk-VF472BI5.js",
         "assets/app/chunks/chunk-SQ76ZAML.js"
       ]
@@ -315,17 +315,17 @@
       ]
     },
     {
-      "file": "assets/app/chunks/chunk-7UXN2VZ7.js",
+      "file": "assets/app/chunks/chunk-AXOVB4AN.js",
       "bytes": 3363,
       "imports": [
-        "assets/app/chunks/chunk-ATIJWJ7N.js",
+        "assets/app/chunks/chunk-3EQKO73V.js",
         "assets/app/chunks/chunk-VF472BI5.js",
         "assets/app/chunks/chunk-SQ76ZAML.js"
       ]
     },
     {
-      "file": "assets/app/chunks/chunk-ATIJWJ7N.js",
-      "bytes": 829,
+      "file": "assets/app/chunks/chunk-3EQKO73V.js",
+      "bytes": 956,
       "imports": [
         "assets/app/chunks/chunk-VF472BI5.js",
         "assets/app/chunks/chunk-SQ76ZAML.js"

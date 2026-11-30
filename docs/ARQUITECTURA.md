@@ -48,10 +48,8 @@ Ya no carga escenas, no muestra la pantalla de carga y no contiene la demo antig
   la coloca (re-parent, `teleport`, `resetPosture`) y encadena sus acciones.
   - `hero`: espera en la escalera, `jumpDown`, y luego `idle` / `walkTo` / `lookAround` entre puntos de interés.
   - `taller`: `sitDown` y `type` ⇄ `think` / `glance` en la mesa del taller.
-  - `caida`, `liana`, `tesela-foto`/`visor`: aún usan el actor con fotogramas clave de `production/mara-shot.js`
-    (dentro de `live-scene.js`). Son tramos ligados al scroll y reversibles, y las acciones de `src/mara` son de
-    tiempo; su migración es parte de la fase 2 (ver «Pendiente»). La caída arranca desde la posición y orientación de
-    la Mara compartida.
+  - Todas las escenas usan la Mara compartida en los dioramas de arte (`hero`, `caida`, `liana`, `tesela-foto`/`visor`,
+    `pantalla`, `taller`, `cierre`); los tramos ligados al scroll usan `mara.scrub` (reversible).
 - **Comparador.** `#comparador` contiene el bloque estático (sin JS) copiado de `tesela.html`; `main.js` monta
   `mountComparator` (lazy) al acercarse, con o sin aventura, y la escena `comparador` llama a `activate()` al entrar
   (`setMode('equalSize')` si se llega por el menú). `npm run check` comprueba que las cifras del bloque estático

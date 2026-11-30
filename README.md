@@ -52,6 +52,6 @@ Abre los dos `.blend` en Blender 5.0. Para regenerar la escena de Mara, ejecuta 
 
 Desde la raíz del portfolio, `python production/export_plates.py` (Pillow, FontTools y Brotli) crea las imágenes web y la entrada para `node production/encode_demo.mjs`. El navegador carga el decodificador al pulsar «Ver en Tesela».
 
-`npm run bundle` actualiza el paquete web (Three.js incluido, una sola copia). El salto y las poses están en `production/mara-shot.js`. El recorrido por la terraza está en `production/mara-walk.js`.
+`npm run bundle` actualiza el paquete web (Three.js incluido, una sola copia). Mara (rig, acciones y beats con scrub) está en `src/mara/` ([docs/MARA.md](docs/MARA.md)); los dioramas, en `assets/models/`.
 
 Consulta [dirección artística](ART_DIRECTION.md) y [créditos](ASSET_CREDITS.md).

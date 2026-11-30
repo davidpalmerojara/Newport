@@ -7,7 +7,7 @@
  */
 import { between, ease, isMobile, whenIdle } from '../../core/util.js';
 import { once } from '../../core/loader.js';
-import { lightMara, takeMara } from './mara.js';
+import { lightMara, rimFor, takeMara } from './mara.js';
 import { DIORAMA_MARA_SCALE, cameraFor, configureRenderer, loadDiorama, renderDiorama, skyCss } from './dioramas.js';
 
 export const heroSlot = () => document.querySelector('.hero-art');
@@ -33,6 +33,7 @@ export function holdMara(ctx) {
   hero.set.scene.add(mara.object3d);
   mara.object3d.visible = true;
   mara.setGround(hero.set.groundAt);
+  rimFor(mara, false);
   return true;
 }
 

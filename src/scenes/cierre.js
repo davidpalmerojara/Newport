@@ -9,7 +9,7 @@
 import { between, ease, isMobile, mix } from '../core/util.js';
 import { bakeLeave, leaveDesk, workspaceReady } from './shared/desk.js';
 import { DIORAMA_MARA_SCALE, THREE, cameraFor, loadDiorama, skyCss, configureRenderer, renderDiorama } from './shared/dioramas.js';
-import { lightMara, takeMara } from './shared/mara.js';
+import { lightMara, rimFor, takeMara } from './shared/mara.js';
 
 const slot = () => document.querySelector('.cierre-visual');
 const view = new THREE.PerspectiveCamera(22.9, 16 / 9, .05, 120);
@@ -27,11 +27,13 @@ function closingBeat(ctx, t) {
     mara.object3d.scale.setScalar(DIORAMA_MARA_SCALE);
     closing.scene.add(mara.object3d);
     mara.setGround(closing.groundAt);
+    rimFor(mara, true);
   }
   const from = closing.anchor('MARA_arrive');
   const under = closing.anchor('MARA_under_arch');
   // Under the arch she turns to the visitor and waves (if the rig has `wave`).
-  const end = mara.actions?.wave ? [['turnTo', { yaw: 0 }], ['wave', {}]] : [['turnTo', { yaw: 0 }], ['idle', { variants: [] }, 2]];
+  const visitor = under.clone().add(new ctx.three.Vector3(0, 1.5, 6));
+  const end = mara.actions?.wave ? [['wave', { target: visitor, side: 'R', waves: 3 }]] : [['turnTo', { yaw: 0 }], ['idle', { variants: [] }, 2]];
   const result = mara.scrub([['walkTo', { point: under, speed: .7 }], ...end], t, { from: { position: from, yaw: Math.PI }, key: 'closing-arrive-wave' });
   if (result.duration) arriveDuration = result.duration;
 }

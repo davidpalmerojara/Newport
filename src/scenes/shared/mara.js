@@ -50,6 +50,12 @@ export function resetPosture(mara) {
 /** The scene id currently holding Mara (see takeMara). */
 export const maraHolder = () => holder;
 
+/** Rim/fill for night dioramas (src/mara setRim); null restores the defaults. */
+export const NIGHT_RIM = { color: '#ffd28a', intensity: 1.4, dir: [-1, .6, -1], fill: .35, fillColor: '#c8d4ff' };
+export function rimFor(mara, night) {
+  mara?.setRim?.(night ? NIGHT_RIM : null);
+}
+
 /** Feed the toon rim light with the camera and the scene's key light (call before rendering her). */
 let toonUniforms = null;
 const sun = { x: -.55, y: .62, z: .62 };

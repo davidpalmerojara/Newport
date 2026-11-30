@@ -6,7 +6,7 @@
  *    sitDown{instant} → closeLaptop → standUp → walkTo WALK_exit
  */
 import { once } from '../../core/loader.js';
-import { loadMara, takeMara, maraHolder } from './mara.js';
+import { loadMara, maraHolder, rimFor, takeMara } from './mara.js';
 import { DIORAMA_MARA_SCALE, THREE, loadDiorama, loadProp } from './dioramas.js';
 
 let mode = null; // 'typing' | 'scrub' | null
@@ -58,6 +58,7 @@ function adopt(ctx, ws) {
   ws.scene.add(mara.object3d);
   mara.object3d.visible = true;
   mara.setGround(ws.groundAt);
+  rimFor(mara, true);
   takeMara('desk');
 }
 

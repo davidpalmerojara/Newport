@@ -13,7 +13,7 @@ import { between, ease, mix, siteUrl } from '../../core/util.js';
 import { loadImage } from '../../core/loader.js';
 import { once } from '../../core/loader.js';
 import { drawMosaic, sampleMosaic } from '../../../mara-mosaic.js';
-import { lightMara, loadMara, maraHolder, prebake, takeMara } from './mara.js';
+import { lightMara, loadMara, maraHolder, prebake, rimFor, takeMara } from './mara.js';
 import { PROJECTION } from '../../core/beats.js';
 import { DIORAMA_MARA_SCALE, THREE, cameraFor, configureRenderer, loadDiorama, loadProp, renderDiorama, skyCss } from './dioramas.js';
 
@@ -52,7 +52,7 @@ export const loadPhoto = once(async ctx => {
 const SHOOT = () => [
   ['takeOutCamera', { prop: set.prop }],
   ['aimCamera', { target: set.target }],
-  ['shoot', {}],
+  ['shoot', { review: true }],
   ['idle', { variants: [] }, .6],
 ];
 
@@ -68,6 +68,7 @@ export function poseMara(ctx, t) {
     mara.object3d.scale.setScalar(DIORAMA_MARA_SCALE);
     set.scene.add(mara.object3d);
     mara.setGround(set.groundAt);
+    rimFor(mara, false);
     mara.bake?.(SHOOT(), shootOptions());
   }
   mara.object3d.visible = true;
