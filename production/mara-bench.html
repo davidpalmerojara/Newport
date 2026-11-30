@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mara bench</title>
+<meta name="robots" content="noindex">
+<!-- Dev tool, not shipped. Serve the repo root with any static server (e.g. `python3 -m http.server 5610`) and open
+     /production/mara-bench.html?script=desk. three is resolved from node_modules through the import map. -->
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #cdd6dd; font: 12px/1.3 system-ui, sans-serif; }
+  #view { position: fixed; inset: 0; }
+  #ui { position: fixed; left: 8px; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+  #buttons { display: flex; flex-wrap: wrap; gap: 4px; pointer-events: auto; }
+  #buttons button { border: 0; border-radius: 4px; padding: 4px 8px; background: #fffc; cursor: pointer; }
+  #buttons button.seq { background: #13241c; color: #fff4dc; }
+  #buttons button.ctl { background: #ffc21a; }
+  #buttons .sep { flex-basis: 100%; height: 0; }
+  #bar { display: flex; gap: 8px; align-items: center; pointer-events: auto; }
+  #scrub { flex: 1; }
+  #t { min-width: 260px; font-family: monospace; }
+  #log { position: fixed; right: 8px; bottom: 8px; width: 260px; height: 180px; overflow: hidden; margin: 0; padding: 6px; background: #0008; color: #fff; font: 11px/1.3 monospace; white-space: pre; }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="ui">
+  <div id="buttons"></div>
+  <div id="bar"><span id="t"></span><input id="scrub" type="range" min="0" max="10" step="0.01" value="0"></div>
+</div>
+<pre id="log"></pre>
+<script type="module" src="../src/mara/bench.js"></script>
+</body>
+</html>

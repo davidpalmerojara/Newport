@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Comparador Tesela · página de prueba</title>
+    <link rel="stylesheet" href="../../portfolio.css" />
+    <link rel="stylesheet" href="../../tesela.css" />
+    <style>
+      body { padding: clamp(1rem, 4vw, 3rem); background: var(--mineral); }
+      main { max-width: 1100px; margin: auto; }
+      h1 { font-size: 2rem; margin-bottom: 1.5rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Tesela frente a WebP</h1>
+      <div id="cmp" data-tesela-compare="../../assets/tesela-compare/manifest.json">
+        <p>Fallback sin JavaScript.</p>
+      </div>
+    </main>
+    <script type="module">
+      import { mountComparator } from '../../src/tesela/comparator.js';
+      const params = new URLSearchParams(location.search);
+      if (params.get('lang') === 'en') document.documentElement.lang = 'en';
+      const el = document.getElementById('cmp');
+      window.cmp = await mountComparator(el, {
+        manifestUrl: el.dataset.teselaCompare,
+        workerUrl: '../../src/tesela/tesela-worker.js',
+        forceFallback: params.has('fallback'),
+        image: params.get('image') || undefined,
+        lazy: !params.has('eager'),
+      });
+    </script>
+  </body>
+</html>
