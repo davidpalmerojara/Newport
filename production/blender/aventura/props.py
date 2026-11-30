@@ -90,6 +90,15 @@ def socket(name, pos3, x3=(1, 0, 0), y3=(0, 1, 0), z3=(0, 0, 1), parent=None, si
     return ob
 
 
+def socket_pt(name, pos3, palm, thumb, parent=None, size=.02, **extras):
+    """Same as src/mara/props/sockets.js makeSocket(name, pos, palm, thumb) (three.js coords)."""
+    z = -Vector(palm).normalized()
+    t = Vector(thumb)
+    x = (t - z * t.dot(z)).normalized()
+    y = z.cross(x)
+    return socket(name, pos3, tuple(x), tuple(y), tuple(z), parent, size, **extras)
+
+
 def _keep_uv_finalize(ob):
     """finalize() strips UVs; screens keep theirs, so they skip it."""
     return ob
@@ -145,9 +154,9 @@ def build_camera(prefix='cam'):
     sockets = {
         # three.js frame of the camera root: lens toward +Z, +Y up; the photographer stands at -Z, so her
         # right hand is on the -X end (the leather grip). Palm (-Z) into the body, thumb side (+X) up.
-        'SOCKET_Grip': socket('SOCKET_Grip', (-.052, -.004, .0), (0, 1, 0), (0, 0, -1), (-1, 0, 0), root),
+        'SOCKET_Grip': socket_pt('SOCKET_Grip', (-.066, -.006, .0), (1, 0, .15), (0, 1, -.75), root),
         # left hand under the lens, palm up into it, thumb side forward
-        'SOCKET_Support': socket('SOCKET_Support', (.0, -.038, .03), (0, 0, 1), (-1, 0, 0), (0, -1, 0), root),
+        'SOCKET_Support': socket_pt('SOCKET_Support', (.0, -.04, .03), (0, 1, 0), (0, 0, 1), root),
         # LCD centre on the back (brought to the eye); looks along +Z like the lens
         'SOCKET_Eye': socket('SOCKET_Eye', (-.012, -.004, -.02), parent=root),
         # front of the lens: flash / shutter origin, +Z forward
@@ -233,13 +242,13 @@ def build_laptop(prefix='lap'):
     LID = W.empty('Lid', (0, D_ / 2, LZ), parent=root, size=.05)
     for o in lid_parts + [screen]:
         o.parent = LID
-    # lid top edge, hand closes it: palm (-Z) into the lid from the user side, thumb side +X
-    socket('SOCKET_Lid', (0, D_, .004), parent=LID)
+    # lid top edge: palm down onto the edge (slightly back), thumb toward the user's left (as src/mara/props/laptop.js)
+    socket_pt('SOCKET_Lid', (0, D_, -LT / 2), (0, -1, -.35), (-1, 0, 0), LID)
     for o in (base, deck, pad, keyob, footob):
         o.parent = root
     LID.rotation_euler.x = -.35
     kz = -(D_ / 2 - .068)  # key field centre (three z), user on +Z
-    key_size = {'x': .11, 'z': .085}
+    key_size = {'x': .02, 'z': .019}  # key pitch (Mara picks keys around KEYS_L / KEYS_R)
     # typing zones: palm (-Z) down onto the keys, thumb side toward the middle of the keyboard
     socket('KEYS_L', (-.065, T_ + .004, kz), (1, 0, 0), (0, 0, -1), (0, 1, 0), root, keySize=key_size)
     socket('KEYS_R', (.065, T_ + .004, kz), (-1, 0, 0), (0, 0, 1), (0, 1, 0), root, keySize=key_size)
