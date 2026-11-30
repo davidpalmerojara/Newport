@@ -23,8 +23,8 @@ Owner: character agent. Scenes never move her bones: they call the API below.
 | `src/mara/vendor/*` | trimmed copies of heroRig.js, materials.js, palette.js, liana.js (headers list every change) |
 | `src/mara/bench.js`, `production/mara-bench.html` | test bench (dev only) |
 
-`production/mara-shot.js`, `mara-walk.js`, `mara-camera.js`, `mara-workspace.js` are **unchanged**: the current page
-keeps its own keyframed Mara until the scenes move to `src/mara`. Do not mix the two on one model.
+The old keyframed page actor (`production/mara-shot.js`, `mara-walk.js`, `mara-camera.js`, `mara-workspace.js`) is
+gone: every scene uses this Mara now.
 
 Sizes: `src/mara` bundles to 92 KB minified / 34 KB gzip (three excluded); `hero.glb` 513 KB (223 KB gzip).
 CPU: ~0.5 ms per `update` on a desktop core (two 2-bone IKs per limb, 3 spring chains at 90 Hz substeps).
@@ -69,6 +69,7 @@ drops the toon rim / sheen extras (as in the game).
 | `teleport(pos, yaw)` | `reset()` + stand there now (also resets the springs) |
 | `reset()` | drop every held posture at once — seated, on the rope, holding the camera (hidden + detached), layers, look targets, pinned feet — and the running action; she stays standing where she is (free mode). Use it when a scene takes her over |
 | `scrub(seq, t, opts)`, `bake(seq, opts)`, `unscrub()`, `clearBakes()` | scroll-driven beats, see below |
+| `setRim({ color, intensity, dir, fill, fillColor })` | per-scene relight of the toon look: rim colour / strength (default 0.8), `dir` = world direction the rim comes from (null = the shared sun of `updateSharedUniforms`), `fill` 0..1 = flat lift of her albedo for night scenes (try 0.25–0.4 with a cool `fillColor`). Omitted keys keep their value; `setRim(null)` restores the defaults. With `look: 'standard'` only the fill applies (as emissive) |
 | `setGround(fn)`, `setLandmarks(list)`, `setColliders([{a, b, r}])` | ground callback, idle points of interest, extra capsules for scarf / ponytail |
 | `position`, `yaw`, `scale`, `bones`, `gripPoint(side)` | read-only helpers |
 
@@ -118,15 +119,16 @@ under her ankles.
 | --- | --- | --- | --- |
 | `idle` | `duration`, `landmarks`, `variants` (forced order) | `idle:variant` | weight shift every 4.5–9 s (sometimes the unloaded foot shuffles); every 2–5 s one of: look at a landmark (turns toward it if > 90° behind), glance, scarf tug, push goggles, hand on belt (toggle), shoulder roll, look at the ground. Seated / hanging: that posture's idle |
 | `walkTo` | `point`, `speed` (1.15 m/s; > 1.6 = jog), `face` (yaw), `look`, `settle` (true), `through` (false: keep going, no stop) | `contact:footL/R`, `arrive` | step-turns first if the target is > 32° off |
-| `turnTo` | `yaw` or `point` | `contact:*` | |
+| `turnTo` | `yaw` or `point` | `contact:*` | stepped, the body turning on one continuous ease across all the steps (smooth when scrubbed) |
 | `lookAround` | `points: [{point, hold}]` | | 5 looks, slower head |
 | `glance` | `target`, `hold` | | quick look and back |
+| `wave` | `target` (whom she waves at, e.g. the camera position), `side` ('R'), `waves` (3), `period` (0.46 s), `raise` (0.45), `lower` (0.5), `turn` (true) | `wave` | turns toward the target if it is > 26° off (keeps a little of the turn in the torso), weight onto the far leg, hand above the shoulder palm out, waves from the elbow with the hand tilting, head tilted toward it, then lowers |
 | `jumpDown` | `to` (landing ground point), `hop` (m/s up, 1.35), `lead` ('L') | `takeoff`, `contact:footL`, `contact:footR`, `land {impact}` | anticipation 0.34, push 0.15, ballistic flight (g = 9.81·scale), contacts 85 ms apart, absorb 0.15 + recover 0.3 (scales with the drop) |
 | `land` | `impact` 0..1 | `contact:*`, `land` | absorb in place (e.g. when the game drop hands her over) |
 | `fall` / `dive` | `edge` (take-off point on the ledge), `speed` (jog 2.4 m/s), `hop` (2.1 m/s up), `air` (1.1 s of flight), `spread` (0.55: when the ready shape starts), `land` (false) | `takeoff` (+ `contact:*`, `land` with `land: true`) | jogs to the edge without stopping, springs off, arms spread / chest arched / eyes down, then gathers legs under her with arms up (ready to land). Ends airborne after `air` s (hand her to the game, or she keeps falling and lands by herself) |
 | `takeOutCamera` | `prop` | `camera:grab`, `camera:ready` | right hand to the right-hip pouch, prop appears in the hand at the dip, both hands bring it to the chest, glance at the LCD |
-| `aimCamera` | `target` | `camera:aimed` | raises SOCKET_Eye to her eye, aims at `target`, slight lean, elbows out; turns if the target is > 40° off |
-| `shoot` | `count` | `shutter {position, target}` | held beat, 3 cm / 5° recoil |
+| `aimCamera` | `target` | `camera:aimed` | raises SOCKET_Eye to her eye with both hands, aims at `target`, slight forward lean (hips + spine), head tilted into it; right elbow down-and-out (~45°), left elbow tucked under the camera; turns if the target is > 40° off. Reads in an over-the-shoulder shot |
+| `shoot` | `count`, `review` (true \| `{ lower, hold, reaim }`) | `shutter {position, target}`, `camera:review` | held breath (0.22 s), the press (right shoulder squeezes, camera dips 2°, 0.09 s), `shutter`, recoil (5°, 1 cm, head back a touch); with `review` she lowers the camera to the chest and checks the screen (0.9 s), optionally raising it again |
 | `putAwayCamera` | | `camera:away` | lower, left hand lets go, stow, hand back |
 | `grabLiana` | `rope` (Curve), `speed` (approach, 1.2) | `grab:rope` | walks to 0.36 m from the rope (no arrival pause), reaches (through the front), grips, hops on, wraps the legs; then hangs (idle = hang) |
 | `descendLiana` | `rope`, `speed` (0.5 m/s), `until` (feet height to stop at, 0.45), `fromHang` / `startT` (start already hanging, both hands at fraction `startT` of the rope, default 0.42 = liana.json `grip_t`), `yaw` | `grab:rope {fromHang}`, `release:handL/R`, `grip:handL/R` | hand over hand: each hand holds 80 % of a 0.5 m cycle, re-grips 0.4 m lower; body pulses with the changes; legs clamp the rope |
@@ -229,7 +231,7 @@ that switches curve at 2.5 s, bench `hangDescend`), `takeOutCamera` + `aimCamera
 
 ## Bench
 Serve the repo root (`python3 -m http.server 5610`) and open `/production/mara-bench.html?script=desk`
-(scripts: walk, turn, jumpDown, land, idle, fidget, lookAround, glance, camera, liana, desk, deskEnd, hangDescend, sit, fall, fallAir, game). Buttons play a
+(scripts: walk, turn, jumpDown, land, idle, fidget, lookAround, glance, camera, liana, desk, deskEnd, hangDescend, photo, wave, sit, fall, fallAir, game; views also `ots` over her right shoulder and `face` in front of her; `sheet(..., { night: true, rim })` tests setRim in a dim scene). Buttons play a
 sequence or jump to one action; the slider scrubs by deterministic re-simulation; overlay = planted-foot trail (blue L,
 red R, yellow = slid > 3 mm in a frame) and hand targets (green). `window.bench.sheet(script, opts)` renders contact
 sheets and returns metrics (foot slide, hand-target error per action, events) for Playwright;

@@ -10,7 +10,7 @@ import { wait, turnInPlace } from './core.js';
 export const T_CAMERA = {
   takeOut: { reach: 0.5, dip: 0.2, lift: 0.55, settle: 0.6 },
   aim: { raise: 0.65, steady: 0.3 },
-  shoot: { delay: 0.14, recoil: 0.32 },
+  shoot: { delay: 0.22, press: 0.09, recoil: 0.32 },
   putAway: { lower: 0.5, release: 0.3, stow: 0.55, back: 0.5 },
 };
 
@@ -31,7 +31,7 @@ function camState(m, opts = {}) {
   if (!prop) { prop = createCameraProp(); (m.object3d.parent ?? m.object3d).add(prop); m.camera = prop; }
   prop.visible = false;
   const C = m._cam = {
-    prop, out: false, pouch: 0, dip: 0, hold: 0, left: 0, aim: 0, recoil: 0, fromPos: new Vector3(), fromQuat: new Quaternion(),
+    prop, out: false, pouch: 0, dip: 0, hold: 0, left: 0, aim: 0, recoil: 0, press: 0, fromPos: new Vector3(), fromQuat: new Quaternion(),
     handPos: null, handQuat: new Quaternion(), toPouch: 0, target: null,
   };
   const pouchWorld = (out) => m.bones.Hips.localToWorld(out.copy(POUCH).add(_v3.set(0, -0.04 * C.dip, 0)));
@@ -40,10 +40,12 @@ function camState(m, opts = {}) {
     pre: (P) => {
       // reaching to the hip: twist and dip toward the right side; aiming: lean in, shoulders up, elbows out
       const r = C.pouch, a = C.aim, h = C.hold;
-      P.a('Spine', 0.06 * r + 0.05 * a, -0.1 * r, 0.05 * r);
-      P.a('Chest', 0.03 * r + 0.03 * h - 0.02 * a, -0.08 * r + 0.04 * a, 0.02 * r);
-      P.a('Head', 0.05 * h * (1 - a), 0, 0.04 * a);
-      P.a('Shoulder.R', 0, 0, 0.08 * a - 0.04 * r); P.a('Shoulder.L', 0, 0, 0.06 * a);
+      const pr = C.press, rc = C.recoil;
+      P.a('Hips', 0.04 * a);
+      P.a('Spine', 0.06 * r + 0.07 * a + 0.015 * pr, -0.1 * r, 0.05 * r);
+      P.a('Chest', 0.03 * r + 0.03 * h - 0.01 * a - 0.02 * rc, -0.08 * r + 0.04 * a, 0.02 * r);
+      P.a('Head', 0.05 * h * (1 - a) + 0.02 * pr - 0.03 * rc, 0, 0.05 * a);
+      P.a('Shoulder.R', 0, 0, 0.03 * a - 0.04 * r - 0.03 * pr); P.a('Shoulder.L', 0, 0, 0.02 * a);
     },
     post: (w) => {
       const s = m.scale, yaw = m.yaw;
@@ -69,10 +71,10 @@ function camState(m, opts = {}) {
           const dir = C.target ? _v3.subVectors(C.target, eye).normalize()
             : _v3.copy(Z).applyQuaternion(head.getWorldQuaternion(_q3)).setY(0).normalize();
           const ay = Math.atan2(dir.x, dir.z), ap = -Math.asin(clamp(dir.y, -1, 1));
-          const aimQ = _q3.setFromAxisAngle(UP, ay).multiply(_q2.setFromAxisAngle(X, ap - 0.09 * C.recoil));
+          const aimQ = _q3.setFromAxisAngle(UP, ay).multiply(_q2.setFromAxisAngle(X, ap - 0.09 * C.recoil + 0.035 * C.press));
           const eyeNode = C.prop.getObjectByName('SOCKET_Eye');
           const off = (eyeNode ? eyeNode.position.clone() : new Vector3(0, 0, -0.03)).multiplyScalar(C.prop.scale.x).applyQuaternion(aimQ);
-          const aimPos = eye.sub(off).addScaledVector(dir, -0.012 * C.recoil * s);
+          const aimPos = eye.sub(off).addScaledVector(dir, -0.012 * C.recoil * s).addScaledVector(UP, -0.006 * C.press * s);
           const k = smoother(C.aim);
           holdPos.lerp(aimPos, k);
           holdQuat.slerp(aimQ, k);
@@ -81,10 +83,12 @@ function camState(m, opts = {}) {
         if (hk < 1) { holdPos.lerpVectors(C.fromPos, holdPos.clone(), hk); holdQuat.slerpQuaternions(C.fromQuat, holdQuat.clone(), hk); }
         m.placeProp(C.prop, holdPos, holdQuat);
         rec.wR = w; rec.wL = smoother(C.left) * w;
+        // elbows: down by the body when holding at the chest; at the eye the right elbow goes down-and-out (about
+        // 45°, not up at shoulder height) and the left one tucks under the camera
         rec.poleR = m.bones['UpperArm.R'].getWorldPosition(rec.poleR ?? new Vector3())
-          .addScaledVector(left(yaw, _v3), -(0.35 + 0.25 * C.aim) * s).addScaledVector(UP, -0.4 * s).addScaledVector(fwd(yaw, _v2), -0.1 * s);
+          .addScaledVector(left(yaw, _v3), -(0.35 - 0.05 * C.aim) * s).addScaledVector(UP, -(0.4 + 0.35 * C.aim) * s).addScaledVector(fwd(yaw, _v2), (-0.1 + 0.18 * C.aim) * s);
         rec.poleL = m.bones['UpperArm.L'].getWorldPosition(rec.poleL ?? new Vector3())
-          .addScaledVector(left(yaw, _v3), (0.25 + 0.2 * C.aim) * s).addScaledVector(UP, -0.5 * s).addScaledVector(fwd(yaw, _v2), 0.05 * s);
+          .addScaledVector(left(yaw, _v3), (0.25 - 0.05 * C.aim) * s).addScaledVector(UP, -(0.5 + 0.3 * C.aim) * s).addScaledVector(fwd(yaw, _v2), (0.05 + 0.2 * C.aim) * s);
       }
     },
   });
@@ -164,13 +168,19 @@ export function* aimCamera(m, opts = {}) {
   m._emit('camera:aimed', {});
 }
 
-/** shoot { count = 1 } — breath held, 'shutter' (lens world position + target), a small recoil. */
+/**
+ * shoot { count = 1, review? (true | { lower, hold, reaim }) } — breath held, the press (camera dips a hair), 'shutter'
+ * (lens world position + target), a small recoil; with review she lowers it and checks the screen ('camera:review').
+ */
 export function* shoot(m, opts = {}) {
   const C = camState(m, opts), T = { ...T_CAMERA.shoot, ...opts };
   if (C.aim < 0.95) yield* aimCamera(m, { target: C.target, ...opts });
   m.look.action = C.target;
   for (let i = 0; i < (opts.count ?? 1); i++) {
+    // a held breath, then the press: the right hand squeezes, the camera dips a hair
     yield* wait(m, T.delay);
+    let p = 0;
+    while (p < T.press) { p += yield; C.press = smoother(clamp(p / T.press, 0, 1)); }
     const lens = C.prop.getObjectByName('SOCKET_Lens');
     m._emit('shutter', { position: lens ? lens.getWorldPosition(new Vector3()) : C.prop.getWorldPosition(new Vector3()), target: C.target?.clone() ?? null });
     let t = 0;
@@ -178,8 +188,26 @@ export function* shoot(m, opts = {}) {
       t += yield;
       const x = t / T.recoil;
       C.recoil = x < 0.12 ? x / 0.12 : 1 - smoother((x - 0.12) / 0.88);
+      C.press = 1 - smoother(clamp(x / 0.35, 0, 1));
     }
-    C.recoil = 0;
+    C.recoil = 0; C.press = 0;
+  }
+  // optional: lower the camera a little and check the screen
+  if (opts.review) {
+    let t = 0;
+    const R = typeof opts.review === 'object' ? opts.review : {};
+    const look = new Vector3();
+    while (t < (R.lower ?? 0.45)) { t += yield; C.aim = 1 - smoother(t / (R.lower ?? 0.45)); m.look.action = C.prop.getWorldPosition(look); }
+    C.aim = 0;
+    m._emit('camera:review', {});
+    yield* wait(m, R.hold ?? 0.9);
+    m.look.action = null;
+    if (R.reaim) {
+      t = 0;
+      m.look.action = C.target;
+      while (t < 0.5) { t += yield; C.aim = smoother(t / 0.5); }
+      C.aim = 1;
+    }
   }
 }
 

@@ -1,4 +1,6 @@
-// Vendored from plataformgame (Mara Vey) — src/render/materials.js @ 9d73d6c (unchanged except imports).
+// Vendored from plataformgame (Mara Vey) — src/render/materials.js @ 9d73d6c. Changes: imports; per-material uniform
+// objects kept in mat.userData.toon (so a scene can relight Mara at runtime: rim colour / strength / own direction and a
+// flat fill `uFill` that lifts her in dark scenes). Defaults reproduce the original shading exactly.
 // Stylized "soft cel" material system shared by every lit object in Petalwind.
 // MeshToonMaterial (keeps three's shadows / fog / lights) + a soft ramp, a
 // sun-side warm rim light and a subtle sky-fresnel sheen injected via onBeforeCompile.
@@ -83,27 +85,30 @@ export function toonMaterial(o = {}) {
   const spec = o.spec ?? 0.0;
   const [specPow, specLo, specHi] = o.softSpec ? [10, 0.25, 0.95] : [60, 0.5, 0.62];
   const lite = () => shaderQuality.low && rim < 0.8;
+  const U = mat.userData.toon = {
+    uRim: { value: rim }, uRimColor: { value: rimColor }, uRimPower: { value: rimPower },
+    uSheen: { value: sheen }, uSheenColor: { value: new THREE.Color(PALETTE.hemiSky) }, uSpec: { value: spec },
+    uSpecShape: { value: new THREE.Vector3(specPow, specLo, specHi) },
+    uRimDir: { value: new THREE.Vector3(0, 0, 1) }, uRimDirOn: { value: 0 }, uFill: { value: new THREE.Color(0, 0, 0) },
+  };
   mat.onBeforeCompile = (shader) => {
     if (lite()) return;            // plain soft-cel ramp: no rim / sheen / spec
     shader.uniforms.uSunDirView = sharedUniforms.uSunDirView;
-    shader.uniforms.uRim = { value: rim };
-    shader.uniforms.uRimColor = { value: rimColor };
-    shader.uniforms.uRimPower = { value: rimPower };
-    shader.uniforms.uSheen = { value: sheen };
-    shader.uniforms.uSheenColor = { value: new THREE.Color(PALETTE.hemiSky) };
-    shader.uniforms.uSpec = { value: spec };
     shader.uniforms.uGloss = sharedUniforms.uGloss;
-    shader.uniforms.uSpecShape = { value: new THREE.Vector3(specPow, specLo, specHi) };
+    Object.assign(shader.uniforms, U);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform vec3 uSunDirView; uniform float uRim; uniform vec3 uRimColor; uniform float uRimPower;
-uniform float uSheen; uniform vec3 uSheenColor; uniform float uSpec; uniform float uGloss; uniform vec3 uSpecShape;`)
+uniform float uSheen; uniform vec3 uSheenColor; uniform float uSpec; uniform float uGloss; uniform vec3 uSpecShape;
+uniform vec3 uRimDir; uniform float uRimDirOn; uniform vec3 uFill;`)
       .replace('#include <opaque_fragment>', `
 {
   vec3 nV = normalize(normal);
   vec3 vV = normalize(vViewPosition);
   float fres = 1.0 - clamp(dot(nV, vV), 0.0, 1.0);
-  float sunFacing = clamp(dot(nV, uSunDirView) * 0.5 + 0.5, 0.0, 1.0);
+  vec3 rimDir = normalize(mix(uSunDirView, uRimDir, uRimDirOn));
+  float sunFacing = clamp(dot(nV, rimDir) * 0.5 + 0.5, 0.0, 1.0);
+  outgoingLight += diffuseColor.rgb * uFill;
   float rimMask = smoothstep(0.55, 0.95, pow(fres, uRimPower * 0.5)) ;
   outgoingLight += uRimColor * rimMask * uRim * uGloss * smoothstep(0.35, 0.9, sunFacing) * diffuseColor.rgb * 1.2;
   outgoingLight += uSheenColor * pow(fres, 2.5) * uSheen * uGloss * (1.0 - sunFacing);
