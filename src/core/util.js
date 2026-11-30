@@ -14,12 +14,28 @@ export const docTop = el => el.getBoundingClientRect().top + scrollY;
 
 export const isMobile = () => matchMedia('(max-width: 760px)').matches;
 
-/** Run after the page is loaded and the main thread is idle (bounded wait). */
+/** Resolves once the browser has painted content (or after `timeout` ms). */
+export function afterFirstPaint(timeout = 2500) {
+  return new Promise(resolve => {
+    const done = () => { clearTimeout(timer); resolve(); };
+    const timer = setTimeout(done, timeout);
+    try {
+      if (performance.getEntriesByName('first-contentful-paint').length) return done();
+      new PerformanceObserver((list, observer) => {
+        if (list.getEntries().some(entry => entry.name === 'first-contentful-paint')) { observer.disconnect(); done(); }
+      }).observe({ type: 'paint', buffered: true });
+    } catch {
+      requestAnimationFrame(() => setTimeout(done, 0));
+    }
+  });
+}
+
+/** Run after the first paint, the load event and an idle moment (bounded wait). */
 export function whenIdle(timeout = 1200) {
   const loaded = document.readyState === 'complete'
     ? Promise.resolve()
     : new Promise(resolve => addEventListener('load', resolve, { once: true }));
-  return loaded.then(() => new Promise(resolve => {
+  return Promise.all([loaded, afterFirstPaint()]).then(() => new Promise(resolve => {
     if ('requestIdleCallback' in window) requestIdleCallback(() => resolve(), { timeout });
     else setTimeout(resolve, 60);
   }));

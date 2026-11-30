@@ -5,6 +5,7 @@
  * Scenes and three.js are loaded on demand in separate chunks.
  */
 import { createQuality } from './quality.js';
+import { afterFirstPaint } from './util.js';
 import { createStage } from './stage.js';
 import { createTimeline } from './timeline.js';
 import { createStateMachine } from './state.js';
@@ -54,7 +55,8 @@ function boot() {
     stage,
     /** Resolve the shared renderer (null when WebGL is unavailable). */
     getRenderer() {
-      rendererPromise ??= Promise.all([import('three'), import('./renderer.js')]).then(([three, { createSharedRenderer }]) => {
+      // three.js (the largest chunk) is never requested before the first contentful paint.
+      rendererPromise ??= afterFirstPaint().then(() => Promise.all([import('three'), import('./renderer.js')])).then(([three, { createSharedRenderer }]) => {
         ctx.three = three;
         const renderer = createSharedRenderer({ onLost: () => fallBack('webgl-context-lost') });
         quality.probe(renderer?.getContext() ?? null);
