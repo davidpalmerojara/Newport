@@ -14,6 +14,9 @@ const isMobile = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAge
 export function pickTier(quality) {
   const q = new URLSearchParams(location.search).get('q');
   if (q === 'low' || q === 'med' || q === 'high') return q;
+  if (quality && typeof quality === 'object') quality = quality.tier;   // the page's ctx.quality (src/core/quality.js)
+  if (quality === 'medium') return 'med';
+  if (quality === 'off') return 'low';
   if (quality === 'low' || quality === 'med' || quality === 'high') return quality;
   if (isMobile()) return (navigator.hardwareConcurrency || 4) >= 8 ? 'med' : 'low';
   return 'high';

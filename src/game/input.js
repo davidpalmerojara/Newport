@@ -28,7 +28,7 @@ export function createInput({ isActive, onCommand }) {
   const typing = (el) => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 
   function onKeyDown(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
     if (!isActive()) return;
     if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) onCommand('pause'); e.preventDefault(); return; }
     if (e.code === 'KeyR') { if (!e.repeat) onCommand('restart'); e.preventDefault(); return; }

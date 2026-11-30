@@ -1,0 +1,1 @@
+import{a as m}from"./chunk-XSLRME4D.js";import{b as o}from"./chunk-PEVEFLK3.js";import"./chunk-5O5F7RSX.js";import"./chunk-TCOVMPAN.js";import"./chunk-APREHZVC.js";import"./chunk-O2DXNRUK.js";import"./chunk-VC46IEJQ.js";var i=m("mosaico",o.mosaico);export{i as default};

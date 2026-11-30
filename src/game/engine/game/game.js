@@ -78,8 +78,7 @@ export class Game {
     this.checkpoint = { x: s.x, y: s.y };
     this.safeGround = { x: s.x, y: s.y }; this.safeT = 0;
     this.player = new Player(this, s.x, s.y);
-    this.hero = await this.makeHero();
-    this.scene.add(this.hero.root);
+    this.hero = await this.makeHero();   // (src/game/hero.js: the shared Mara, taken into this scene by hero.claim)
     this.heroShadow = createBlobShadow(1.0);
     this.scene.add(this.heroShadow);
     for (const sp of this.level.spawns) {
@@ -172,8 +171,6 @@ export class Game {
     this.rescueTo = null;
     this.checkpoint = { x: s.x, y: s.y }; this.safeGround = { x: s.x, y: s.y }; this.safeT = 0;
     this.player = new Player(this, s.x, s.y);
-    this.hero.reclaim?.();
-    if (this.hero.root.parent !== this.scene) this.scene.add(this.hero.root);
     this.hero.resetSecondary?.();
     if (this.fx) this.fx.n = 0;
     this.camera.snap(this.player, this.level);
@@ -285,7 +282,7 @@ export class Game {
     this.renderT = t;
     this.camera.interpolate(alpha);
     const x = THREE.MathUtils.lerp(p.px, p.x, alpha), y = THREE.MathUtils.lerp(p.py, p.y, alpha);
-    if (this.hero.released) { this.heroShadow.visible = false; this.poseWorld(alpha, frameDt, t); return; }
+    if (!this.hero.claimed) { this.heroShadow.visible = false; this.poseWorld(alpha, frameDt, t); return; }
     // liana swing (LIANA_SPEC §8.1): the rig tilts about her hands by φ
     const phi = p.pvisTh + (p.visTh - p.pvisTh) * alpha;
     if (phi !== 0) {
@@ -335,8 +332,9 @@ export class Game {
     try { this.env?.dispose?.(); } catch (e) { console.warn('[env] dispose', e); }
     this.events.clear();
     this.fx?.clear?.();
+    const owned = this.hero?.claimed;
     this.hero?.release?.();
-    if (this.hero?.root?.parent === this.scene) this.scene.remove(this.hero.root);
+    if (owned && this.hero.root.parent === this.scene) this.scene.remove(this.hero.root);
     this.R?.disposeScene?.(this.scene);
     this.scene.clear();
   }

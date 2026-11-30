@@ -42,7 +42,7 @@ function release(ctx) {
   delete stage.dataset.entry;
   if (!game?.started) {
     delete stage.dataset.drop;
-    game?.drop(1, { redraw: true });
+    game?.drop(1, { redraw: true, hidden: true }); // (the level shows Mara when it starts: nivel.enter)
   }
 }
 
