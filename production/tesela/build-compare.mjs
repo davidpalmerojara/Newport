@@ -182,6 +182,7 @@ for (const src of config.sources) {
   const entry = {
     id: src.id,
     title: src.title,
+    short: src.short || src.title,
     alt: src.alt,
     credit: src.credit,
     licence: src.licence,
