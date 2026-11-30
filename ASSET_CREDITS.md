@@ -1,0 +1,14 @@
+# Créditos de recursos
+
+| Recurso | Procedencia y autoría | Licencia o autorización | Uso y cambios |
+| --- | --- | --- | --- |
+| Mara, arco, templo, pilares y helechos | Repositorio `davidpalmerojara/plataformgame`, revisión `9d73d6c`. Proyecto dirigido y probado por David Palmero Jara. Modelos generados con agentes de Claude Code. | Reutilización autorizada por David para su portfolio. | `production/blender/mara-vey-plates.blend` conserva las mallas, el rig y los colores de vértice. `assets/plates/` contiene el escenario exportado, el personaje original y los renders fijos. |
+| Capturas de Mara Vey | [Mara Vey](https://mara.davidpalmero.dev/), los originales del portfolio. Dirección y pruebas de David, arte y audio producidos con Claude Code. | Autorizadas para el portfolio. Los créditos del proyecto recogen su procedencia. | `assets/projects/mara-vey/`. Capturas de la portada y la ficha del juego. |
+| El umbral de la selva | Motor y mallas del repositorio `davidpalmerojara/plataformgame`, revisión `9d73d6c`. Nivel nuevo para el portfolio. | Reutilización autorizada por David para su portfolio. | `production/mara-demo-level.js` define el trazado. `assets/mara-demo/` contiene la prueba y su captura inicial. |
+| Relieve y láminas de luz | Producidos en Blender con Codex para el rediseño. | Recursos del portfolio. | `production/blender/tesela-image-plate.blend` conserva las 750 celdas del relieve. La demo usa el relieve renderizado sobre papel. |
+| Three.js y GLTFLoader | [Three.js](https://github.com/mrdoob/three.js). | [MIT](assets/licenses/Three-MIT.txt). | Render de la portada y del giro del arco en `production/live-scene.js`. |
+| Tesela y su decodificador | [Repositorio de Tesela](https://github.com/davidpalmerojara/FVD), revisión `fbdba5c` para el codificador de producción. David Palmero Jara y agentes de Claude Code. | [MIT](assets/licenses/Tesela-MIT.txt), una de las licencias ofrecidas por el proyecto. | Se usa el decodificador que ya incluía el portfolio (`assets/tesela/`). `production/tesela/` contiene el codificador original y su módulo WASM, fuera de `dist`. El archivo de ejemplo es producción propia. |
+| Manrope | [Manrope Project Authors](https://github.com/googlefonts/manrope). | [SIL Open Font License 1.1](assets/licenses/Manrope-OFL.txt). | WOFF2 latino que ya incluía el portfolio. Fuente de la interfaz y de la tarjeta social. |
+| Host Grotesk | [Element Type](https://github.com/Element-Type/HostGrotesk). | [SIL Open Font License 1.1](assets/licenses/Host-Grotesk-OFL.txt). | Subconjunto latino usado en portada y tarjeta social. |
+
+Las páginas antiguas conservan sus recursos y su estilo. La portada nueva no incorpora fotos, modelos, sonidos ni texturas de bancos externos. [AI4Retrofit](https://ai4retrofit.netlify.app/) se consultó para estudiar su método de dirección artística.

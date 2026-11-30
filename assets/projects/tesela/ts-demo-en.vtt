@@ -1,0 +1,22 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.600 line:0
+[No sound] Tesela's home page. "Convierte tus imágenes" (convert your images) is clicked.
+
+00:00:02.600 --> 00:00:06.000 line:0
+In "Convertir y abrir" (convert and open) three photos are dropped and converted to .tsl in the browser (sped up).
+
+00:00:06.000 --> 00:00:08.700 line:0
+kodim05.jpg goes from 128 to 87.1 KB (−32%), kodim23.jpg from 56.5 to 23.5 KB (−58%) and kodim03.png from 491 to 25.5 KB (−95%).
+
+00:00:08.700 --> 00:00:16.600 line:0
+In the "Abrir .tsl" (open .tsl) tab, terminal.tsl is dropped: a 90-frame animation that takes 7.3 KB.
+
+00:00:16.600 --> 00:00:21.700 line:0
+In the comparator, "Probar con una imagen de ejemplo" (try a sample image) is clicked: each format is encoded up to the same quality (sped up).
+
+00:00:21.700 --> 00:00:24.700 line:0
+Results: Tesela takes 23.8 KB; JPEG XL 30.8, AVIF 31.8, WebP 43.3 and JPEG 49.3.
+
+00:00:24.700 --> 00:00:28.100 line:0
+In the viewer the split line is dragged: Tesela on the left, AVIF on the right.

@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#09090a" />
+    <meta name="author" content="David Palmero Jara" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta
+      name="description"
+      data-meta-es="Picklet es una extensión de Chrome para hacer capturas al probar webs: la página entera o un elemento, con la URL, el navegador y los errores de consola."
+      data-meta-en="Picklet is a Chrome extension for taking screenshots while testing websites: the whole page or one element, with the URL, the browser and the console errors."
+      content="Picklet es una extensión de Chrome para hacer capturas al probar webs: la página entera o un elemento, con la URL, el navegador y los errores de consola."
+    />
+    <link rel="canonical" href="https://davidpalmero.dev/picklet.html" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="David Palmero Jara" />
+    <meta property="og:url" content="https://davidpalmero.dev/picklet.html" />
+    <meta property="og:title" content="Picklet, capturas para QA en Chrome | David Palmero Jara" />
+    <meta
+      property="og:description"
+      data-meta-es="Una extensión de Chrome para hacer capturas al probar webs, con la URL, el navegador y los errores de consola. Sin cuenta y sin servidor."
+      data-meta-en="A Chrome extension for taking screenshots while testing websites, with the URL, the browser and the console errors. No account, no server."
+      content="Una extensión de Chrome para hacer capturas al probar webs, con la URL, el navegador y los errores de consola. Sin cuenta y sin servidor."
+    />
+    <meta property="og:image" content="https://davidpalmero.dev/assets/og-picklet.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Imagen de Picklet para la Chrome Web Store: «Evidence, not screenshots», junto a una página con un fallo marcado." />
+    <meta property="og:locale" content="es_ES" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Picklet, capturas para QA en Chrome | David Palmero Jara" />
+    <meta
+      name="twitter:description"
+      data-meta-es="Una extensión de Chrome para hacer capturas al probar webs, con la URL, el navegador y los errores de consola. Sin cuenta y sin servidor."
+      data-meta-en="A Chrome extension for taking screenshots while testing websites, with the URL, the browser and the console errors. No account, no server."
+      content="Una extensión de Chrome para hacer capturas al probar webs, con la URL, el navegador y los errores de consola. Sin cuenta y sin servidor."
+    />
+    <meta name="twitter:image" content="https://davidpalmero.dev/assets/og-picklet.jpg" />
+    <meta name="twitter:image:alt" content="Imagen de Picklet para la Chrome Web Store: «Evidence, not screenshots», junto a una página con un fallo marcado." />
+    <link
+      rel="preload"
+      href="assets/fonts/manrope-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="assets/fonts/dm-mono-400-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="assets/fonts/dm-mono-500-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="styles.css?v=20261117c" />
+    <script src="script.js?v=20261117d" defer></script>
+    <title data-es="Picklet, capturas para QA en Chrome | David Palmero Jara" data-en="Picklet, QA screenshots in Chrome | David Palmero Jara">Picklet, capturas para QA en Chrome | David Palmero Jara</title>
+    <script>
+      document.documentElement.classList.add("js");
+      try {
+        if (sessionStorage.getItem("dp-logo")) document.documentElement.classList.add("logo-drawn");
+        else sessionStorage.setItem("dp-logo", "1");
+      } catch (error) {}
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebPage",
+            "@id": "https://davidpalmero.dev/picklet.html#webpage",
+            "url": "https://davidpalmero.dev/picklet.html",
+            "name": "Picklet, capturas para QA en Chrome | David Palmero Jara",
+            "inLanguage": "es",
+            "isPartOf": {
+              "@id": "https://davidpalmero.dev/#website"
+            },
+            "breadcrumb": {
+              "@id": "https://davidpalmero.dev/picklet.html#breadcrumb"
+            },
+            "mainEntity": {
+              "@id": "https://davidpalmero.dev/picklet.html#app"
+            },
+            "author": {
+              "@id": "https://davidpalmero.dev/#person"
+            },
+            "primaryImageOfPage": "https://davidpalmero.dev/assets/og-picklet.jpg"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://davidpalmero.dev/picklet.html#app",
+            "url": "https://davidpalmero.dev/picklet.html",
+            "name": "Picklet",
+            "description": "Extensión de Chrome para hacer capturas al probar webs. Captura la página entera o un elemento, la anotas y la exportas con la URL, el navegador y los errores de consola. Funciona sin cuenta y sin servidor.",
+            "applicationCategory": "DeveloperApplication",
+            "applicationSubCategory": "Extensión de Chrome",
+            "operatingSystem": "Chrome",
+            "browserRequirements": "Chrome (Manifest V3)",
+            "inLanguage": [
+              "es",
+              "en"
+            ],
+            "isAccessibleForFree": true,
+            "creativeWorkStatus": "Aún sin publicar",
+            "dateCreated": "2026-07",
+            "featureList": [
+              "Captura de la página entera o de un elemento",
+              "Editor con recorte, flechas, rectángulos, texto y pixelado",
+              "Exportación a PNG, JPEG, WebP, PDF o informe de evidencia en HTML",
+              "Comparación de capturas píxel a píxel",
+              "Sin cuenta, sin servidor y sin analítica"
+            ],
+            "creator": {
+              "@id": "https://davidpalmero.dev/#person"
+            },
+            "image": "https://davidpalmero.dev/assets/og-picklet.jpg",
+            "screenshot": [
+              "https://davidpalmero.dev/assets/projects/picklet/pk-editor-1280.jpg",
+              "https://davidpalmero.dev/assets/projects/picklet/pk-popup-1280.jpg"
+            ]
+          },
+          {
+            "@type": "BreadcrumbList",
+            "@id": "https://davidpalmero.dev/picklet.html#breadcrumb",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Inicio",
+                "item": "https://davidpalmero.dev/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Picklet",
+                "item": "https://davidpalmero.dev/picklet.html"
+              }
+            ]
+          },
+          {
+            "@type": "Person",
+            "@id": "https://davidpalmero.dev/#person",
+            "name": "David Palmero Jara",
+            "url": "https://davidpalmero.dev/"
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body class="project-page project-picklet">
+    <a
+      class="skip-link"
+      href="#main"
+      data-es="Saltar al contenido"
+      data-en="Skip to content"
+      >Saltar al contenido</a
+    >
+    <div class="scroll-progress" aria-hidden="true"><span></span></div>
+
+    <header class="site-header" data-header>
+      <div class="site-header-inner">
+        <a class="brand" href="index.html">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M32 11V53" /><path pathLength="1" d="M32 16h3a9.5 9.5 0 0 1 0 19h-3" /><path pathLength="1" d="M32 48h-3a9.5 9.5 0 0 1 0-19h3" /></g></svg></span>
+          <span class="brand-name">David Palmero</span
+          ><span class="sr-only" data-es=", inicio" data-en=", home">, inicio</span>
+        </a>
+
+        <nav
+          id="site-nav"
+          class="site-nav"
+          aria-label="Navegación principal"
+          data-aria-es="Navegación principal"
+          data-aria-en="Primary navigation"
+        >
+          <a href="index.html#experience" data-es="Experiencia" data-en="Experience"
+            >Experiencia</a
+          >
+          <a
+            href="index.html#projects"
+            class="is-active"
+            aria-current="true"
+            data-es="Proyectos"
+            data-en="Projects"
+            >Proyectos</a
+          >
+          <a href="index.html#stack">Stack</a>
+          <a href="index.html#about" data-es="Sobre mí" data-en="About">Sobre mí</a>
+          <a href="index.html#contact" data-es="Contacto" data-en="Contact">Contacto</a>
+          <div class="nav-extra">
+            <div
+              class="language-switch"
+              role="group"
+              aria-label="Idioma"
+              data-aria-es="Idioma"
+              data-aria-en="Language"
+            >
+              <button type="button" data-lang="es" aria-pressed="true">ES</button>
+              <button type="button" data-lang="en" aria-pressed="false">EN</button>
+            </div>
+            <a
+              href="output/pdf/david-palmero-jara-cv-es.pdf"
+              data-href-es="output/pdf/david-palmero-jara-cv-es.pdf"
+              data-href-en="output/pdf/david-palmero-jara-cv-en.pdf"
+              download="David-Palmero-Jara-CV.pdf"
+              ><span>CV</span> <span aria-hidden="true">↓</span></a
+            >
+            <a href="https://www.linkedin.com/in/davidpalmerojara/" target="_blank" rel="noreferrer"
+              >LinkedIn <span aria-hidden="true">↗</span></a
+            >
+            <a href="https://github.com/davidpalmerojara" target="_blank" rel="noreferrer"
+              >GitHub <span aria-hidden="true">↗</span></a
+            >
+          </div>
+        </nav>
+
+        <div class="header-actions">
+          <button
+            class="palette-trigger"
+            type="button"
+            aria-haspopup="dialog"
+            aria-keyshortcuts="Control+K Meta+K"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="4.25" /><path d="m10.25 10.25 3.25 3.25" /></svg>
+            <span class="sr-only" data-es="Abrir el acceso rápido" data-en="Open quick access">Abrir el acceso rápido</span>
+            <kbd class="palette-kbd">Ctrl K</kbd>
+          </button>
+          <div
+            class="language-switch"
+            role="group"
+            aria-label="Idioma"
+            data-aria-es="Idioma"
+            data-aria-en="Language"
+          >
+            <button type="button" data-lang="es" aria-pressed="true">ES</button>
+            <button type="button" data-lang="en" aria-pressed="false">EN</button>
+          </div>
+          <a
+            class="header-cv"
+            href="output/pdf/david-palmero-jara-cv-es.pdf"
+            data-href-es="output/pdf/david-palmero-jara-cv-es.pdf"
+            data-href-en="output/pdf/david-palmero-jara-cv-en.pdf"
+            download="David-Palmero-Jara-CV.pdf"
+            ><span>CV</span><span aria-hidden="true">↓</span></a
+          >
+          <button
+            class="menu-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="site-nav"
+            data-open-es="Abrir menú"
+            data-open-en="Open menu"
+            data-close-es="Cerrar menú"
+            data-close-en="Close menu"
+          >
+            <span></span><span></span>
+            <span class="sr-only">Abrir menú</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <section class="project-hero" id="top" aria-labelledby="project-title">
+        <div class="hero-bg" aria-hidden="true"></div>
+        <div class="shell">
+          <a class="text-link back-link intro intro-0" href="index.html#projects">
+            <span aria-hidden="true">←</span>
+            <span data-es="Todos los proyectos" data-en="All projects">Todos los proyectos</span>
+          </a>
+          <div class="project-hero-meta intro intro-1">
+            <p class="mono" data-es="2026 · Extensión de Chrome y web" data-en="2026 · Chrome extension and web app">2026 · Extensión de Chrome y web</p>
+            <p class="badge badge-project mono" data-es="Aún sin publicar" data-en="Not published yet">Aún sin publicar</p>
+          </div>
+          <h1 class="project-title" id="project-title" data-html-es="Picklet &lt;span&gt;capturas para QA&lt;/span&gt;" data-html-en="Picklet &lt;span&gt;screenshots for QA&lt;/span&gt;">Picklet <span>capturas para QA</span></h1>
+          <p class="project-lead intro intro-3" data-html-es="Picklet es una extensión de Chrome para testers de QA, desarrolladores y agencias que prueban webs. Hace capturas de la página entera o de un elemento y las guarda con lo que hace falta para entender el fallo: la URL, el navegador, el tamaño de pantalla y los errores de consola. La acompaña una web, &lt;strong&gt;Picklet Studio&lt;/strong&gt;, para montar mockups y guardar los informes." data-html-en="Picklet is a Chrome extension for QA testers, developers and agencies who test websites. It captures the whole page or a single element and keeps what you need to understand the bug: the URL, the browser, the screen size and the console errors. It comes with a web app, &lt;strong&gt;Picklet Studio&lt;/strong&gt;, for building mockups and keeping the reports.">Picklet es una extensión de Chrome para testers de QA, desarrolladores y agencias que prueban webs. Hace capturas de la página entera o de un elemento y las guarda con lo que hace falta para entender el fallo: la URL, el navegador, el tamaño de pantalla y los errores de consola. La acompaña una web, <strong>Picklet Studio</strong>, para montar mockups y guardar los informes.</p>
+          <div class="hero-actions intro intro-4">
+            <a class="button button-primary" aria-disabled="true">
+              <span data-es="Próximamente" data-en="Coming soon">Próximamente</span>
+            </a>
+            <a class="button button-ghost" href="#como-se-hizo">
+              <span data-es="Cómo se hizo" data-en="How it was made">Cómo se hizo</span>
+              <span class="arrow-down" aria-hidden="true">↓</span>
+            </a>
+          </div>
+
+          <figure class="project-video">
+            <div class="project-video-frame">
+              <picture>
+                <source type="image/webp" srcset="assets/projects/picklet/pk-poster-640.webp 640w, assets/projects/picklet/pk-poster-800.webp 800w, assets/projects/picklet/pk-poster-1280.webp 1280w" sizes="(max-width: 720px) calc(100vw - 32px), (max-width: 1080px) calc(100vw - 48px), min(1320px, 100vw - 72px)" />
+                <img
+                  class="project-video-poster"
+                  src="assets/projects/picklet/pk-poster-1280.jpg"
+                  srcset="assets/projects/picklet/pk-poster-640.jpg 640w, assets/projects/picklet/pk-poster-800.jpg 800w, assets/projects/picklet/pk-poster-1280.jpg 1280w"
+                  sizes="(max-width: 720px) calc(100vw - 32px), (max-width: 1080px) calc(100vw - 48px), min(1320px, 100vw - 72px)"
+                  width="1280"
+                  height="720"
+                  fetchpriority="high"
+                  alt=""
+                />
+              </picture>
+              <video
+                data-autoplay
+                controls
+                muted
+                loop
+                playsinline
+                preload="none"
+                width="1280"
+                height="720"
+                poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                aria-label="Vídeo de presentación de Picklet"
+                data-aria-es="Vídeo de presentación de Picklet"
+                data-aria-en="Picklet introduction video"
+              >
+                <source src="assets/projects/picklet/pk-teaser.webm" type="video/webm" />
+                <source src="assets/projects/picklet/pk-teaser.mp4" type="video/mp4" />
+                <track kind="captions" src="assets/projects/picklet/pk-teaser-es.vtt" srclang="es" label="Español" />
+                <track kind="captions" src="assets/projects/picklet/pk-teaser-en.vtt" srclang="en" label="English" />
+              </video>
+            </div>
+            <figcaption data-es="De la captura en Chrome al editor de Studio (12 s). Empieza sin sonido: actívalo desde el reproductor." data-en="From the capture in Chrome to the Studio editor (12 s). It starts muted: turn the sound on in the player.">De la captura en Chrome al editor de Studio (12 s). Empieza sin sonido: actívalo desde el reproductor.</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="section section-light" id="resumen" aria-labelledby="resumen-title">
+        <div class="shell split">
+          <p class="section-index mono">
+            <span>01</span>
+            <span data-es="En corto" data-en="At a glance">En corto</span>
+          </p>
+
+          <div>
+            <h2 class="section-title reveal" id="resumen-title" data-es="Qué hace." data-en="What it does.">Qué hace.</h2>
+            <ul class="role-list reveal">
+              <li data-html-es="Para capturar la página entera, baja por ella haciendo capturas y las junta, también cuando el scroll está dentro de un contenedor o el contenido se carga al bajar. Las cabeceras fijas salen una sola vez y, al terminar, la página se queda como estaba." data-html-en="For a full-page capture, it scrolls down the page taking screenshots and joins them, also when the scroll lives inside a container or content loads as you go. Fixed headers show up only once, and the page is left as it was when it finishes.">Para capturar la página entera, baja por ella haciendo capturas y las junta, también cuando el scroll está dentro de un contenedor o el contenido se carga al bajar. Las cabeceras fijas salen una sola vez y, al terminar, la página se queda como estaba.</li>
+              <li data-html-es="La captura se edita en la misma pestaña y se exporta como imagen, como PDF o como informe de evidencia, un solo archivo HTML con la imagen, la URL, el entorno y los avisos de la consola." data-html-en="You edit the capture in the same tab and export it as an image, a PDF or an evidence report, a single HTML file with the image, the URL, the environment and the console warnings.">La captura se edita en la misma pestaña y se exporta como imagen, como PDF o como informe de evidencia, un solo archivo HTML con la imagen, la URL, el entorno y los avisos de la consola.</li>
+              <li data-html-es="No necesita cuenta ni servidor: todo se procesa en tu equipo. No hay analítica ni permisos sobre las webs que visitas, y la extensión solo hace algo cuando pulsas su icono o el atajo. Es gratis y está en español y en inglés." data-html-en="It needs no account and no server: everything is processed on your machine. There are no analytics and no permissions over the sites you visit, and the extension only does something when you click its icon or press the shortcut. It&#x27;s free and it comes in Spanish and English.">No necesita cuenta ni servidor: todo se procesa en tu equipo. No hay analítica ni permisos sobre las webs que visitas, y la extensión solo hace algo cuando pulsas su icono o el atajo. Es gratis y está en español y en inglés.</li>
+            </ul>
+            <dl class="facts reveal">
+              <div>
+                <dt data-es="Plataforma" data-en="Platform">Plataforma</dt>
+                <dd data-es="Chrome (Manifest V3) y una web aparte, Picklet Studio." data-en="Chrome (Manifest V3), plus a separate web app, Picklet Studio.">Chrome (Manifest V3) y una web aparte, Picklet Studio.</dd>
+              </div>
+              <div>
+                <dt data-es="Extensión" data-en="Extension">Extensión</dt>
+                <dd data-es="TypeScript estricto, React, WXT, pdf-lib, pixelmatch y Vitest." data-en="Strict TypeScript, React, WXT, pdf-lib, pixelmatch and Vitest.">TypeScript estricto, React, WXT, pdf-lib, pixelmatch y Vitest.</dd>
+              </div>
+              <div>
+                <dt data-es="Studio" data-en="Studio">Studio</dt>
+                <dd data-es="Next.js, TypeScript, Tailwind CSS, TanStack Query, Zod, Supabase (Postgres) y Playwright." data-en="Next.js, TypeScript, Tailwind CSS, TanStack Query, Zod, Supabase (Postgres) and Playwright.">Next.js, TypeScript, Tailwind CSS, TanStack Query, Zod, Supabase (Postgres) y Playwright.</dd>
+              </div>
+              <div>
+                <dt data-es="Calendario" data-en="Timeline">Calendario</dt>
+                <dd data-es="Empecé en julio de 2026 y en agosto la extensión quedó lista, a falta de publicarla. Studio se hizo en agosto y en octubre se conectó con la extensión." data-en="I started in July 2026, and by August the extension was done, apart from publishing it. Studio was built in August and connected to the extension in October.">Empecé en julio de 2026 y en agosto la extensión quedó lista, a falta de publicarla. Studio se hizo en agosto y en octubre se conectó con la extensión.</dd>
+              </div>
+              <div>
+                <dt data-es="Pruebas" data-en="Testing">Pruebas</dt>
+                <dd data-es="Más de 200 pruebas unitarias en la extensión y pruebas unitarias y de Playwright en Studio. Además, pruebas a mano en Chrome con GitHub, Wikipedia, Notion y Stripe, y con pantallas a escala 1,25 y 2." data-en="Over 200 unit tests in the extension, plus unit and Playwright tests in Studio. On top of that, manual tests in Chrome on GitHub, Wikipedia, Notion and Stripe, and on screens at 1.25 and 2 scaling.">Más de 200 pruebas unitarias en la extensión y pruebas unitarias y de Playwright en Studio. Además, pruebas a mano en Chrome con GitHub, Wikipedia, Notion y Stripe, y con pantallas a escala 1,25 y 2.</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>
+      <section class="section section-sand" id="papel" aria-labelledby="papel-title">
+        <div class="shell split">
+          <p class="section-index mono">
+            <span>02</span>
+            <span data-es="Mi papel" data-en="My role">Mi papel</span>
+          </p>
+
+          <div>
+            <h2 class="section-title reveal" id="papel-title" data-es="Quién hizo qué." data-en="Who did what.">Quién hizo qué.</h2>
+            <div class="who-grid reveal">
+              <article class="who-card">
+                <h3 data-es="Yo" data-en="Me">Yo</h3>
+                <ul class="role-list">
+                  <li data-es="Decidí qué tenía que hacer la versión 1 y qué se quedaba para después." data-en="Decided what version 1 had to do and what would wait.">Decidí qué tenía que hacer la versión 1 y qué se quedaba para después.</li>
+                  <li data-es="Decidí que fuera gratis y completa, sin cuentas ni plan de pago." data-en="Decided it would be free and complete, with no accounts and no paid tier.">Decidí que fuera gratis y completa, sin cuentas ni plan de pago.</li>
+                  <li data-es="Probé cada fase en Chrome con webs reales y apunté lo que fallaba." data-en="Tested every phase in Chrome on real websites and wrote down what broke.">Probé cada fase en Chrome con webs reales y apunté lo que fallaba.</li>
+                  <li data-es="Lo que queda me toca a mí: enviarla a la tienda y publicar la web." data-en="What&#x27;s left is on me: submitting it to the store and putting the website live.">Lo que queda me toca a mí: enviarla a la tienda y publicar la web.</li>
+                </ul>
+              </article>
+              <article class="who-card">
+                <h3 data-es="Los agentes de Claude Code y Codex" data-en="The Claude Code and Codex agents">Los agentes de Claude Code y Codex</h3>
+                <ul class="role-list">
+                  <li data-es="Escribieron el código de la extensión y de Studio." data-en="Wrote the code for the extension and for Studio.">Escribieron el código de la extensión y de Studio.</li>
+                  <li data-es="Escribieron las pruebas y un script que revisa los permisos del paquete en cada build." data-en="Wrote the tests and a script that checks the package&#x27;s permissions on every build.">Escribieron las pruebas y un script que revisa los permisos del paquete en cada build.</li>
+                  <li data-es="Apuntaron cada decisión técnica y cada error, con su causa y su arreglo." data-en="Logged every technical decision and every bug, with its cause and its fix.">Apuntaron cada decisión técnica y cada error, con su causa y su arreglo.</li>
+                  <li data-es="Prepararon los textos de la tienda y de la web, en español y en inglés." data-en="Drafted the store listing and the website copy, in Spanish and English.">Prepararon los textos de la tienda y de la web, en español y en inglés.</li>
+                </ul>
+              </article>
+            </div>
+            <div class="prose reveal">
+              <p data-es="Trabajé con Claude Code y con Codex. Cada decisión técnica está escrita en un registro (38 hasta ahora) con el contexto, lo que se eligió y lo que se descartó. Cada error tiene su síntoma, su causa, el arreglo y cómo se comprobó. Así podía revisar cada cambio por lo que hacía y por cómo se había probado." data-en="I worked with Claude Code and Codex. Every technical decision is written down in a log (38 so far) with the context, what was chosen and what was ruled out. Every bug has its symptom, cause, fix and how it was checked. That way I could review each change by what it did and how it had been tested.">Trabajé con Claude Code y con Codex. Cada decisión técnica está escrita en un registro (38 hasta ahora) con el contexto, lo que se eligió y lo que se descartó. Cada error tiene su síntoma, su causa, el arreglo y cómo se comprobó. Así podía revisar cada cambio por lo que hacía y por cómo se había probado.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="section section-dark" id="como-se-hizo" aria-labelledby="como-se-hizo-title">
+        <div class="shell split">
+          <p class="section-index mono">
+            <span>03</span>
+            <span data-es="Cómo se hizo" data-en="How it was made">Cómo se hizo</span>
+          </p>
+
+          <div>
+            <h2 class="section-title reveal" id="como-se-hizo-title" data-es="Tres problemas que salieron probando." data-en="Three problems that came up in testing.">Tres problemas que salieron probando.</h2>
+            <div class="prose reveal">
+              <p data-es="Capturar lo que se ve en pantalla es sencillo, Chrome ya lo hace. La página entera da más problemas. Estos tres salieron al probar con webs reales." data-en="Capturing what&#x27;s on screen is easy, Chrome already does it. The whole page is where the trouble starts. These three came up while testing on real websites.">Capturar lo que se ve en pantalla es sencillo, Chrome ya lo hace. La página entera da más problemas. Estos tres salieron al probar con webs reales.</p>
+            </div>
+            <div class="stories">
+              <article class="story reveal">
+                <div>
+                  <p class="mono" data-es="Stripe · elementos fijos" data-en="Stripe · fixed elements">Stripe · elementos fijos</p>
+                  <h3 data-es="El aviso de cookies que salía dos veces" data-en="The cookie banner that showed up twice">El aviso de cookies que salía dos veces</h3>
+                  <p data-es="Para capturar la página entera, Picklet baja por ella y hace una captura cada 650 ms como mínimo, porque Chrome limita cuántas puede hacer una extensión por segundo. Antes de empezar congela las animaciones y marca los elementos fijos y sticky para que no se repitan en cada trozo." data-en="To capture a whole page, Picklet scrolls down it and takes a screenshot at most every 650 ms, because Chrome limits how many an extension can take per second. Before it starts, it freezes animations and marks fixed and sticky elements so they don&#x27;t repeat in every slice.">Para capturar la página entera, Picklet baja por ella y hace una captura cada 650 ms como mínimo, porque Chrome limita cuántas puede hacer una extensión por segundo. Antes de empezar congela las animaciones y marca los elementos fijos y sticky para que no se repitan en cada trozo.</p>
+                  <p data-es="En Stripe, el aviso de cookies aparecía otra vez más abajo: la web lo volvía a crear después de que Picklet lo marcara. Ahora busca elementos fijos otra vez justo antes de cada captura y los oculta a partir del primer trozo. Al acabar, deja el scroll, los estilos y las animaciones como estaban." data-en="On Stripe, the cookie banner showed up again further down: the site recreated it after Picklet had marked it. Now it looks for fixed elements again right before each screenshot and hides them after the first slice. When it&#x27;s done, it puts the scroll, the styles and the animations back as they were.">En Stripe, el aviso de cookies aparecía otra vez más abajo: la web lo volvía a crear después de que Picklet lo marcara. Ahora busca elementos fijos otra vez justo antes de cada captura y los oculta a partir del primer trozo. Al acabar, deja el scroll, los estilos y las animaciones como estaban.</p>
+                </div>
+                <figure class="story-media">
+                  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" data-tsl-srcset="assets/projects/picklet/pk-fullpage-640.tsl 640w, assets/projects/picklet/pk-fullpage-1280.tsl 1280w" width="1280" height="800" loading="lazy" alt="Imagen de la tienda sobre la captura de página completa, con una página a medio capturar y el progreso «Tile 7 of 12»." data-alt-es="Imagen de la tienda sobre la captura de página completa, con una página a medio capturar y el progreso «Tile 7 of 12»." data-alt-en="Store image about full-page capture, with a page halfway through and the progress &quot;Tile 7 of 12&quot;." />
+                  <noscript>
+                    <picture>
+                      <source type="image/webp" srcset="assets/projects/picklet/pk-fullpage-640.webp 640w, assets/projects/picklet/pk-fullpage-1280.webp 1280w" sizes="(max-width: 860px) 100vw, 36vw" />
+                      <img src="assets/projects/picklet/pk-fullpage-640.jpg" srcset="assets/projects/picklet/pk-fullpage-640.jpg 640w, assets/projects/picklet/pk-fullpage-1280.jpg 1280w" sizes="(max-width: 860px) 100vw, 36vw" width="1280" height="800" loading="lazy" alt="Imagen de la tienda sobre la captura de página completa, con una página a medio capturar y el progreso «Tile 7 of 12»." data-alt-es="Imagen de la tienda sobre la captura de página completa, con una página a medio capturar y el progreso «Tile 7 of 12»." data-alt-en="Store image about full-page capture, with a page halfway through and the progress &quot;Tile 7 of 12&quot;." />
+                    </picture>
+                  </noscript>
+                </figure>
+              </article>
+              <article class="story reveal">
+                <div>
+                  <p class="mono" data-es="Wikipedia · 21.235 px" data-en="Wikipedia · 21,235 px">Wikipedia · 21.235 px</p>
+                  <h3 data-es="Una página larga salía en dos archivos" data-en="A long page came out as two files">Una página larga salía en dos archivos</h3>
+                  <p data-es="Chrome no deja crear un canvas muy alto, así que Picklet trabaja por partes de 16.000 píxeles como máximo. Al principio esas partes también se descargaban por separado, y un artículo de Wikipedia de 21.235 píxeles de alto salía en dos archivos. Yo quería una sola imagen." data-en="Chrome won&#x27;t create a very tall canvas, so Picklet works in parts of 16,000 pixels at most. At first those parts were also downloaded separately, and a Wikipedia article 21,235 pixels tall came out as two files. I wanted one image.">Chrome no deja crear un canvas muy alto, así que Picklet trabaja por partes de 16.000 píxeles como máximo. Al principio esas partes también se descargaban por separado, y un artículo de Wikipedia de 21.235 píxeles de alto salía en dos archivos. Yo quería una sola imagen.</p>
+                  <p data-es="La solución fue escribir el PNG fila a fila, sin montar nunca la imagen entera en un canvas. Ahora sale un único PNG de 1905 × 21.235 que se abre sin problemas, y quien prefiera partes numeradas puede elegirlas. Si una página no se acaba nunca, la captura se para a los 120.000 píxeles y lo avisa." data-en="The fix was to write the PNG row by row, without ever putting the whole image on a canvas. Now it comes out as a single 1905 × 21,235 PNG that opens fine, and anyone who prefers numbered parts can pick them. If a page never ends, the capture stops at 120,000 pixels and says so.">La solución fue escribir el PNG fila a fila, sin montar nunca la imagen entera en un canvas. Ahora sale un único PNG de 1905 × 21.235 que se abre sin problemas, y quien prefiera partes numeradas puede elegirlas. Si una página no se acaba nunca, la captura se para a los 120.000 píxeles y lo avisa.</p>
+                </div>
+              </article>
+              <article class="story reveal">
+                <div>
+                  <p class="mono" data-es="Permisos" data-en="Permissions">Permisos</p>
+                  <h3 data-es="Sin acceso a las webs que visitas" data-en="No access to the sites you visit">Sin acceso a las webs que visitas</h3>
+                  <p data-es="Picklet no tiene permisos sobre ninguna web. Pide seis permisos en total y usa activeTab: Chrome le da acceso a la pestaña actual solo cuando pulsas el icono, y en ese momento inyecta el código que necesita para esa captura. Un script revisa el paquete en cada build y falla si aparece un permiso nuevo." data-en="Picklet has no permissions over any website. It asks for six permissions in total and uses activeTab: Chrome gives it access to the current tab only when you click the icon, and that&#x27;s when it injects the code it needs for that capture. A script checks the package on every build and fails if a new permission shows up.">Picklet no tiene permisos sobre ninguna web. Pide seis permisos en total y usa activeTab: Chrome le da acceso a la pestaña actual solo cuando pulsas el icono, y en ese momento inyecta el código que necesita para esa captura. Un script revisa el paquete en cada build y falla si aparece un permiso nuevo.</p>
+                  <p data-es="El editor solo puede guardar o descartar una captura si trae el código de esa captura y viene de la misma pestaña. Para pasar una imagen a Studio se usa un permiso de un solo uso que caduca a los diez minutos, y la imagen va por bloques de la extensión a la página, sin pasar por ningún servidor." data-en="The editor can only save or discard a capture if it carries that capture&#x27;s token and comes from the same tab. To send an image to Studio it uses a one-time grant that expires after ten minutes, and the image travels in chunks from the extension to the page, without going through any server.">El editor solo puede guardar o descartar una captura si trae el código de esa captura y viene de la misma pestaña. Para pasar una imagen a Studio se usa un permiso de un solo uso que caduca a los diez minutos, y la imagen va por bloques de la extensión a la página, sin pasar por ningún servidor.</p>
+                </div>
+                <figure class="story-media">
+                  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" data-tsl-srcset="assets/projects/picklet/pk-privacy-640.tsl 640w, assets/projects/picklet/pk-privacy-1280.tsl 1280w" width="1280" height="800" loading="lazy" alt="Imagen de la tienda sobre privacidad: la lista de los seis permisos de la extensión, sin permisos de host." data-alt-es="Imagen de la tienda sobre privacidad: la lista de los seis permisos de la extensión, sin permisos de host." data-alt-en="Store image about privacy: the extension&#x27;s six permissions, with no host permissions." />
+                  <noscript>
+                    <picture>
+                      <source type="image/webp" srcset="assets/projects/picklet/pk-privacy-640.webp 640w, assets/projects/picklet/pk-privacy-1280.webp 1280w" sizes="(max-width: 860px) 100vw, 36vw" />
+                      <img src="assets/projects/picklet/pk-privacy-640.jpg" srcset="assets/projects/picklet/pk-privacy-640.jpg 640w, assets/projects/picklet/pk-privacy-1280.jpg 1280w" sizes="(max-width: 860px) 100vw, 36vw" width="1280" height="800" loading="lazy" alt="Imagen de la tienda sobre privacidad: la lista de los seis permisos de la extensión, sin permisos de host." data-alt-es="Imagen de la tienda sobre privacidad: la lista de los seis permisos de la extensión, sin permisos de host." data-alt-en="Store image about privacy: the extension&#x27;s six permissions, with no host permissions." />
+                    </picture>
+                  </noscript>
+                </figure>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="section section-light" id="detalles" aria-labelledby="detalles-title">
+        <div class="shell split">
+          <p class="section-index mono">
+            <span>04</span>
+            <span data-es="Detalles" data-en="Details">Detalles</span>
+          </p>
+
+          <div>
+            <h2 class="section-title reveal" id="detalles-title" data-es="La extensión y Studio." data-en="The extension and Studio.">La extensión y Studio.</h2>
+            <div class="prose reveal">
+              <h3 data-es="La extensión" data-en="The extension">La extensión</h3>
+              <p data-es="El popup tiene tres pestañas: capturar, guardar la página como HTML y comparar. Al capturar se abre un editor encima de la misma página, con recorte, flechas, rectángulos, dibujo a mano alzada, texto y pixelado, y con deshacer y rehacer." data-en="The popup has three tabs: capture, save the page as HTML, and compare. After a capture, an editor opens on top of the same page, with crop, arrows, rectangles, freehand drawing, text and pixelate, plus undo and redo.">El popup tiene tres pestañas: capturar, guardar la página como HTML y comparar. Al capturar se abre un editor encima de la misma página, con recorte, flechas, rectángulos, dibujo a mano alzada, texto y pixelado, y con deshacer y rehacer.</p>
+              <p data-es="Desde ahí se exporta a PNG, JPEG, WebP o PDF, o como informe de evidencia: un único HTML, sin scripts, con la imagen editada, la URL, el navegador, el tamaño de pantalla y los errores y avisos de la consola." data-en="From there you export to PNG, JPEG, WebP or PDF, or as an evidence report: a single HTML file with no scripts, holding the edited image, the URL, the browser, the screen size and the console errors and warnings.">Desde ahí se exporta a PNG, JPEG, WebP o PDF, o como informe de evidencia: un único HTML, sin scripts, con la imagen editada, la URL, el navegador, el tamaño de pantalla y los errores y avisos de la consola.</p>
+              <p data-es="También compara dos capturas píxel a píxel, captura la misma página a 375, 768 y 1280 píxeles de ancho y propone zonas para pixelar cuando ve emails, tarjetas o contraseñas. Las propone, pero las aplicas tú. Lo que exportas se guarda en una biblioteca local de hasta 200 MiB." data-en="It also compares two captures pixel by pixel, captures the same page at 375, 768 and 1280 pixels wide, and suggests areas to pixelate when it spots emails, card numbers or passwords. It only suggests them; you apply them. What you export is kept in a local library of up to 200 MiB.">También compara dos capturas píxel a píxel, captura la misma página a 375, 768 y 1280 píxeles de ancho y propone zonas para pixelar cuando ve emails, tarjetas o contraseñas. Las propone, pero las aplicas tú. Lo que exportas se guarda en una biblioteca local de hasta 200 MiB.</p>
+              <figure class="shot">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" data-tsl-srcset="assets/projects/picklet/pk-editor-640.tsl 640w, assets/projects/picklet/pk-editor-1280.tsl 1280w" width="1280" height="720" loading="lazy" alt="El editor de Picklet en español, abierto sobre una captura, con las herramientas de recorte, flecha, rectángulo, mano alzada, texto y pixelado." data-alt-es="El editor de Picklet en español, abierto sobre una captura, con las herramientas de recorte, flecha, rectángulo, mano alzada, texto y pixelado." data-alt-en="Picklet&#x27;s editor in Spanish, open over a capture, with the crop, arrow, rectangle, freehand, text and pixelate tools." />
+                <noscript>
+                  <picture>
+                    <source type="image/webp" srcset="assets/projects/picklet/pk-editor-640.webp 640w, assets/projects/picklet/pk-editor-1280.webp 1280w" sizes="(max-width: 1080px) 100vw, 60vw" />
+                    <img src="assets/projects/picklet/pk-editor-640.jpg" srcset="assets/projects/picklet/pk-editor-640.jpg 640w, assets/projects/picklet/pk-editor-1280.jpg 1280w" sizes="(max-width: 1080px) 100vw, 60vw" width="1280" height="720" loading="lazy" alt="El editor de Picklet en español, abierto sobre una captura, con las herramientas de recorte, flecha, rectángulo, mano alzada, texto y pixelado." data-alt-es="El editor de Picklet en español, abierto sobre una captura, con las herramientas de recorte, flecha, rectángulo, mano alzada, texto y pixelado." data-alt-en="Picklet&#x27;s editor in Spanish, open over a capture, with the crop, arrow, rectangle, freehand, text and pixelate tools." />
+                  </picture>
+                </noscript>
+                <figcaption data-es="El editor se abre encima de la página que has capturado." data-en="The editor opens on top of the page you captured.">El editor se abre encima de la página que has capturado.</figcaption>
+              </figure>
+              <h3 data-es="Picklet Studio" data-en="Picklet Studio">Picklet Studio</h3>
+              <p data-es="Studio empezó como Picklet Reports, una biblioteca para guardar y buscar informes de evidencia. Después llegó un editor de mockups: varias capturas en el mismo lienzo, con marcos de navegador, portátil, tableta o móvil, seis plantillas y exportación a PNG, JPEG o WebP desde el propio navegador." data-en="Studio started as Picklet Reports, a library for keeping and searching evidence reports. Later it got a mockup editor: several captures on one canvas, with browser, laptop, tablet or phone frames, six templates, and export to PNG, JPEG or WebP right in the browser.">Studio empezó como Picklet Reports, una biblioteca para guardar y buscar informes de evidencia. Después llegó un editor de mockups: varias capturas en el mismo lienzo, con marcos de navegador, portátil, tableta o móvil, seis plantillas y exportación a PNG, JPEG o WebP desde el propio navegador.</p>
+              <p data-es="Sin cuenta, todo se guarda en tu navegador y la interfaz lo dice. Si inicias sesión con un enlace por correo, la biblioteca pasa a Postgres en Supabase, con seguridad por filas: cada usuario solo ve y cambia sus informes. Los enlaces para compartir llevan un identificador aleatorio de 128 bits, se pueden revocar y no enseñan quién es el dueño." data-en="Without an account, everything is stored in your browser, and the interface tells you so. If you sign in with an email link, the library moves to Postgres on Supabase with row-level security: each user only sees and edits their own reports. Share links use a random 128-bit ID, can be revoked and don&#x27;t reveal who owns the report.">Sin cuenta, todo se guarda en tu navegador y la interfaz lo dice. Si inicias sesión con un enlace por correo, la biblioteca pasa a Postgres en Supabase, con seguridad por filas: cada usuario solo ve y cambia sus informes. Los enlaces para compartir llevan un identificador aleatorio de 128 bits, se pueden revocar y no enseñan quién es el dueño.</p>
+              <figure class="shot">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" data-tsl-srcset="assets/projects/picklet/pk-studio-640.tsl 640w, assets/projects/picklet/pk-studio-1280.tsl 1280w" width="1280" height="720" loading="lazy" alt="El editor de mockups de Picklet Studio: capturas a la izquierda, un mockup de navegador en el centro y las opciones del lienzo a la derecha." data-alt-es="El editor de mockups de Picklet Studio: capturas a la izquierda, un mockup de navegador en el centro y las opciones del lienzo a la derecha." data-alt-en="Picklet Studio&#x27;s mockup editor: captures on the left, a browser mockup in the middle and canvas options on the right." />
+                <noscript>
+                  <picture>
+                    <source type="image/webp" srcset="assets/projects/picklet/pk-studio-640.webp 640w, assets/projects/picklet/pk-studio-1280.webp 1280w" sizes="(max-width: 1080px) 100vw, 60vw" />
+                    <img src="assets/projects/picklet/pk-studio-640.jpg" srcset="assets/projects/picklet/pk-studio-640.jpg 640w, assets/projects/picklet/pk-studio-1280.jpg 1280w" sizes="(max-width: 1080px) 100vw, 60vw" width="1280" height="720" loading="lazy" alt="El editor de mockups de Picklet Studio: capturas a la izquierda, un mockup de navegador en el centro y las opciones del lienzo a la derecha." data-alt-es="El editor de mockups de Picklet Studio: capturas a la izquierda, un mockup de navegador en el centro y las opciones del lienzo a la derecha." data-alt-en="Picklet Studio&#x27;s mockup editor: captures on the left, a browser mockup in the middle and canvas options on the right." />
+                  </picture>
+                </noscript>
+                <figcaption data-es="El editor de mockups de Studio." data-en="Studio&#x27;s mockup editor.">El editor de mockups de Studio.</figcaption>
+              </figure>
+              <p class="credits" data-es="Hay límites que no dependen de Picklet: Chrome no deja a ninguna extensión trabajar en las páginas chrome:// ni en la Chrome Web Store, y Picklet lo avisa. Live Capture, que guarda una página como HTML estático, sigue en beta y sus límites están documentados." data-en="Some limits aren&#x27;t up to Picklet: Chrome doesn&#x27;t let any extension work on chrome:// pages or on the Chrome Web Store, and Picklet tells you so. Live Capture, which saves a page as static HTML, is still in beta and its limits are documented.">Hay límites que no dependen de Picklet: Chrome no deja a ninguna extensión trabajar en las páginas chrome:// ni en la Chrome Web Store, y Picklet lo avisa. Live Capture, que guarda una página como HTML estático, sigue en beta y sus límites están documentados.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="section section-dark" id="galeria" aria-labelledby="galeria-title">
+        <div class="shell split">
+          <p class="section-index mono">
+            <span>05</span>
+            <span data-es="Galería" data-en="Gallery">Galería</span>
+          </p>
+
+          <div>
+            <h2 class="section-title reveal" id="galeria-title" data-es="Picklet en imágenes." data-en="Picklet in pictures.">Picklet en imágenes.</h2>
+            <ul class="gallery reveal">
+              <li>
+                <figure>
+                  <a class="gallery-link" href="assets/projects/picklet/pk-cover-1280.jpg" data-lightbox>
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" data-tsl-srcset="assets/projects/picklet/pk-cover-640.tsl 640w, assets/projects/picklet/pk-cover-1280.tsl 1280w" width="1280" height="800" loading="lazy" alt="Imagen principal de Picklet para la tienda: «Evidence, not screenshots», junto a una página de pago con un fallo marcado en rojo." data-alt-es="Imagen principal de Picklet para la tienda: «Evidence, not screenshots», junto a una página de pago con un fallo marcado en rojo." data-alt-en="Picklet&#x27;s main store image: &quot;Evidence, not screenshots&quot;, next to a checkout page with a bug marked in red." />
+                    <noscript>
+                      <picture>
+                        <source type="image/webp" srcset="assets/projects/picklet/pk-cover-640.webp 640w, assets/projects/picklet/pk-cover-1280.webp 1280w" sizes="(max-width: 720px) 100vw, (max-width: 1080px) 50vw, 28vw" />
+                        <img src="assets/projects/picklet/pk-cover-640.jpg" srcset="assets/projects/picklet/pk-cover-640.jpg 640w, assets/projects/picklet/pk-cover-1280.jpg 1280w" sizes="(max-width: 720px) 100vw, (max-width: 1080px) 50vw, 28vw" width="1280" height="800" loading="lazy" alt="Imagen principal de Picklet para la tienda: «Evidence, not screenshots», junto a una página de pago con un fallo marcado en rojo." data-alt-es="Imagen principal de Picklet para la tienda: «Evidence, not screenshots», junto a una página de pago con un fallo marcado en rojo." data-alt-en="Picklet&#x27;s main store image: &quot;Evidence, not screenshots&quot;, next to a checkout page with a bug marked in red." />
+                      </picture>
+                    </noscript>
+                  </a>
+                  <figcaption data-es="La imagen principal para la Chrome Web Store." data-en="The main image for the Chrome Web Store.">La imagen principal para la Chrome Web Store.</figcaption>
+                </figure>
+              </li>
+              <li>
+                <figure>
+                  <a class="gallery-link" href="assets/projects/picklet/pk-popup-1280.jpg" data-lightbox>
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" data-tsl-srcset="assets/projects/picklet/pk-popup-640.tsl 640w, assets/projects/picklet/pk-popup-1280.tsl 1280w" width="1280" height="720" loading="lazy" alt="El popup de Picklet en español: pestañas Capturar, HTML y Comparar, el botón «Capturar página completa» y el conjunto responsive." data-alt-es="El popup de Picklet en español: pestañas Capturar, HTML y Comparar, el botón «Capturar página completa» y el conjunto responsive." data-alt-en="Picklet&#x27;s popup in Spanish: Capture, HTML and Compare tabs, the &quot;Capture full page&quot; button and the responsive set." />
+                    <noscript>
+                      <picture>
+                        <source type="image/webp" srcset="assets/projects/picklet/pk-popup-640.webp 640w, assets/projects/picklet/pk-popup-1280.webp 1280w" sizes="(max-width: 720px) 100vw, (max-width: 1080px) 50vw, 28vw" />
+                        <img src="assets/projects/picklet/pk-popup-640.jpg" srcset="assets/projects/picklet/pk-popup-640.jpg 640w, assets/projects/picklet/pk-popup-1280.jpg 1280w" sizes="(max-width: 720px) 100vw, (max-width: 1080px) 50vw, 28vw" width="1280" height="720" loading="lazy" alt="El popup de Picklet en español: pestañas Capturar, HTML y Comparar, el botón «Capturar página completa» y el conjunto responsive." data-alt-es="El popup de Picklet en español: pestañas Capturar, HTML y Comparar, el botón «Capturar página completa» y el conjunto responsive." data-alt-en="Picklet&#x27;s popup in Spanish: Capture, HTML and Compare tabs, the &quot;Capture full page&quot; button and the responsive set." />
+                      </picture>
+                    </noscript>
+                  </a>
+                  <figcaption data-es="El popup, con Chrome en español." data-en="The popup, with Chrome set to Spanish.">El popup, con Chrome en español.</figcaption>
+                </figure>
+              </li>
+              <li>
+                <figure>
+                  <a class="gallery-link" href="assets/projects/picklet/pk-evidence-1280.jpg" data-lightbox>
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" data-tsl-srcset="assets/projects/picklet/pk-evidence-640.tsl 640w, assets/projects/picklet/pk-evidence-1280.tsl 1280w" width="1280" height="800" loading="lazy" alt="Imagen de la tienda sobre los informes de evidencia, con un informe que muestra la captura, el entorno y los avisos de consola." data-alt-es="Imagen de la tienda sobre los informes de evidencia, con un informe que muestra la captura, el entorno y los avisos de consola." data-alt-en="Store image about evidence reports, showing a report with the capture, the environment and console warnings." />
+                    <noscript>
+                      <picture>
+                        <source type="image/webp" srcset="assets/projects/picklet/pk-evidence-640.webp 640w, assets/projects/picklet/pk-evidence-1280.webp 1280w" sizes="(max-width: 720px) 100vw, (max-width: 1080px) 50vw, 28vw" />
+                        <img src="assets/projects/picklet/pk-evidence-640.jpg" srcset="assets/projects/picklet/pk-evidence-640.jpg 640w, assets/projects/picklet/pk-evidence-1280.jpg 1280w" sizes="(max-width: 720px) 100vw, (max-width: 1080px) 50vw, 28vw" width="1280" height="800" loading="lazy" alt="Imagen de la tienda sobre los informes de evidencia, con un informe que muestra la captura, el entorno y los avisos de consola." data-alt-es="Imagen de la tienda sobre los informes de evidencia, con un informe que muestra la captura, el entorno y los avisos de consola." data-alt-en="Store image about evidence reports, showing a report with the capture, the environment and console warnings." />
+                      </picture>
+                    </noscript>
+                  </a>
+                  <figcaption data-es="Los informes de evidencia, en la imagen de la tienda." data-en="Evidence reports, as shown in the store images.">Los informes de evidencia, en la imagen de la tienda.</figcaption>
+                </figure>
+              </li>
+              <li>
+                <figure>
+                  <a class="gallery-link" href="assets/projects/picklet/pk-library-1280.jpg" data-lightbox>
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" data-tsl-srcset="assets/projects/picklet/pk-library-640.tsl 640w, assets/projects/picklet/pk-library-1280.tsl 1280w" width="1280" height="720" loading="lazy" alt="La biblioteca de Studio: buscador, filtros y tarjetas de informes con errores, avisos y etiquetas." data-alt-es="La biblioteca de Studio: buscador, filtros y tarjetas de informes con errores, avisos y etiquetas." data-alt-en="Studio&#x27;s library: search, filters and report cards with errors, warnings and tags." />
+                    <noscript>
+                      <picture>
+                        <source type="image/webp" srcset="assets/projects/picklet/pk-library-640.webp 640w, assets/projects/picklet/pk-library-1280.webp 1280w" sizes="(max-width: 720px) 100vw, (max-width: 1080px) 50vw, 28vw" />
+                        <img src="assets/projects/picklet/pk-library-640.jpg" srcset="assets/projects/picklet/pk-library-640.jpg 640w, assets/projects/picklet/pk-library-1280.jpg 1280w" sizes="(max-width: 720px) 100vw, (max-width: 1080px) 50vw, 28vw" width="1280" height="720" loading="lazy" alt="La biblioteca de Studio: buscador, filtros y tarjetas de informes con errores, avisos y etiquetas." data-alt-es="La biblioteca de Studio: buscador, filtros y tarjetas de informes con errores, avisos y etiquetas." data-alt-en="Studio&#x27;s library: search, filters and report cards with errors, warnings and tags." />
+                      </picture>
+                    </noscript>
+                  </a>
+                  <figcaption data-es="La biblioteca de Studio, con datos de ejemplo." data-en="Studio&#x27;s library, with sample data.">La biblioteca de Studio, con datos de ejemplo.</figcaption>
+                </figure>
+              </li>
+              <li>
+                <figure>
+                  <a class="gallery-link" href="assets/projects/picklet/pk-detail-1280.jpg" data-lightbox>
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" data-tsl-srcset="assets/projects/picklet/pk-detail-640.tsl 640w, assets/projects/picklet/pk-detail-1280.tsl 1280w" width="1280" height="800" loading="lazy" alt="Ficha de un informe: vista previa, datos de la captura, enlace para compartir y etiquetas." data-alt-es="Ficha de un informe: vista previa, datos de la captura, enlace para compartir y etiquetas." data-alt-en="A report&#x27;s page: preview, capture details, share link and tags." />
+                    <noscript>
+                      <picture>
+                        <source type="image/webp" srcset="assets/projects/picklet/pk-detail-640.webp 640w, assets/projects/picklet/pk-detail-1280.webp 1280w" sizes="(max-width: 720px) 100vw, (max-width: 1080px) 50vw, 28vw" />
+                        <img src="assets/projects/picklet/pk-detail-640.jpg" srcset="assets/projects/picklet/pk-detail-640.jpg 640w, assets/projects/picklet/pk-detail-1280.jpg 1280w" sizes="(max-width: 720px) 100vw, (max-width: 1080px) 50vw, 28vw" width="1280" height="800" loading="lazy" alt="Ficha de un informe: vista previa, datos de la captura, enlace para compartir y etiquetas." data-alt-es="Ficha de un informe: vista previa, datos de la captura, enlace para compartir y etiquetas." data-alt-en="A report&#x27;s page: preview, capture details, share link and tags." />
+                      </picture>
+                    </noscript>
+                  </a>
+                  <figcaption data-es="La ficha de un informe, cuando Studio aún se llamaba Picklet Reports." data-en="A report&#x27;s page, back when Studio was still called Picklet Reports.">La ficha de un informe, cuando Studio aún se llamaba Picklet Reports.</figcaption>
+                </figure>
+              </li>
+              <li>
+                <figure>
+                  <a class="gallery-link" href="assets/projects/picklet/pk-landing-1280.jpg" data-lightbox>
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" data-tsl-srcset="assets/projects/picklet/pk-landing-640.tsl 640w, assets/projects/picklet/pk-landing-1280.tsl 1280w" width="1280" height="720" loading="lazy" alt="La web de Picklet en español, con el titular «Captura la página. Termina el trabajo en Studio»." data-alt-es="La web de Picklet en español, con el titular «Captura la página. Termina el trabajo en Studio»." data-alt-en="Picklet&#x27;s website in Spanish, with the headline &quot;Captura la página. Termina el trabajo en Studio&quot;." />
+                    <noscript>
+                      <picture>
+                        <source type="image/webp" srcset="assets/projects/picklet/pk-landing-640.webp 640w, assets/projects/picklet/pk-landing-1280.webp 1280w" sizes="(max-width: 720px) 100vw, (max-width: 1080px) 50vw, 28vw" />
+                        <img src="assets/projects/picklet/pk-landing-640.jpg" srcset="assets/projects/picklet/pk-landing-640.jpg 640w, assets/projects/picklet/pk-landing-1280.jpg 1280w" sizes="(max-width: 720px) 100vw, (max-width: 1080px) 50vw, 28vw" width="1280" height="720" loading="lazy" alt="La web de Picklet en español, con el titular «Captura la página. Termina el trabajo en Studio»." data-alt-es="La web de Picklet en español, con el titular «Captura la página. Termina el trabajo en Studio»." data-alt-en="Picklet&#x27;s website in Spanish, with the headline &quot;Captura la página. Termina el trabajo en Studio&quot;." />
+                      </picture>
+                    </noscript>
+                  </a>
+                  <figcaption data-es="La web de presentación, en español." data-en="The product website, in Spanish.">La web de presentación, en español.</figcaption>
+                </figure>
+              </li>
+            </ul>
+            <p class="gallery-note" data-es="Imágenes de la tienda y capturas reales de la extensión y de Studio. Los datos que salen son de ejemplo." data-en="Store images and real screenshots of the extension and Studio. The data in them is sample data.">Imágenes de la tienda y capturas reales de la extensión y de Studio. Los datos que salen son de ejemplo.</p>
+          </div>
+        </div>
+      </section>
+      <section class="section section-light" id="estado" aria-labelledby="estado-title">
+        <div class="shell split">
+          <p class="section-index mono">
+            <span>06</span>
+            <span data-es="Estado" data-en="Status">Estado</span>
+          </p>
+
+          <div>
+            <h2 class="section-title reveal" id="estado-title" data-es="En qué punto está." data-en="Where it stands.">En qué punto está.</h2>
+            <div class="prose reveal">
+              <p data-es="La extensión está terminada y pasa todas sus comprobaciones. Me falta repetir las pruebas a mano con el paquete final y enviarla a la Chrome Web Store. Studio funciona, pero no lo enlazo todavía: sin la extensión instalada sirve de poco." data-en="The extension is finished and passes all its checks. I still have to repeat the manual tests on the final package and submit it to the Chrome Web Store. Studio works, but I&#x27;m not linking to it yet: without the extension installed it isn&#x27;t much use.">La extensión está terminada y pasa todas sus comprobaciones. Me falta repetir las pruebas a mano con el paquete final y enviarla a la Chrome Web Store. Studio funciona, pero no lo enlazo todavía: sin la extensión instalada sirve de poco.</p>
+              <p data-es="Para después de la versión 1 quedan apuntadas otras ideas, como Firefox y Edge o enviar capturas a Jira, GitHub o Linear." data-en="Other ideas are noted down for after version 1, like Firefox and Edge, or sending captures to Jira, GitHub or Linear.">Para después de la versión 1 quedan apuntadas otras ideas, como Firefox y Edge o enviar capturas a Jira, GitHub o Linear.</p>
+              <p class="credits" data-es="Software libre: WXT, React, pdf-lib, pixelmatch, Next.js y Supabase." data-en="Open source: WXT, React, pdf-lib, pixelmatch, Next.js and Supabase.">Software libre: WXT, React, pdf-lib, pixelmatch, Next.js y Supabase.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="section-next" aria-label="Siguiente proyecto" data-aria-es="Siguiente proyecto" data-aria-en="Next project">
+        <div class="shell next-project">
+          <p class="mono" data-es="Siguiente proyecto" data-en="Next project">Siguiente proyecto</p>
+          <a class="button button-ghost button-large" href="mara-vey.html">
+            <span>Mara Vey</span>
+            <span class="arrow-out" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M32 11V53" /><path d="M32 16h3a9.5 9.5 0 0 1 0 19h-3" /><path d="M32 48h-3a9.5 9.5 0 0 1 0-19h3" /></g></svg></span>
+          <p>© 2026 David Palmero Jara</p>
+        </div>
+        <nav
+          class="footer-links"
+          aria-label="Enlaces"
+          data-aria-es="Enlaces"
+          data-aria-en="Links"
+        >
+          <a href="index.html" data-es="Portfolio" data-en="Portfolio">Portfolio</a>
+          <a
+            href="https://github.com/davidpalmerojara"
+            target="_blank"
+            rel="noreferrer"
+            >GitHub ↗</a
+          >
+          <a
+            href="https://www.linkedin.com/in/davidpalmerojara/"
+            target="_blank"
+            rel="noreferrer"
+            >LinkedIn ↗</a
+          >
+          <a href="privacy.html" data-es="Privacidad" data-en="Privacy"
+            >Privacidad</a
+          >
+          <a href="#top" data-es="Arriba ↑" data-en="Top ↑">Arriba ↑</a>
+        </nav>
+      </div>
+      <p class="footer-note" data-html-es="Sirvo las imágenes de los proyectos en &lt;a href=&quot;tesela.html&quot;&gt;Tesela&lt;/a&gt;, mi formato de imagen, y ocupan un 47 % menos que en WebP con la misma calidad." data-html-en="I serve the project images in &lt;a href=&quot;tesela.html&quot;&gt;Tesela&lt;/a&gt;, my own image format, and they take 47% fewer bytes than WebP at the same quality.">Sirvo las imágenes de los proyectos en <a href="tesela.html">Tesela</a>, mi formato de imagen, y ocupan un 47 % menos que en WebP con la misma calidad.</p>
+    </footer>
+
+  </body>
+</html>

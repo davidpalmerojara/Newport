@@ -1,0 +1,5 @@
+# Generated bundles. Review the JavaScript sources under production/.
+assets/cinema/cinema.js -diff
+assets/plates/mara-live.js -diff
+assets/mara-demo/*.js -diff
+assets/mara-demo/chunks/*.js -diff

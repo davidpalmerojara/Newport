@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101216" />
+    <meta name="author" content="David Palmero Jara" />
+    <meta
+      name="description"
+      content="David Palmero, frontend con React y TypeScript. Desarrollador web en SYLTEC desde 2025. Mara Vey y Tesela: dos proyectos para explorar."
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://davidpalmero.dev/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="David Palmero | Frontend / Full Stack Developer"
+    />
+    <meta
+      property="og:description"
+      content="David Palmero, frontend con React y TypeScript. Desarrollador web en SYLTEC desde 2025. Mara Vey y Tesela: dos proyectos para explorar."
+    />
+    <meta property="og:url" content="https://davidpalmero.dev/" />
+    <meta
+      property="og:image"
+      content="https://davidpalmero.dev/assets/plates/social.jpg"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="es_ES" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="David Palmero | Frontend / Full Stack Developer"
+    />
+    <meta
+      name="twitter:description"
+      content="David Palmero, frontend con React y TypeScript. Desarrollador web en SYLTEC desde 2025. Mara Vey y Tesela: dos proyectos para explorar."
+    />
+    <meta
+      name="twitter:image"
+      content="https://davidpalmero.dev/assets/plates/social.jpg"
+    />
+    <link
+      rel="preload"
+      href="assets/fonts/host-grotesk-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="portfolio.css?v=20261123e" />
+    <link rel="stylesheet" href="cinema.css?v=13" />
+    <script src="portfolio.js?v=20261124j" defer></script>
+    <script src="mara-demo.js?v=5" type="module"></script>
+    <title>David Palmero | Frontend / Full Stack Developer</title>
+    <script type="application/ld+json">
+      [
+        {
+          "@context": "https://schema.org",
+          "@type": "Person",
+          "name": "David Palmero Jara",
+          "url": "https://davidpalmero.dev/",
+          "jobTitle": "Frontend / Full Stack Developer",
+          "sameAs": [
+            "https://www.linkedin.com/in/davidpalmerojara/",
+            "https://github.com/davidpalmerojara"
+          ]
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "ProfilePage",
+          "name": "David Palmero | Frontend / Full Stack Developer",
+          "url": "https://davidpalmero.dev/",
+          "inLanguage": ["es", "en"]
+        }
+      ]
+    </script>
+  </head>
+  <body class="cinema-home">
+    <dialog class="opening-loader" id="opening-loader" aria-labelledby="opening-title" hidden>
+      <div class="opening-loader-content">
+        <img src="/favicon.svg" width="42" height="42" alt="" />
+        <h2 id="opening-title" data-es="Preparando el recorrido" data-en="Getting the experience ready">Preparando el recorrido</h2>
+        <progress value="0" max="4" aria-labelledby="opening-title"></progress>
+        <p role="status" data-opening-status></p>
+        <button class="text-link" type="button" data-opening-skip hidden>
+          <span data-es="Entrar sin animaciones" data-en="Enter without animation">Entrar sin animaciones</span>
+        </button>
+      </div>
+    </dialog>
+    <a class="skip-link" href="#main"
+      ><span data-es="Saltar al contenido" data-en="Skip to content"
+        >Saltar al contenido</span
+      ></a
+    >
+    <header class="site-header">
+      <a class="brand" href="#top" aria-label="David Palmero, inicio"
+        ><svg viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            d="M20 5v30M20 9h3a7 7 0 0 1 0 14h-3M20 31h-3a7 7 0 0 1 0-14h3"
+          /></svg
+        ><span>David Palmero</span></a
+      >
+      <button
+        class="menu-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="main-nav"
+      >
+        <span data-es="Menú" data-en="Menu">Menú</span>
+      </button>
+      <nav id="main-nav" aria-label="Navegación principal">
+        <details class="project-menu" id="project-menu">
+          <summary><span data-es="Proyectos" data-en="Projects">Proyectos</span></summary>
+          <div class="project-menu-links">
+            <a href="#umbral-mara">Mara Vey</a>
+            <a href="#p-tesela">Tesela</a>
+          </div>
+        </details>
+        <a href="#experience"
+          ><span data-es="Experiencia" data-en="Experience"
+            >Experiencia</span
+          ></a
+        ><a href="#contact"
+          ><span data-es="Contacto" data-en="Contact">Contacto</span></a
+        >
+      </nav>
+      <div class="header-tools">
+        <button class="motion-toggle" type="button" hidden>
+          <span data-es="Pausar movimiento" data-en="Pause motion"
+            >Pausar movimiento</span
+          >
+        </button>
+        <div class="languages" role="group" aria-label="Idioma">
+          <button type="button" data-lang="es" aria-pressed="true">ES</button
+          ><button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+        <a
+          class="cv-link"
+          href="output/pdf/david-palmero-jara-cv-es.pdf"
+          data-cv
+          download="David-Palmero-Jara-CV.pdf"
+          ><span data-es="CV" data-en="CV">CV</span></a
+        >
+      </div>
+    </header>
+    <main id="main">
+      <section class="hero" id="top" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="role">Frontend / Full Stack Developer</p>
+          <h1 id="hero-title">David<br />Palmero</h1>
+          <p class="hero-specialty">React &amp; TypeScript</p>
+          <p class="hero-work">
+            <span
+              data-es="En SYLTEC desde 2025."
+              data-en="At SYLTEC since 2025."
+              >En SYLTEC desde 2025.</span
+            ><br /><span
+              data-es="Aplicaciones reales, en producción."
+              data-en="Real applications, in production."
+              >Aplicaciones reales, en producción.</span
+            >
+          </p>
+          <div class="hero-actions">
+            <a class="button solid" href="#projects"
+              ><span data-es="Explorar proyectos" data-en="Explore projects"
+                >Explorar proyectos</span
+              ></a
+            ><a
+              class="button plain"
+              href="output/pdf/david-palmero-jara-cv-es.pdf"
+              data-cv
+              download="David-Palmero-Jara-CV.pdf"
+              ><span data-es="Descargar CV" data-en="Download CV"
+                >Descargar CV</span
+              ></a
+            >
+          </div>
+        </div>
+        <figure class="hero-art" role="img" aria-label="Mara Vey con su arco y templo, modelos originales del juego">
+          <picture
+            ><source
+              media="(prefers-reduced-motion: reduce) and (max-width: 650px)"
+              srcset="assets/plates/mara-night-720.webp" />
+            <source media="(prefers-reduced-motion: reduce)" srcset="assets/plates/mara-night-1440.webp" />
+            <source media="(max-width: 650px)" srcset="assets/plates/mara-stairs-720.webp" />
+            <img
+              src="assets/plates/mara-stairs-1440.webp"
+              width="1440"
+              height="1200"
+              fetchpriority="high"
+              alt="Modelo original de Mara Vey ante el arco y el templo del juego"
+          /></picture>
+        </figure>
+        <div class="hero-bottom">
+          <span>Valladolid, España</span
+          ><a href="#umbral-mara"
+            ><span
+              data-es="Entrar en el nivel"
+              data-en="Enter the level"
+              >Entrar en el nivel</span
+            ></a
+          ><button class="motion-toggle motion-inline" type="button" hidden>Pausar movimiento</button><a
+            href="https://www.linkedin.com/in/davidpalmerojara/"
+            target="_blank"
+            rel="noreferrer"
+            >LinkedIn</a
+          >
+        </div>
+      </section>
+      <section
+        id="p-mara-vey"
+        class="mara-section"
+        aria-labelledby="mara-title"
+        data-mara-demo
+      >
+        <div id="projects">
+          <div class="mara-window" id="umbral-mara" tabindex="-1" data-demo-stage data-state="idle">
+            <picture
+              ><source media="(max-width: 650px)" srcset="assets/mara-demo/threshold-720.webp" />
+              <img src="assets/mara-demo/threshold-1280.webp" width="1280" height="630" loading="lazy"
+                alt="Mara bajo un arco al inicio del Umbral de la selva" />
+            </picture>
+            <canvas tabindex="-1" aria-label="Mara Vey" aria-describedby="mara-demo-controls"></canvas>
+            <div class="mara-demo-intro">
+              <h2 data-es="El umbral de la selva" data-en="The Jungle Threshold">El umbral de la selva</h2>
+              <p data-es="Cruza las ruinas y llega al tótem." data-en="Cross the ruins and reach the totem.">Cruza las ruinas y llega al tótem.</p>
+              <button class="button light" type="button" data-demo-start hidden>
+                <span data-es="Tomar el control" data-en="Take control">Tomar el control</span>
+                <span data-es="Continuar la prueba" data-en="Resume the trial">Continuar la prueba</span>
+              </button>
+              <p class="mara-demo-loading" role="status" data-es="Cargando el nivel…" data-en="Loading the level…">Cargando el nivel…</p>
+              <a class="button light mara-demo-unavailable" href="https://mara.davidpalmero.dev/">
+                <span data-es="Abrir el juego completo" data-en="Open the full game">Abrir el juego completo</span>
+              </a>
+            </div>
+            <div class="mara-demo-keys" id="mara-demo-controls">
+              <p class="mara-hardware-keys" data-es="Flechas para moverte · Espacio para saltar" data-en="Arrow keys to move · Space to jump">Flechas para moverte · Espacio para saltar</p>
+              <button type="button" data-demo-pause hidden><span data-es="Pausar" data-en="Pause">Pausar</span></button>
+            </div>
+            <div class="mara-demo-touch">
+              <div>
+                <button type="button" data-demo-control="left" aria-label="Izquierda">←</button>
+                <button type="button" data-demo-control="right" aria-label="Derecha">→</button>
+              </div>
+              <button type="button" data-demo-control="jump"><span data-es="Saltar" data-en="Jump">Saltar</span></button>
+            </div>
+            <div class="mara-demo-complete" data-demo-complete hidden>
+              <h2 data-es="Has llegado al tótem" data-en="You reached the totem">Has llegado al tótem</h2>
+              <a class="button light" href="https://mara.davidpalmero.dev/">
+                <span data-es="Seguir en Mara Vey" data-en="Continue in Mara Vey">Seguir en Mara Vey</span>
+              </a>
+            </div>
+          </div>
+        </div>
+        <div class="mara-heading section-pad">
+          <div><h2 id="mara-title">Mara Vey</h2></div>
+          <p class="project-line">
+            <span
+              data-es="Marqué la dirección del juego. Mis pruebas en móvil llevaron a añadir una zona para practicar el salto desde la balsa en el juego completo."
+              data-en="I set the direction for the game. My mobile playtests led to a practice area for the raft jump in the full game."
+              >Marqué la dirección del juego. Mis pruebas en móvil llevaron a añadir una zona para practicar el salto desde la balsa en el juego completo.</span
+            >
+          </p>
+        </div>
+        <div class="project-foot section-pad">
+          <p>Three.js · Web Audio · PWA</p>
+          <div class="project-actions">
+            <a href="mara-vey.html" class="text-link"
+              ><span data-es="Dentro del proyecto" data-en="Inside the project"
+                >Dentro del proyecto</span
+              ></a
+            ><a
+              class="button light"
+              href="mara-vey.html?play#jugar"
+              ><span data-es="Jugar a Mara Vey" data-en="Play Mara Vey"
+                >Jugar a Mara Vey</span
+              ></a
+            >
+          </div>
+        </div>
+      </section>
+      <section
+        class="cinema"
+        id="proyeccion"
+        aria-labelledby="cinema-title"
+      >
+        <div class="cinema-sticky">
+          <div class="cinema-copy">
+            <h2 id="cinema-title" data-es="Del arco al mosaico" data-en="From arch to mosaic">Del arco al mosaico</h2>
+            <p data-es="La toma se divide en bloques. Tesela usa los bloques vecinos para predecir el siguiente y guarda la diferencia para reconstruirlo." data-en="The photograph is split into blocks. Tesela predicts each block from its neighbours and stores the difference needed to reconstruct it.">La toma se divide en bloques. Tesela usa los bloques vecinos para predecir el siguiente y guarda la diferencia para reconstruirlo.</p>
+            <button class="cinema-play" type="button" hidden data-es="Reproducir transformación" data-en="Play transformation">Reproducir transformación</button>
+          </div>
+          <figure class="cinema-visual">
+            <div class="cinema-stills">
+              <img src="assets/plates/mara-night-720.webp" height="600" width="720" alt="Mara Vey ante las ruinas del juego" loading="lazy" />
+              <img src="assets/plates/tesela-plate-720.webp" height="600" width="720" alt="Arco de las ruinas convertido en un relieve melocotón y lila" loading="lazy" />
+            </div>
+          </figure>
+        </div>
+      </section>
+      <section
+        id="p-tesela"
+        class="tesela-section section-pad"
+        tabindex="-1"
+        aria-labelledby="tesela-title"
+      >
+        <div class="tesela-copy">
+          <h2 id="tesela-title">Tesela</h2>
+          <p class="project-line">
+            <span
+              data-es="Un formato de imagen experimental. Rust por dentro, WebAssembly en el navegador."
+              data-en="An experimental image format. Rust inside, WebAssembly in the browser."
+              >Un formato de imagen experimental. Rust por dentro, WebAssembly
+              en el navegador.</span
+            >
+          </p>
+          <p class="tech">Rust · WebAssembly · Web Workers</p>
+          <a
+            class="button solid"
+            href="https://tesela.davidpalmero.dev/"
+            target="_blank"
+            rel="noreferrer"
+            ><span data-es="Probar con mis imágenes" data-en="Try my own images"
+              >Probar con mis imágenes</span
+            ></a
+          ><a href="tesela.html" class="text-link"
+            ><span data-es="Cómo está hecho" data-en="How it works"
+              >Cómo está hecho</span
+            ></a
+          >
+        </div>
+        <div class="tesela-comparison">
+          <div class="image-lab" data-demo data-file="assets/art/arch-photo.tsl">
+            <div class="comparison">
+              <img
+                class="compare-base"
+                src="assets/art/arch-photo.webp"
+                width="1000"
+                height="800"
+                loading="lazy"
+                alt="El arco de Mara Vey en melocotón y lila"
+              /><img
+                class="compare-decoded"
+                src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"
+                width="1000"
+                height="800"
+                alt=""
+                hidden
+              />
+              <div class="compare-line" aria-hidden="true" hidden></div>
+              <span class="image-label original-label"
+                ><span data-es="Original" data-en="Original">Original</span></span
+              ><span class="image-label decoded-label" hidden>Tesela</span
+              ><button class="demo-start" type="button">
+                <span data-es="Ver en Tesela" data-en="View in Tesela"
+                  >Ver en Tesela</span
+                >
+              </button>
+            </div>
+            <div class="demo-controls" hidden>
+              <label for="image-split"
+                ><span
+                  data-es="Comparar original y Tesela"
+                  data-en="Compare original and Tesela"
+                  >Comparar original y Tesela</span
+                ></label
+              ><input
+                type="range"
+                id="image-split"
+                min="0"
+                max="100"
+                value="50"
+              /><output for="image-split">50 %</output>
+            </div>
+            <p class="demo-status" role="status">
+              <span
+                data-es="El mismo render, codificado en .tsl. Activa la comparación."
+                data-en="The same render, encoded as .tsl. Start the comparison."
+                >El mismo render, codificado en .tsl. Activa la comparación.</span
+              >
+            </p>
+            <noscript
+              ><p>
+                <span
+                  data-es="El comparador completo está disponible en la web de Tesela."
+                  data-en="The full comparison tool is available on the Tesela website."
+                  >El comparador completo está disponible en la web de
+                  Tesela.</span
+                >
+              </p></noscript
+            >
+          </div>
+          <p
+            class="project-contribution"
+            data-es="Probé Tesela con mis fotos. Para el banco de pruebas, pedí comparar cuánto ocupaba cada archivo a igual calidad perceptual."
+            data-en="I tested Tesela with my own photos. For the benchmark, I asked to compare file sizes at the same perceptual quality."
+          >Probé Tesela con mis fotos. Para el banco de pruebas, pedí comparar cuánto ocupaba cada archivo a igual calidad perceptual.</p>
+        </div>
+      </section>
+      <section
+        class="experience section-pad"
+        id="experience"
+        aria-labelledby="experience-title"
+      >
+        <div class="experience-heading">
+          <h2 id="experience-title">
+            <span
+              data-es="Experiencia profesional"
+              data-en="Professional experience"
+              >Experiencia profesional</span
+            >
+          </h2>
+          <figure class="experience-art" role="img" aria-label="Mara Vey trabaja con un portátil entre las ruinas mayas">
+            <picture>
+              <img src="assets/plates/mara-workspace.webp" width="900" height="750" loading="lazy" alt="" />
+            </picture>
+          </figure>
+        </div>
+        <div class="experience-body" id="stack">
+          <div class="job">
+            <div class="job-title">
+              <h3>SYLTEC</h3>
+              <p>
+                <span data-es="2025 — actualidad" data-en="2025 — present"
+                  >2025 — actualidad</span
+                >
+              </p>
+            </div>
+            <p class="job-role">
+              <span
+                data-es="Desarrollador web · Valladolid"
+                data-en="Web developer · Valladolid"
+                >Desarrollador web · Valladolid</span
+              >
+            </p>
+            <p>
+              <span
+                data-es="Desarrollo y mantenimiento de aplicaciones web y móviles, entre ellas portales turísticos e institucionales."
+                data-en="Development and maintenance of web and mobile applications, including tourism and public-sector portals."
+                >Desarrollo y mantenimiento de aplicaciones web y móviles, entre
+                ellas portales turísticos e institucionales.</span
+              >
+            </p>
+            <p class="primary-tech">React &amp; TypeScript</p>
+            <p class="other-tech">
+              Drupal / PHP · Django · WordPress · Flutter
+            </p>
+            <details>
+              <summary>
+                <span
+                  data-es="Trayectoria en SYLTEC"
+                  data-en="My path at SYLTEC"
+                  >Trayectoria en SYLTEC</span
+                >
+              </summary>
+              <p>
+                <span
+                  data-es="Prácticas de febrero a junio de 2025. Después, contrato formativo y contrato indefinido. Trabajo del análisis al despliegue y al mantenimiento."
+                  data-en="Internship from February to June 2025. Then a training contract, followed by a permanent role. I work from analysis through deployment and maintenance."
+                  >Prácticas de febrero a junio de 2025. Después, contrato
+                  formativo y contrato indefinido. Trabajo del análisis al
+                  despliegue y al mantenimiento.</span
+                >
+              </p>
+            </details>
+          </div>
+          <div class="education" id="about">
+            <h3>
+              <span data-es="Dónde empecé" data-en="Where I started"
+                >Dónde empecé</span
+              >
+            </h3>
+            <p><strong>42 Madrid</strong><span>2019–2023</span></p>
+            <p>
+              <strong
+                ><span
+                  data-es="CFGS Desarrollo de Aplicaciones Web"
+                  data-en="Vocational Degree in Web Application Development"
+                  >CFGS Desarrollo de Aplicaciones Web</span
+                ></strong
+              ><span>Universae · 2023–2025</span>
+            </p>
+          </div>
+          <a
+            class="text-link"
+            href="output/pdf/david-palmero-jara-cv-es.pdf"
+            data-cv
+            download="David-Palmero-Jara-CV.pdf"
+            ><span data-es="Ver mi CV completo" data-en="View my full CV"
+              >Ver mi CV completo</span
+            ></a
+          >
+        </div>
+      </section>
+      <section
+        class="contact section-pad"
+        id="contact"
+        aria-labelledby="contact-title"
+      >
+        <h2 id="contact-title">
+          <span data-es="Hablemos." data-en="Let’s talk.">Hablemos.</span>
+        </h2>
+        <a class="email" href="mailto:davidpalmerojara@gmail.com"
+          >davidpalmerojara@gmail.com</a
+        ><button class="copy-email" type="button" hidden>
+          <span data-es="Copiar correo" data-en="Copy email"
+            >Copiar correo</span
+          >
+        </button>
+        <div class="contact-links">
+          <a
+            class=""
+            href="output/pdf/david-palmero-jara-cv-es.pdf"
+            data-cv
+            download="David-Palmero-Jara-CV.pdf"
+            ><span data-es="Descargar CV" data-en="Download CV"
+              >Descargar CV</span
+            ></a
+          ><a
+            href="https://www.linkedin.com/in/davidpalmerojara/"
+            target="_blank"
+            rel="noreferrer"
+            >LinkedIn</a
+          ><a
+            href="https://github.com/davidpalmerojara"
+            target="_blank"
+            rel="noreferrer"
+            >GitHub</a
+          >
+        </div>
+        <p class="contact-location">Laguna de Duero, Valladolid</p>
+      </section>
+    </main>
+    <footer class="footer">
+      <span>© 2026 David Palmero Jara</span
+      ><span
+        ><span data-es="Hecho en Valladolid." data-en="Made in Valladolid."
+          >Hecho en Valladolid.</span
+        ></span
+      ><a href="credits.html"
+        ><span data-es="Créditos" data-en="Credits">Créditos</span></a
+      ><a href="privacy.html"
+        ><span data-es="Privacidad" data-en="Privacy">Privacidad</span></a
+      ><a href="#top"
+        ><span data-es="Volver arriba" data-en="Back to top"
+          >Volver arriba</span
+        ></a
+      >
+    </footer>
+    <div class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "David Palmero Jara",
+  "short_name": "David Palmero",
+  "description": "Portfolio de David Palmero Jara, desarrollador web en Valladolid.",
+  "lang": "es",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#e8eeea",
+  "theme_color": "#e8eeea",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

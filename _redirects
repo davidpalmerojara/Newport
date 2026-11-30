@@ -1,0 +1,7 @@
+# Preserve the already-public pretty URLs on static hosts with Netlify routing.
+/mara-vey /mara-vey.html 200
+/tesela /tesela.html 200
+/privacy /privacy.html 200
+/credits /credits.html 200
+/paxl /paxl.html 200
+/picklet /picklet.html 200

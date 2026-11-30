@@ -1,0 +1,22 @@
+# Local scratch renders (old CV screenshots)
+tmp/
+
+# Stray empty files created by a misconfigured Claude notify hook
+C*Usersdpalmero.claudeclaude-notify-signals*
+
+# Local Claude settings (launch.json and serve.py are shared on purpose)
+.claude/settings.local.json
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+
+# Read-only research checkouts and local verification dependencies
+.research/
+node_modules/
+production/blender/renders/
+*.blend1
+
+dist/

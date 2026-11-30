@@ -1,0 +1,47 @@
+# Netlify response headers. HTML keeps Netlify's default
+# (public, max-age=0, must-revalidate), so every visit revalidates the pages.
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-DikBfVR/J7bWt98GUChDfacO/lcv1d+cfh9LfvUrp9c=' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src https://mara.davidpalmero.dev; frame-ancestors 'none'; upgrade-insecure-requests
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Cross-Origin-Opener-Policy: same-origin
+
+# static.cloudflareinsights.com serves the Cloudflare Web Analytics beacon and
+# cloudflareinsights.com receives its visit reports (no cookies).
+#
+# The hash above is the inline script in the <head> of index, mara-vey, paxl,
+# picklet and tesela: it adds the `js` class and, after the first page of a
+# visit, `logo-drawn` (so the header logo draws itself only once per session).
+# If that script changes, update the hash (sha256 of its exact text, base64).
+#
+# Tesela (assets/tesela/tesela-lite.js) needs 'wasm-unsafe-eval' (compile its
+# decoder; it does not allow JavaScript eval), worker-src 'self' (it decodes in
+# a worker made from its own file), connect-src 'self' (fetches the .tsl files
+# and the .wasm) and blob: in img-src (the decoded image). Without them the
+# gallery shows its WebP fallbacks.
+
+# Always requested with ?v=…: bump the version in the HTML when they change.
+/styles.css
+  Cache-Control: public, max-age=31536000, immutable
+/script.js
+  Cache-Control: public, max-age=31536000, immutable
+/legal.js
+  Cache-Control: public, max-age=31536000, immutable
+/assets/tesela/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Fonts never change in place; give a changed font a new file name.
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Project images and videos keep their names when replaced, so a week.
+/assets/projects/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+/site.webmanifest
+  Content-Type: application/manifest+json

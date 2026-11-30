@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import { Core } from './tesela/tesela-core.mjs';
+const module = await WebAssembly.compile(fs.readFileSync(new URL('./tesela/tesela.wasm', import.meta.url)));
+const imports = {};
+for(const imp of WebAssembly.Module.imports(module)) (imports[imp.module] ??= {})[imp.name]=()=>{throw new Error(imp.name)};
+const core = new Core((await WebAssembly.instantiate(module,imports)).exports);
+const rgba=fs.readFileSync(new URL('./blender/renders/image.rgba',import.meta.url));
+const encoded=core.encode(rgba,1000,800,82,4,0);
+fs.writeFileSync(new URL('../assets/art/image.tsl',import.meta.url),encoded);
+const decoded=core.decode(encoded);
+if(decoded.width!==1000 || decoded.height!==800 || decoded.rgba.length!==3200000) throw new Error('Invalid round trip');
+console.log(`Encoded real .tsl: ${encoded.length} bytes; decoded ${decoded.width}×${decoded.height}.`);
