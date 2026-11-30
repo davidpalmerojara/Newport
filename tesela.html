@@ -46,7 +46,12 @@
       crossorigin
     />
     <link rel="stylesheet" href="portfolio.css?v=20261123" />
+    <link rel="stylesheet" href="assets/tesela-compare/tesela.css?v=20261130" />
     <script src="portfolio.js?v=20261123c" defer></script>
+    <script
+      type="module"
+      src="assets/tesela-compare/tesela-compare.js?v=20261130"
+    ></script>
     <title>Tesela | David Palmero</title>
     <script type="application/ld+json">
       [
@@ -156,66 +161,67 @@
           <p>Rust · WebAssembly · Web Workers</p>
         </div>
       </section>
-      <section class="case-demo section-pad" id="resumen">
-        <div class="image-lab" id="galeria" data-demo>
-          <div class="comparison">
-            <img
-              class="compare-base"
-              src="assets/art/image-original.webp"
-              width="1000"
-              height="800"
-              loading="lazy"
-              alt="Relieve de Tesela a partir de la escena de Mara Vey, renderizado en Blender"
-            /><img
-              class="compare-decoded"
-              src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"
-              width="1000"
-              height="800"
-              alt=""
-              hidden
-            />
-            <div class="compare-line" aria-hidden="true" hidden></div>
-            <span class="image-label original-label"
-              ><span data-es="Original" data-en="Original">Original</span></span
-            ><span class="image-label decoded-label" hidden>Tesela</span
-            ><button class="demo-start" type="button">
-              <span data-es="Ver en Tesela" data-en="View in Tesela"
-                >Ver en Tesela</span
-              >
-            </button>
-          </div>
-          <div class="demo-controls" hidden>
-            <label for="image-split"
-              ><span
-                data-es="Comparar original y Tesela"
-                data-en="Compare original and Tesela"
-                >Comparar original y Tesela</span
-              ></label
-            ><input
-              type="range"
-              id="image-split"
-              min="0"
-              max="100"
-              value="50"
-            /><output for="image-split">50 %</output>
-          </div>
-          <p class="demo-status" role="status">
+      <section
+        class="case-demo case-compare section-pad"
+        id="resumen"
+        aria-labelledby="compare-title"
+      >
+        <div class="compare-intro">
+          <h2 id="compare-title">
+            <span data-es="Tesela frente a WebP" data-en="Tesela versus WebP"
+              >Tesela frente a WebP</span
+            >
+          </h2>
+          <p>
             <span
-              data-es="El mismo render, codificado en .tsl. Activa la comparación."
-              data-en="The same render, encoded as .tsl. Start the comparison."
-              >El mismo render, codificado en .tsl. Activa la comparación.</span
+              data-es="Dos archivos reales de la misma imagen. A igual tamaño, mira cuál se ve mejor; a igual calidad, cuánto pesa cada uno. Amplía para ver los píxeles."
+              data-en="Two real files of the same image. At the same size, see which looks better; at the same quality, how much each one weighs. Zoom in to see the pixels."
+              >Dos archivos reales de la misma imagen. A igual tamaño, mira cuál
+              se ve mejor; a igual calidad, cuánto pesa cada uno. Amplía para
+              ver los píxeles.</span
             >
           </p>
-          <noscript
-            ><p>
+        </div>
+        <div
+          class="tesela-compare"
+          id="galeria"
+          data-tesela-compare="assets/tesela-compare/manifest.json"
+        >
+          <!-- tesela-compare:static -->
+          <figure class="tc-static">
+            <img
+              src="assets/tesela-compare/relieve/webp-q57.webp"
+              width="1000"
+              height="800"
+              alt="Relieve de Tesela a partir de la escena de Mara Vey, renderizado en Blender (WebP)"
+            />
+            <figcaption>
               <span
-                data-es="El comparador completo está disponible en la web de Tesela."
-                data-en="The full comparison tool is available on the Tesela website."
-                >El comparador completo está disponible en la web de
-                Tesela.</span
+                data-es="WebP (libwebp 1.6, método 6, calidad 57) con el mismo peso que el archivo de Tesela (calidad 82):"
+                data-en="WebP (libwebp 1.6, method 6, quality 57) with the same weight as the Tesela file (quality 82):"
+                >WebP (libwebp 1.6, método 6, calidad 57) con el mismo peso que el archivo de Tesela (calidad 82):</span
               >
-            </p></noscript
-          >
+              <data value="20852">20852 B</data> /
+              <data value="21073">21073 B</data>. SSIMULACRA2:
+              <data value="56.62">56,62</data> (WebP) /
+              <data value="79.50">79,50</data> (Tesela).
+              <span
+                data-es="Sin JavaScript el navegador no puede decodificar el .tsl."
+                data-en="Without JavaScript the browser cannot decode the .tsl."
+                >Sin JavaScript el navegador no puede decodificar el .tsl.</span
+              >
+              <a href="assets/tesela-compare/relieve/tesela-q82.decoded.webp"
+                ><span data-es="Ver la decodificación de Tesela" data-en="See Tesela’s decode"
+                  >Ver la decodificación de Tesela</span
+                ></a
+              >
+              ·
+              <a href="assets/tesela-compare/relieve/tesela-q82.tsl" download
+                ><span data-es="Descargar el .tsl" data-en="Download the .tsl">Descargar el .tsl</span></a
+              >
+            </figcaption>
+          </figure>
+          <!-- /tesela-compare:static -->
         </div>
       </section>
       <section class="case-story section-pad" id="como-funciona">
@@ -229,20 +235,22 @@
         <div>
           <p>
             <span
-              data-es="El archivo de esta demo es un .tsl real. El decodificador de Tesela lo reconstruye con WebAssembly, en un worker del navegador. El deslizador compara ese resultado con la imagen de partida."
-              data-en="The file in this demo is a real .tsl. Tesela reconstructs it with WebAssembly in a browser worker. The slider compares that result with the source image."
-              >El archivo de esta demo es un .tsl real. El decodificador de
-              Tesela lo reconstruye con WebAssembly, en un worker del navegador.
-              El deslizador compara ese resultado con la imagen de
-              partida.</span
+              data-es="Los dos archivos son reales. El .tsl lo reconstruye el decodificador de Tesela con WebAssembly, en un worker de tu navegador; la WebP la decodifica tu navegador. Las cifras se midieron con el código de Tesela contra la imagen original sin pérdida."
+              data-en="Both files are real. Tesela’s decoder rebuilds the .tsl with WebAssembly in a worker in your browser; your browser decodes the WebP. The figures were measured with Tesela’s code against the lossless original."
+              >Los dos archivos son reales. El .tsl lo reconstruye el
+              decodificador de Tesela con WebAssembly, en un worker de tu
+              navegador; la WebP la decodifica tu navegador. Las cifras se
+              midieron con el código de Tesela contra la imagen original sin
+              pérdida.</span
             >
           </p>
           <p>
             <span
-              data-es="Es una muestra visual, no un banco de pruebas de compresión. En el comparador completo puedes probar tus propias imágenes sin subirlas."
-              data-en="This is a visual sample, not a compression benchmark. The full comparator lets you try your own images without uploading them."
-              >Es una muestra visual, no un banco de pruebas de compresión. En
-              el comparador completo puedes probar tus propias imágenes sin
+              data-es="Son pocas imágenes, no un banco de pruebas: los resultados en conjuntos completos están en el README de Tesela. En el comparador completo puedes probar tus propias imágenes sin subirlas."
+              data-en="These are a few images, not a benchmark: results on full test sets are in the Tesela README. The full comparator lets you try your own images without uploading them."
+              >Son pocas imágenes, no un banco de pruebas: los resultados en
+              conjuntos completos están en el README de Tesela. En el
+              comparador completo puedes probar tus propias imágenes sin
               subirlas.</span
             >
           </p>
@@ -292,11 +300,11 @@
             </summary>
             <p>
               <span
-                data-es="Es experimental. Los navegadores necesitan un decodificador WebAssembly y la codificación es más lenta que con formatos establecidos. Las mediciones del repositorio dependen de las imágenes y los parámetros usados."
-                data-en="It is experimental. Browsers need a WebAssembly decoder, and encoding is slower than with established formats. Repository measurements depend on the images and settings used."
+                data-es="Es experimental. Los navegadores necesitan un decodificador WebAssembly y codificar es de 10 a 20 veces más lento que con WebP o JPEG XL. Las mediciones del repositorio dependen de las imágenes y los parámetros usados."
+                data-en="It is experimental. Browsers need a WebAssembly decoder, and encoding is 10 to 20 times slower than with WebP or JPEG XL. Repository measurements depend on the images and settings used."
                 >Es experimental. Los navegadores necesitan un decodificador
-                WebAssembly y la codificación es más lenta que con formatos
-                establecidos. Las mediciones del repositorio dependen de las
+                WebAssembly y codificar es de 10 a 20 veces más lento que con
+                WebP o JPEG XL. Las mediciones del repositorio dependen de las
                 imágenes y los parámetros usados.</span
               >
             </p>
@@ -304,7 +312,7 @@
           <a
             id="detalles"
             class="text-link"
-            href="https://github.com/davidpalmerojara/FVD"
+            href="https://github.com/davidpalmerojara/tesela"
             target="_blank"
             rel="noreferrer"
             ><span data-es="Código y mediciones" data-en="Code and measurements"

@@ -1,0 +1,177 @@
+# Mara — character runtime (`src/mara/`)
+
+One Mara for the whole site: the real game model (`assets/mara/hero.glb`, copied from plataformgame
+`public/assets/models/hero.glb` @ 9d73d6c, 513 KB, ~14 k tris, 34 bones, no clips) driven by a single procedural pose
+pipeline. The game's rig (`src/actors/heroRig.js`) is vendored in `src/mara/vendor/` and still drives her in game mode;
+free mode (every scene of the adventure) adds planted-foot locomotion, look-at, actions and props on top.
+
+Owner: character agent. Scenes never move her bones: they call the API below.
+
+## Files
+
+| Path | What |
+| --- | --- |
+| `src/mara/index.js` | `createMara(ctx, opts)`, `ACTIONS`, `TIMINGS`, prop factories, `updateSharedUniforms` |
+| `src/mara/mara.js` | the `Mara` class: pipeline, body (feet, gait), layers, look-at, IK requests, props |
+| `src/mara/util.js` | math, 2-bone IK, hand frames, curve helpers, seeded RNG |
+| `src/mara/actions/core.js` | `idle`, `walkTo`, `turnTo`, `lookAround`, `glance`, `jumpDown`, `land` |
+| `src/mara/actions/camera.js` | `takeOutCamera`, `aimCamera`, `shoot`, `putAwayCamera` |
+| `src/mara/actions/rope.js` | `grabLiana`, `descendLiana`, `letGoLand` |
+| `src/mara/actions/desk.js` | `sitDown`, `type`, `think`, `closeLaptop`, `standUp` |
+| `src/mara/props/*.js` | placeholder camera, laptop, stool, rope + the socket convention |
+| `src/mara/vendor/*` | trimmed copies of heroRig.js, materials.js, palette.js, liana.js (headers list every change) |
+| `src/mara/bench.js`, `production/mara-bench.html` | test bench (dev only) |
+
+`production/mara-shot.js`, `mara-walk.js`, `mara-camera.js`, `mara-workspace.js` are **unchanged**: the current page
+keeps its own keyframed Mara until the scenes move to `src/mara`. Do not mix the two on one model.
+
+Sizes: `src/mara` bundles to 92 KB minified / 34 KB gzip (three excluded); `hero.glb` 513 KB (223 KB gzip).
+CPU: ~0.5 ms per `update` on a desktop core (two 2-bone IKs per limb, 3 spring chains at 90 Hz substeps).
+
+## Quick start
+
+```js
+import { createMara, updateSharedUniforms } from './src/mara/index.js';
+const mara = await createMara(ctx, { groundAt: (x, z) => y, seed: 3 });   // url defaults to /assets/mara/hero.glb
+scene.add(mara.object3d);              // direct child of the scene (or of an unrotated group)
+mara.teleport(new Vector3(0, 0, 0), Math.PI / 2);
+mara.setLandmarks([{ position: arch }, { position: temple, weight: 2 }]);
+await mara.play('walkTo', { point, speed: 1.1, face: yaw });
+// every frame (director), AFTER the scene moved anything Mara holds on to (rope, laptop…):
+mara.update(dt);
+updateSharedUniforms(camera, sunDirWorld, time);   // toon rim light (look: 'toon' only)
+```
+
+Units: 1 unit = 1 m, Mara is 1.76 tall at scale 1 (use `object3d.scale.setScalar(k)` for another size; all actions
+scale). She faces +Z at yaw 0; yaw is a rotation about +Y (yaw π/2 faces +X). All targets are **world** points.
+
+### `createMara(ctx, opts)`
+`opts`: `url`, `gltf` (pre-loaded), `look` (`'toon'` = game shading + rim, default; `'standard'` = the GLB's PBR vertex
+colours, matches the current page), `outline` (ink hull, default true), `groundAt(x, z)` (default flat y = 0; return
+`NaN` for "no ground" to keep the previous height), `seed` (idle choices are deterministic), `autoIdle` (default true:
+whenever no action plays she idles; seated / hanging postures idle in place).
+
+## API
+
+| Member | |
+| --- | --- |
+| `object3d` | the one Object3D (root → swing → yaw → squash → model). Free mode writes its position; game mode leaves it to the game |
+| `update(dt)` | once per frame (dt clamped to 1/20) |
+| `play(name, opts) → Promise<{name, interrupted}>` | starts an action; a new `play` interrupts the current one (its layers fade out, the promise resolves with `interrupted: true`) |
+| `stop()` | end the current action (idle takes over) |
+| `current` | name of the running action or null |
+| `setLocomotion(s)` | game mode, see below; `setLocomotion(null)` returns to free mode where she stands |
+| `setLookTarget(v \| null)` | smooth head tracking (spine 12 %, chest 20 %, neck 26 %, head 42 % of the yaw, clamped ±106°/−34…+43°, critically damped). Actions override it while they need the eyes |
+| `attach(prop, 'handR' \| 'handL' \| 'both')`, `detach(prop)` | see Props |
+| `on(evt, fn) → off`, `off(evt, fn)`; `'*'` = all | events are queued and fired at the end of `update` |
+| `teleport(pos, yaw)` | stand there now (also resets the springs) |
+| `setGround(fn)`, `setLandmarks(list)`, `setColliders([{a, b, r}])` | ground callback, idle points of interest, extra capsules for scarf / ponytail |
+| `position`, `yaw`, `scale`, `bones`, `gripPoint(side)` | read-only helpers |
+
+### Game mode (`setLocomotion`)
+Same input object as the game's `HeroRig.update(dt, s)`: `vx, vy, grounded, runSpeed, wall, skid, glide, crouch, hurt,
+pose ('idle'|'victory'|'look'), landImpact, liana, lianaLaunch, lianaDrop, groundPound, swingTh, yaw`, plus `facing`
+(−1 | 1, calls `setFacing`) and `onLiana` (alias of `liana`). Call it every frame and position `object3d` yourself
+exactly as the game did (`root.position.set(x, y, 0)`). The game's state machine, squash & stretch, 3/4 yaw spring and
+liana swing are unchanged; look-at and held props still work. `mara.rig` is the underlying vendored `HeroRig`
+(`kick`, `resetSecondary`…). Leaving game mode (`setLocomotion(null)` or any `play`) keeps her where she is, feet
+under her ankles.
+
+## Pipeline (one writer per bone)
+
+1. **Action** (generator, one per frame) moves the root, plans steps, sets layer parameters and the action look target.
+2. **Base pose** (`Pose` buffer of character-space Euler deltas, the game's format): free mode = stand (breathing,
+   weight shifts, optional hand-on-belt) blended with the walk upper body by the gait weight; game mode = the vendored
+   state machine.
+3. **Layers** (`mara.layer(name, { pre, post, fade, order })`, linear-time crossfades with smootherstep): `pre` writes
+   Pose channels (masked override or additive), `post` requests hand targets / places props.
+4. **Look-at** (additive on Spine/Chest/Neck/Head).
+5. **FK** (`rig._applyPose`).
+6. **Legs**: pelvis lowers just enough for both ankles to be reachable with soft knees (planted feet always win), then
+   world 2-bone IK onto the feet; foot = yaw + pitch over the rest orientation with heel / ball pivots; toes stay
+   flat while the heel is up.
+7. **Arms**: world 2-bone IK onto requested grip points with elbow poles; hand orientation from the request.
+   A partial weight moves the hand in a straight line from its FK position (no arcs through space).
+8. **Props** follow the hands (parented) or are placed before the hands (two-hand carry).
+9. **Springs** (ponytail, 2 scarf tails) with world velocity / acceleration; colliders: torso, head, hips + scene capsules.
+10. **Outline** is an inverted hull bound to the same skeleton.
+
+## Locomotion rules
+- Walk phase advances with the root's **actual displacement** (one step per step length); each foot lands where the
+  root will be when it lands plus half a step, so planted feet never move (bench metric: < 1 mm/frame, total drift
+  < 1 cm over a 13 s walk). Heel strike → foot flat (0.13 s) → heel peel before lift-off.
+- Speed profile: accelerate over `accel` s, decelerate on a √ profile over `stopDist` m; the last steps curve toward
+  `face`; arrival = settle step of the trailing foot + a small weight settle.
+- Turns are always stepped: ≤ 72° per pair of steps, the foot on the turning side opens first, the head leads.
+  Short walks use two short steps instead of a lunge.
+
+## Actions and options (defaults in `TIMINGS`, every key is overridable per call)
+
+| Action | Options | Events | Notes |
+| --- | --- | --- | --- |
+| `idle` | `duration`, `landmarks`, `variants` (forced order) | `idle:variant` | weight shift every 4.5–9 s (sometimes the unloaded foot shuffles); every 2–5 s one of: look at a landmark (turns toward it if > 90° behind), glance, scarf tug, push goggles, hand on belt (toggle), shoulder roll, look at the ground. Seated / hanging: that posture's idle |
+| `walkTo` | `point`, `speed` (1.15 m/s), `face` (yaw), `look` | `contact:footL/R`, `arrive` | step-turns first if the target is > 32° off |
+| `turnTo` | `yaw` or `point` | `contact:*` | |
+| `lookAround` | `points: [{point, hold}]` | | 5 looks, slower head |
+| `glance` | `target`, `hold` | | quick look and back |
+| `jumpDown` | `to` (landing ground point), `hop` (m/s up, 1.35), `lead` ('L') | `takeoff`, `contact:footL`, `contact:footR`, `land {impact}` | anticipation 0.34, push 0.15, ballistic flight (g = 9.81·scale), contacts 85 ms apart, absorb scales with the drop |
+| `land` | `impact` 0..1 | `contact:*`, `land` | absorb in place (e.g. when the game drop hands her over) |
+| `takeOutCamera` | `prop` | `camera:grab`, `camera:ready` | right hand to the right-hip pouch, prop appears in the hand at the dip, both hands bring it to the chest, glance at the LCD |
+| `aimCamera` | `target` | `camera:aimed` | raises SOCKET_Eye to her eye, aims at `target`, slight lean, elbows out; turns if the target is > 40° off |
+| `shoot` | `count` | `shutter {position, target}` | held beat, 3 cm / 5° recoil |
+| `putAwayCamera` | | `camera:away` | lower, left hand lets go, stow, hand back |
+| `grabLiana` | `rope` (Curve), `speed` | `grab:rope` | walks to 0.36 m from the rope, reaches (through the front), grips, hops on, wraps the legs; then hangs (idle = hang) |
+| `descendLiana` | `rope`, `speed` (0.5 m/s), `until` (feet height to stop at, 0.45) | `release:handL/R`, `grip:handL/R` | hand over hand: each hand holds 80 % of a 0.5 m cycle, re-grips 0.4 m lower; body pulses with the changes; legs clamp the rope |
+| `letGoLand` | `rope` | `release:rope`, `contact:*`, `land` | hands off, small push away, fall, left then right foot, absorb |
+| `sitDown` | `seat` (seat surface centre), `yaw` (facing when seated), `approach` (0.3), `screen` | `seated` | walks to the seat front facing away, looks back, right hand feels for the seat, pelvis back then down, counter-lean, settle bounce, hands to thighs, one foot slides forward |
+| `type` | `laptop` (uses `KEYS_L`/`KEYS_R` + `userData.keySize`) or `keys: {L, R}` (Object3D / Vector3), `screen`, `duration` (∞) | `key {side}` | hands hover 2.2 cm over keys picked around each zone, wrist taps (1.2 cm dip + wrist tilt), words of 3–7 strokes, spaces, pauses 0.25–1.8 s with a nod |
+| `think` | `duration` (2.8) | | leans back, right knuckles to the chin, eyes up and aside, then back |
+| `closeLaptop` | `laptop`, `onLid(f)` | `laptopClosed` | leans in, right hand onto SOCKET_Lid, closes about the hinge (`userData.setLid(f)` or the `Lid` node's X rotation), the hand rides the edge, comes back |
+| `standUp` | | `standing` | one foot back, lean, push off the thighs, pelvis forward then up, settle |
+
+Common events: `action:start`, `action:end {name, interrupted}`.
+
+## Props (sockets)
+A socket is an Object3D named `SOCKET_*`: origin = centre of the glove's grip; local **−Z** = palm direction (into the
+object); local **+X** = along the grip toward the thumb / index side; +Y only completes the frame. The hand's finger
+direction is derived per side, so one socket works for either hand.
+
+- `assets/models/camera.glb` (art) should contain: `SOCKET_Grip` (right hand), `SOCKET_Support` (left hand under the
+  lens), `SOCKET_Eye` (viewfinder / LCD centre, brought to the eye), `SOCKET_Lens` (shutter flash origin). Origin at the
+  body centre, lens along +Z, +Y up, metres. Placeholder: `createCameraProp()`.
+- `assets/models/laptop.glb` should contain: a `Lid` node pivoting about its local X at the hinge (0 = upright,
+  −0.35 open, +π/2 closed, screen on its +Z face), `SOCKET_Lid` (child of `Lid`, top edge centre), `KEYS_L` / `KEYS_R`
+  (typing zone centres); optional `userData.keySize {x, z}` and `userData.setLid(f)`. The user sits on the +Z side.
+  Placeholder: `createLaptopProp()`.
+- Seat: any point + yaw (placeholder `createSeat()` exposes `SEAT_Top`). Rope: any `THREE.Curve` in world space,
+  top → bottom (placeholder `createRope()`).
+
+`attach(prop, 'handR')` parents the prop to the hand so its `SOCKET_Grip` sits in the grip; `'both'` carries it in
+front of her (the camera actions move it) with the right hand on `SOCKET_Grip` and the left on `SOCKET_Support`.
+
+## How scenes should use her
+- Give her the ground (`groundAt`) before the first walk; teleport once when a scene starts with `jump = true`.
+- Chain actions with `await` (or the `action:end` event when stepping time manually). Put the narrative beats on
+  events (`shutter` → flash + photo, `laptopClosed` → next state, `contact:footL` → dust / sound).
+- A rope that sways: update the curve before `mara.update`. A lid driven by the scene: pass `onLid` and leave
+  `setLid` out.
+- Reduced motion: don't run actions; `teleport` to the beat's rest pose and call `update(0)` once (or play a short
+  `idle` with `variants: []`).
+
+## Limits (honest)
+- No finger bones: grips are the modelled half-curl; typing is wrist taps; the shutter is a wrist beat + event.
+- Painted face: no blinks, no expressions (not faked). Eyes are part of the head.
+- No collision avoidance: walk paths are straight lines; scenes choose free paths (e.g. approach the desk side-on).
+  Walking off a ledge steps down (no jump) — use `jumpDown`.
+- Rope: the body hangs from the curve but does not push it; a scene that wants the rope to bend under her should read
+  `mara.gripPoint('R')`. Legs clamp the rope approximately (no real wrap).
+- Typing reaches assume a desk about 0.74 m high and a seat about 0.46 m; much other layouts need `approach` and key
+  positions that are within ~0.5 m of the shoulders.
+- Free mode assumes `object3d`'s parent is unrotated (positions are converted, yaw is not).
+
+## Bench
+Serve the repo root (`python3 -m http.server 5610`) and open `/production/mara-bench.html?script=desk`
+(scripts: walk, turn, jumpDown, land, idle, fidget, lookAround, glance, camera, liana, desk, sit, game). Buttons play a
+sequence or jump to one action; the slider scrubs by deterministic re-simulation; overlay = planted-foot trail (blue L,
+red R, yellow = slid > 3 mm in a frame) and hand targets (green). `window.bench.sheet(script, opts)` renders contact
+sheets and returns metrics (foot slide, hand-target error per action, events) for Playwright.
