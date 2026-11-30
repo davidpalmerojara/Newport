@@ -71,10 +71,9 @@ Ya no carga escenas, no muestra la pantalla de carga y no contiene la demo antig
 | `visor` | visor | — | `visor` |
 | `mosaico` | mosaico | — | `mosaico` |
 | `comparador` | comparador (HTML: `src/tesela/comparator.js`; mantiene el último fotograma del mosaico) | `#tesela` | `comparador` |
-| `taller` | taller | `#experiencia` | `taller` |
-| `cierre` | cierre (provisional) | `#contacto` | `cierre` |
-
-`pantalla` y `taller.cerrar` existen en la máquina de estados y quedan para la fase 2.
+| `pantalla` | pantalla (efecto artístico: imagen → teselas → pantalla del portátil → diorama del taller) | `#pantalla` | `pantalla` |
+| `taller` | taller (diorama del taller, Mara teclea) | `#experiencia` | `taller` |
+| `cierre` | cierre (scrub: cierra el portátil, se levanta, sale; diorama de cierre bajo el arco) | `#contacto` (final del paseo) | `taller.cerrar` → `cierre` |
 
 El CSS solo añade espacio de scroll mientras la aventura está activa (`html.adventure`): la banda `.nivel-track`
 (55 svh con el nivel fijado, para jugar sin que un poco de scroll lo interrumpa) y el capítulo alto `.cinema`. Con la
@@ -180,7 +179,23 @@ npm run build      # bundle + dist/ (solo páginas públicas y los assets que us
 Depuración: `?quality=high|medium|low|off`, `window.__adventure` (`state`, `scene`, `tier`, `gpu`, `ranges()`), y
 `<html data-adventure="…" data-quality="…" data-app="…">`.
 
-## Pendiente (fase 2)
+## Fase 2 (hecho)
+
+- **Paquete determinista**: `preserveSymlinks` en `production/bundle-config.mjs`; la salida es idéntica desde cualquier
+  ruta de checkout (comprobado con una copia con `node_modules` real).
+- **Dioramas de arte** (`src/scenes/shared/dioramas.js`): GLB con meshopt, material por nombre (ART_DIRECTION §5),
+  luces de `dioramas.json`, anclajes, cámaras (`desktop16x9`, `mobile9x16`, `screenCloseUp`, `photo3x2`), props.
+  Render transparente sobre el degradado del cielo de cada diorama (`--sky`), igual que los carteles de `assets/posters/`.
+- **`pantalla`**: la imagen del lado Tesela del comparador (WebP idéntico píxel a píxel a su decodificación) se parte en
+  teselas (2D), se reagrupan en el rectángulo que ocupa la `SCREEN` del portátil vista desde `screenCloseUp`, se
+  encienden, y la cámara se aleja hasta el plano general del taller. La textura de la pantalla es el mismo lienzo de
+  teselas. Rotulado en la página como efecto artístico.
+- **`taller`**: el diorama del taller con portátil, taburete y flexo en sus anclajes; Mara (`sitDown{instant}`) teclea.
+- **`cierre`**: `mara.scrub` de `sitDown{instant} → closeLaptop (tapa sincronizada) → standUp → walkTo WALK_exit` en el
+  taller y `walkTo MARA_under_arch` en el diorama de cierre; la cámara la sigue. El contacto («¿Hablamos?», correo,
+  LinkedIn, GitHub, CV) es HTML fijo al lado, usable en todo momento. Sin animación se ve el cartel `closing-16x9`.
+
+## Pendiente
 
 - Transiciones finales: mosaico → pantalla del portátil (`pantalla`), `taller.cerrar` (`closeLaptop` → `standUp` →
   `walkTo` el contacto) y `cierre` real.

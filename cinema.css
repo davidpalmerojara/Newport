@@ -123,6 +123,7 @@
 }
 
 [data-rendering] > picture,
+[data-rendering] > img,
 [data-rendering] > .cinema-stills {
   visibility: hidden;
 }
