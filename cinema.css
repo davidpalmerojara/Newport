@@ -155,6 +155,12 @@
   min-height: calc(100svh - 76px + 55svh);
 }
 
+/* overflow: hidden would make the section a scroll container and break sticky. */
+.adventure .mara-section {
+  overflow: visible;
+  overflow: clip;
+}
+
 .adventure .nivel-track > .mara-window {
   position: sticky;
   top: 76px;
