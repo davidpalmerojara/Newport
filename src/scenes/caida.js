@@ -16,7 +16,7 @@ const header = () => document.querySelector('.site-header');
 const levelStage = () => document.querySelector('[data-demo-stage]');
 const heroSection = () => document.querySelector('.hero');
 
-function takeOff(ctx, progress, direction) {
+function takeOff(ctx, progress, direction) { // eslint-disable-line no-unused-vars
   const origin = locateMara(ctx);
   const ceiling = header().offsetHeight;
   if (!origin || origin.y - origin.height < ceiling || origin.y > innerHeight) return null;
@@ -29,8 +29,9 @@ function takeOff(ctx, progress, direction) {
   if (backdrop) stage.put(backdrop, hero.rect);
   levelStage().dataset.entry = 'crossing';
   stage.overlay.show();
-  // Entering from below keeps the whole fall reversible.
-  return { origin, render, startAt: direction < 0 ? 0 : Math.min(progress, .5), shown: direction < 0 ? progress : 0 };
+  // The fall maps onto the whole beat (reversible); entering mid-beat eases in
+  // from the stairs, entering from below starts where the scroll is.
+  return { origin, render, startAt: 0, shown: direction < 0 ? progress : 0 };
 }
 
 function release(ctx) {

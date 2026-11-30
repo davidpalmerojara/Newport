@@ -6,7 +6,7 @@
  * pressed on the bare page while its stage fills the viewport ("arming").
  *
  * owner = { element, focusTarget, keys: {code: action}, onKey(code, action, down, event),
- *           onEscape(), onBlur(), armed?(): boolean }
+ *           onEscape(), onBlur(), active?(): boolean, armed?(): boolean }
  */
 export function createInput() {
   let owner = null;
@@ -16,6 +16,8 @@ export function createInput() {
     if (!owner || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     const action = owner.keys[event.code];
     if (focused()) {
+      // A paused game keeps no keys: Space and arrows scroll the page again.
+      if (owner.active && !owner.active()) return;
       if (event.code === 'Escape') {
         event.preventDefault();
         owner.onEscape?.();

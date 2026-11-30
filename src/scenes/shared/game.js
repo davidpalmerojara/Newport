@@ -56,6 +56,7 @@ async function mountLegacyGame(ctx, { container: stage, onEvent }) {
     onKey(code, action, down) { if (playing) session.control(code, action, down); },
     onEscape() { game.pause({ returnFocus: true }); },
     onBlur() { game.pause(); },
+    active: () => playing,
     armed() {
       if (!playing) return false;
       const { top, bottom } = stage.getBoundingClientRect();
@@ -110,6 +111,8 @@ async function mountLegacyGame(ctx, { container: stage, onEvent }) {
       playing = false;
       stage.dataset.state = 'paused';
       if (returnFocus) start.focus({ preventScroll: true });
+      // Paused by the story (scrolled on): give the keyboard back to the page.
+      else if (document.activeElement === canvas) canvas.blur();
       onEvent('paused');
     },
     restart: null, // not exposed by the prebuilt engine; src/game provides it
