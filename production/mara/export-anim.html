@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mara anim export</title>
+<meta name="robots" content="noindex">
+<!-- Dev tool driven by production/mara/export-anim.mjs (Playwright). Bakes scripted Mara sequences through the live
+     action pipeline (src/mara) on the hero diorama's real ground and exports skinned glTF clips for Blender. -->
+<script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.module.js","three/addons/":"../../node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { createMara } from '../../src/mara/index.js';
+import { Bake, FPS } from '../../src/mara/scrub.js';
+
+const SCALE = 0.967;                 // Mara is 1.70 m in the art dioramas (src/scenes/shared/dioramas.js)
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const [hero, diorama, manifest, cameraGltf] = await Promise.all([
+  loader.loadAsync('../../assets/mara/hero.glb'),
+  loader.loadAsync('../../assets/models/diorama-hero.glb'),
+  fetch('../../assets/models/dioramas.json').then((r) => r.json()),
+  loader.loadAsync('../../assets/models/camera.glb').catch(() => null),
+]);
+const D = manifest.hero;
+// ground: the diorama's own floor meshes (same rule as the site: everything but foliage / glow)
+diorama.scene.updateMatrixWorld(true);
+const floor = [];
+diorama.scene.traverse((o) => { if (o.isMesh && !/GLOW/i.test(o.name)) floor.push(o); });
+const ray = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
+const groundAt = (x, z) => { ray.ray.origin.set(x, 1.7, z); const h = ray.intersectObjects(floor, false)[0]; return h ? h.point.y : NaN; };
+const A = (k) => {
+  const n = diorama.scene.getObjectByName(k);
+  return n ? n.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(...D.anchors[k]);
+};
+
+const mara = await createMara({}, { gltf: hero, groundAt, seed: 5, look: 'standard', outline: false });
+mara.object3d.scale.setScalar(SCALE);
+const eye = (p, h = 1.5) => p.clone().setY((groundAt(p.x, p.z) || 0) + h);
+
+/** The shot-1 beats (diorama-hero world space). */
+function shots() {
+  const stairs = A('MARA_stairs'), terrace = A('MARA_terrace'), ledge = A('LEDGE_front');
+  const pL = A('LOOK_pillarL'), pR = A('LOOK_pillarR'), temple = A('LOOK_temple');
+  // landing spot: straight ahead off the step, first point that is clearly below the step
+  let land = null;
+  for (let d = 0.35; d < 1.6; d += 0.05) {
+    const p = new THREE.Vector3(stairs.x, 0, stairs.z + d);
+    const y = groundAt(p.x, p.z);
+    if (Number.isFinite(y) && y < stairs.y - 0.25) { land = p.setZ(stairs.z + d + 0.25); land.y = groundAt(land.x, land.z); break; }
+  }
+  land ??= new THREE.Vector3(stairs.x, 0, stairs.z + 0.9);
+  const walkEnd = new THREE.Vector3(stairs.x + 0.05, 0, Math.min(ledge.z - 1.15, land.z + 1.3));
+  walkEnd.y = groundAt(walkEnd.x, walkEnd.z);
+  return {
+    'shot1-intro': {
+      from: { position: stairs, yaw: 0 },
+      steps: [
+        ['glance', { target: eye(pL, 1.7), hold: 0.55 }],
+        ['jumpDown', { to: land }],
+        ['walkTo', { point: walkEnd, speed: 0.95, settle: false }],
+        ['lookAround', { points: [{ point: eye(pR, 2.3), hold: 0.8 }, { point: eye(ledge.clone().add(new THREE.Vector3(-1.2, 0, 3)), 0.9), hold: 0.75 }] }],
+        ['idle', { variants: [] }, 0.6],
+      ],
+    },
+    'shot1-leap': (end) => ({
+      from: end,
+      steps: [['fall', { edge: ledge, set: 0.4, speed: 2.5, air: 0.95 }]],
+    }),
+  };
+}
+
+function bakeShot(def) {
+  const bake = new Bake(mara, def.steps, { from: def.from, seed: 5 });
+  bake.advance(60);
+  return bake;
+}
+
+/** Skinned glTF: Mara (scale 0.967, root motion on the node), her skeleton, the camera prop under HandR. */
+async function exportClip(name, bake) {
+  const root = new THREE.Group(); root.name = 'Mara';
+  root.scale.setScalar(SCALE);
+  const model = SkeletonUtils.clone(hero.scene);
+  root.add(model);
+  const bones = []; model.traverse((o) => { if (o.isBone) bones.push(o); });
+  const hand = bones.find((b) => b.name === 'HandR');
+  let prop = null;
+  if (cameraGltf) {
+    prop = cameraGltf.scene.clone(true); prop.name = 'CameraProp';
+    hand.add(prop);
+  }
+  const scene = new THREE.Scene(); scene.add(root);
+  const fr = bake.frames, n = fr.length, times = Float32Array.from({ length: n }, (_, i) => i / FPS);
+  const rootPos = new Float32Array(n * 3), rootRot = new Float32Array(n * 4), hipsPos = new Float32Array(n * 3);
+  const boneRot = bones.map(() => new Float32Array(n * 4));
+  const camPos = new Float32Array(n * 3), camRot = new Float32Array(n * 4), camScl = new Float32Array(n * 3);
+  const q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), m4 = new THREE.Matrix4(), cw = new THREE.Matrix4();
+  const tp = new THREE.Vector3(), tq = new THREE.Quaternion(), ts = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    const f = fr[i];
+    rootPos.set([f[0], f[1], f[2]], i * 3);
+    q.setFromAxisAngle(Y, f[3]);
+    // keep quaternion continuity for the interpolation
+    if (i > 0) { const p = rootRot.subarray((i - 1) * 4, i * 4); if (p[0] * q.x + p[1] * q.y + p[2] * q.z + p[3] * q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); }
+    rootRot.set([q.x, q.y, q.z, q.w], i * 4);
+    hipsPos.set([f[4], f[5], f[6]], i * 3);
+    let k = 7;
+    bones.forEach((b, j) => { boneRot[j].set([f[k], f[k + 1], f[k + 2], f[k + 3]], i * 4); b.quaternion.set(f[k], f[k + 1], f[k + 2], f[k + 3]); k += 4; });
+    if (prop) {
+      // camera: recorded in world space → local to the right hand at this frame
+      root.position.set(f[0], f[1], f[2]); root.quaternion.copy(q);
+      bones.find((b) => b.name === 'Hips').position.set(f[4], f[5], f[6]);
+      scene.updateMatrixWorld(true);
+      const vis = f[k] > 0.5;
+      if (vis) {
+        cw.compose(tp.set(f[k + 1], f[k + 2], f[k + 3]), tq.set(f[k + 4], f[k + 5], f[k + 6], f[k + 7]), ts.setScalar(SCALE));
+        m4.copy(hand.matrixWorld).invert().multiply(cw).decompose(tp, tq, ts);
+        camPos.set([tp.x, tp.y, tp.z], i * 3); camRot.set([tq.x, tq.y, tq.z, tq.w], i * 4); camScl.set([ts.x, ts.y, ts.z], i * 3);
+      } else {
+        camPos.set([0, 0.07, -0.04], i * 3); camRot.set([0, 0, 0, 1], i * 4); camScl.set([0, 0, 0], i * 3);
+      }
+    }
+  }
+  const tracks = [
+    new THREE.VectorKeyframeTrack('Mara.position', times, rootPos),
+    new THREE.QuaternionKeyframeTrack('Mara.quaternion', times, rootRot),
+    new THREE.VectorKeyframeTrack('Hips.position', times, hipsPos),
+    ...bones.map((b, j) => new THREE.QuaternionKeyframeTrack(`${b.name}.quaternion`, times, boneRot[j])),
+  ];
+  if (prop) tracks.push(
+    new THREE.VectorKeyframeTrack('CameraProp.position', times, camPos),
+    new THREE.QuaternionKeyframeTrack('CameraProp.quaternion', times, camRot),
+    new THREE.VectorKeyframeTrack('CameraProp.scale', times, camScl),
+  );
+  const clip = new THREE.AnimationClip(name, (n - 1) / FPS, tracks);
+  // rest pose = first frame
+  const f0 = fr[0];
+  root.position.set(f0[0], f0[1], f0[2]); root.quaternion.setFromAxisAngle(Y, f0[3]);
+  let k = 7; bones.forEach((b) => { b.quaternion.set(f0[k], f0[k + 1], f0[k + 2], f0[k + 3]); k += 4; });
+  scene.updateMatrixWorld(true);
+  const glb = await new GLTFExporter().parseAsync(scene, { binary: true, animations: [clip], onlyVisible: false });
+  return { glb, frames: n, duration: (n - 1) / FPS, bones: bones.length, events: bake.events.filter((e) => e.name !== 'action:start' && e.name !== 'action:end').map((e) => `${e.t.toFixed(2)} ${e.name}`) };
+}
+
+const b64 = (buf) => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+
+window.exportShots = async () => {
+  const S = shots();
+  const intro = bakeShot(S['shot1-intro']);
+  const last = intro.frames[intro.frames.length - 1];
+  const end = { position: new THREE.Vector3(last[0], last[1], last[2]), yaw: last[3] };
+  const leap = bakeShot(S['shot1-leap'](end));
+  const out = {};
+  for (const [name, bake] of [['shot1-intro', intro], ['shot1-leap', leap]]) {
+    const r = await exportClip(name, bake);
+    out[name] = { ...r, glb: b64(r.glb), start: Array.from(bake.frames[0].slice(0, 4)), end: Array.from(bake.frames[bake.frames.length - 1].slice(0, 4)) };
+  }
+  return out;
+};
+window.probe = () => {
+  const out = [];
+  for (const x of [0.22, 0, 0.5]) { const row = []; for (let z = -1.2; z <= 3.4; z += 0.2) row.push(`${z.toFixed(1)}:${groundAt(x, z).toFixed(2)}`); out.push(`x=${x} ` + row.join(' ')); }
+  out.push('stairs ' + A('MARA_stairs').toArray().map((v) => v.toFixed(3)) + ' terrace ' + A('MARA_terrace').toArray().map((v) => v.toFixed(3)) + ' ledge ' + A('LEDGE_front').toArray().map((v) => v.toFixed(3)));
+  return out.join('\n');
+};
+window.__ready = true;
+</script>
+</body>
+</html>

@@ -10,7 +10,7 @@ export const T_CORE = {
   turn: { chunk: 1.25, lead: 0.38, trail: 0.32, height: 0.06, anticipation: 0.16 },
   settle: { dur: 0.32, height: 0.05, tol: 0.035 },
   jump: { anticipation: 0.34, push: 0.15, hop: 1.35, contactGap: 0.085, absorb: 0.15, recover: 0.3 },
-  fall: { speed: 2.4, hop: 2.1, air: 1.1, spread: 0.55 },
+  fall: { speed: 2.4, hop: 2.1, air: 1.1, spread: 0.55, set: 0 },
   land: { absorb: 0.18, recover: 0.55 },
 };
 
@@ -565,6 +565,23 @@ export function* fall(m, opts = {}) {
   const edge = opts.edge.clone();
   edge.y = m.groundY(edge.x, edge.z, edge.y);
   const heading = Math.atan2(edge.x - b.pos.x, edge.z - b.pos.z);
+  // 0. optional set: a breath and a crouch, weight forward, before the run
+  if (T.set > 0) {
+    if (Math.abs(wrap(heading - b.yaw)) > 0.4) yield* turnInPlace(m, heading);
+    let t = 0, c = 0;
+    const S = m.layer('fallSet', {
+      fade: 0.15, order: 6,
+      pre: (P, w) => {
+        const k = c * w;
+        P.d[HIPS + 1] -= 0.07 * k;
+        P.a('Hips', 0.12 * k); P.a('Spine', 0.22 * k); P.a('Chest', 0.06 * k); P.a('Head', -0.2 * k);
+        for (const sd of ['L', 'R']) { P.a(`UpperArm.${sd}`, 0.45 * k * (sd === 'L' ? 1 : 0.8), 0, 0.08 * k); P.a(`LowerArm.${sd}`, 0.35 * k); }
+      },
+    });
+    m.look.action = eyePoint(m, fwd(heading, new Vector3()), 4, -0.6);
+    while (t < T.set) { t += yield; c = smoother(t / T.set); }
+    S.off(0.35);
+  }
   // 1. jog to the edge without stopping
   yield* walkTo(m, { point: edge, speed: T.speed, through: true, accel: 0.7 });
   const v = (m._runV ?? T.speed * s);

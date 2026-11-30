@@ -203,6 +203,9 @@ function hangOverlay(m, w) {
 }
 const _X = new Vector3(1, 0, 0);
 
+/** (for the offline exporter) the baker and its frame rate; frame layout in Bake.record(). */
+export { Bake, FPS };
+
 export function installScrub(proto) {
   /**
    * Pose Mara at time `t` (s) of `seq`: an action name, or a list of steps [name, opts, holdSeconds?].
