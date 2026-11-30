@@ -155,3 +155,24 @@ export function skyCss(bg) {
 }
 
 export { THREE };
+
+/** The renderer settings of the art dioramas (AgX, shadows; transparent clear). */
+export function configureRenderer(ctx) {
+  const renderer = ctx.renderer;
+  if (!renderer) return;
+  renderer.setClearColor(0, 0);
+  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  renderer.shadowMap.enabled = ctx.quality.settings.shadows !== false;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+}
+
+/** Render a diorama scene with the shared renderer at width × height px; returns its canvas. */
+export function renderDiorama(ctx, scene, camera, width, height) {
+  const renderer = ctx.renderer;
+  if (!renderer || renderer.getContext().isContextLost()) return null;
+  const canvas = renderer.domElement;
+  if (canvas.width !== width || canvas.height !== height) renderer.setSize(width, height, false);
+  renderer.render(scene, camera);
+  return canvas;
+}

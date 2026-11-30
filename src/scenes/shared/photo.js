@@ -13,9 +13,8 @@ import { between, ease, mix, siteUrl } from '../../core/util.js';
 import { loadImage } from '../../core/loader.js';
 import { once } from '../../core/loader.js';
 import { drawMosaic, sampleMosaic } from '../../../mara-mosaic.js';
-import { loadLive } from './live.js';
 import { lightMara, loadMara, maraHolder, takeMara } from './mara.js';
-import { DIORAMA_MARA_SCALE, THREE, cameraFor, loadDiorama, loadProp, skyCss } from './dioramas.js';
+import { DIORAMA_MARA_SCALE, THREE, cameraFor, configureRenderer, loadDiorama, loadProp, renderDiorama, skyCss } from './dioramas.js';
 
 const PHOTO_ASPECT = 1.5;
 const visual = () => document.querySelector('.cinema-visual');
@@ -26,7 +25,7 @@ let flashAt = -Infinity;
 let shootDuration = 6;
 
 export const loadPhoto = once(async ctx => {
-  await loadLive(ctx).catch(() => null);
+  await ctx.getRenderer();
   const [d, prop, photo] = await Promise.all([
     loadDiorama(ctx, 'tesela'), loadProp('camera'), loadImage(siteUrl('assets/posters/tesela-photo.webp')),
     loadMara(ctx).catch(() => null),
@@ -81,7 +80,7 @@ export function renderPlatform(ctx, width, height, { hideMara = false } = {}) {
   const camera = cameraFor(set.entry, width / height < 1 ? 'mobile9x16' : 'desktop16x9', width / height);
   if (ctx.mara && maraHolder() === 'photo') ctx.mara.object3d.visible = !hideMara;
   lightMara(ctx, camera, set.entry.light?.key?.from);
-  return ctx.assets.live?.renderView(set.scene, camera, width, height) ?? null;
+  return renderDiorama(ctx, set.scene, camera, width, height) ?? null;
 }
 
 /** Where Mara lands from the liana: MARA_photo projected with the general camera (0..1). */
@@ -153,7 +152,7 @@ export function project(ctx, p) {
     if (ctx.mara) ctx.mara.object3d.visible = w < .25;
     set.prop.visible = w < .25 && set.prop.visible;
     lightMara(ctx, view, set.entry.light?.key?.from);
-    frame = ctx.assets.live?.renderView(set.scene, view, width, height);
+    frame = renderDiorama(ctx, set.scene, view, width, height);
     canvas.dataset.scene = 'camera';
   }
   if (!frame) return baking;
@@ -189,7 +188,7 @@ export function photoScene(id, [a, b]) {
     async load(ctx) { await loadPhoto(ctx); },
     enter(ctx) {
       ctx.director.claimCamera(id);
-      ctx.assets.live?.configure();
+      configureRenderer(ctx);
     },
     update(ctx, dt, progress) {
       return project(ctx, a + (b - a) * progress);
