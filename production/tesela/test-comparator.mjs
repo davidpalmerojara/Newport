@@ -157,6 +157,12 @@ try {
     assert.deepEqual(await labels(page), expectedLabels(img, 'equalQuality'));
     assert.match(await page.locator('.tc-layer-webp img').getAttribute('src'), new RegExp(`${img.modes.equalQuality.webp.file.split('/').pop()}$`));
     step(`mode «Misma calidad»: ${(await labels(page)).w}; headline: «${await page.locator('.tc-headline').textContent()}»`);
+    await page.locator('.tc-more-summary').click();
+    assert.match(await page.locator('.tc-headline').textContent(), /un 52 % más que/);
+    const more = await page.locator('.tc-more').textContent();
+    for (const v of [img.modes.equalQuality.webp.metrics.ssim_y, img.tesela.metrics.ssim_y]) assert.ok(more.includes(new Intl.NumberFormat('es-ES', { minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(v)), 'SSIM-Y in details');
+    assert.match(more, /La WebP más pequeña|El archivo WebP más pequeño/);
+    step('«Detalles y método» opens with parameters, SSIM-Y, rule, explanations and downloads');
     await page.locator('.tc-layer-webp img').evaluate((i) => i.decode());
     await page.screenshot({ path: path.join(shots, 'desktop-equal-quality.png'), fullPage: true });
     await axe(page, '.tc');
@@ -201,6 +207,17 @@ try {
     await waitLive(page);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.equal(overflow, 0, 'no horizontal overflow on mobile');
+    const dims = await page.evaluate(() => {
+      const r = (q) => document.querySelector(q).getBoundingClientRect();
+      return { stage: r('.tc-stage').height, total: r('.tc').height, modesTop: r('.tc-modes').top + r('.tc-modes').height / 2, imagesTop: r('.tc-image-select').top + r('.tc-image-select').height / 2 };
+    });
+    assert.ok(dims.stage <= 844 * 0.6 + 1, `stage ${dims.stage}px > 60% of the screen`);
+    assert.ok(Math.abs(dims.modesTop - dims.imagesTop) < 2, 'mode and image switches on one row');
+    await page.locator('.tc-image-select').selectOption(manifest.images.at(-1).id);
+    await page.waitForFunction((id) => window.cmp.state.image === id && window.cmp.state.tesela === 'live', manifest.images.at(-1).id);
+    await page.locator('.tc-image-select').selectOption(manifest.images[0].id);
+    await page.waitForFunction((id) => window.cmp.state.image === id, manifest.images[0].id);
+    step(`mobile layout: component ${Math.round(dims.total)} px tall, stage ${Math.round(dims.stage)} px, switches on one row`);
     await page.screenshot({ path: path.join(shots, 'mobile-split.png'), fullPage: true });
     const box = await page.locator('.tc-stage').boundingBox();
     await page.touchscreen.tap(box.x + box.width * 0.7, box.y + box.height / 2);

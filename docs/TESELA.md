@@ -91,7 +91,13 @@ Entrada: divisoria con `role="slider"` (flechas ±2, Mayús ±10, Re Pág/Av Pá
 dedo; clic o toque en la imagen coloca la divisoria. Zoom 1×–8× con botones, Ctrl/⌘ + rueda, pellizco o `+`/`-`/`0` con
 la imagen enfocada; a partir de 2 píxeles de pantalla por píxel se pinta con `image-rendering: pixelated`. Ampliada, se
 arrastra para mover, y la rueda sin Ctrl también amplía (sin ampliar, la rueda desplaza la página). Vista «Alternar»: un
-toque cambia entre Tesela y WebP (útil en vertical). Movimiento reducido: sin barrido inicial ni transiciones.
+toque cambia entre Tesela y WebP (útil en vertical); su botón está en la píldora de zoom de la imagen. Movimiento reducido: sin barrido inicial ni transiciones.
+
+Disposición: criterio («Mismo tamaño»/«Misma calidad») e imagen en una fila (en móvil la imagen es un `<select>` con
+nombres cortos, `short` en `sources.json`); la imagen no pasa de ~60svh en móvil (74vh en escritorio); debajo, el titular,
+una tabla Tesela/WebP con peso, SSIMULACRA2 y PSNR, y un `<details>` «Detalles y método» cerrado con parámetros, SSIM-Y,
+dimensiones, tiempo de decodificación, la regla, la explicación de cada métrica, cifras por conjunto del README y
+descargas. El aviso «una sola imagen» con el rango de BD-rate y el enlace al README siempre está visible.
 
 ## Pruebas
 

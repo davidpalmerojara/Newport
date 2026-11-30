@@ -39,21 +39,11 @@ export function takeMara(id) {
 }
 
 /**
- * Leave a held posture (seated) at once. TEMPORARY: reaches into src/mara
- * internals until the rig exposes it (requested: teleport() or reset() should
- * clear postures).
+ * Leave any held posture (seated, on the rope, holding the camera) and the running action at once
+ * (src/mara `reset()`, docs/MARA.md). She stays standing where she is.
  */
 export function resetPosture(mara) {
-  mara.stop?.();
-  if (!mara._seat) return;
-  const layer = mara.getLayer?.('seat');
-  if (layer) {
-    layer.keep = false;
-    layer.off(0);
-  }
-  mara._seat.restoreScarf?.();
-  mara._seat = null;
-  mara._hold = null;
+  mara.reset();
 }
 
 /** The scene id currently holding Mara (see takeMara). */

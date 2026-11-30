@@ -42,6 +42,7 @@ const STR = {
   decodedLive: ['decodificado en tu navegador · {ms}', 'decoded in your browser · {ms}'],
   decodedAgain: ['{ms} · la primera vez, {first}', '{ms} · first time, {first}'],
   redecode: ['Decodificar otra vez', 'Decode again'],
+  redecodeShort: ['Repetir', 'Again'],
   decodedLiveTitle: [
     'Tiempo de tsl_decode en un worker. La primera vez, además: descargar el decodificador {fetch} y compilarlo {compile}.',
     'tsl_decode time in a worker. The first time, also: downloading the decoder {fetch} and compiling it {compile}.',
@@ -71,6 +72,24 @@ const STR = {
     'No WebP tried reaches Tesela’s quality (SSIMULACRA2 {ts}).',
   ],
   ruleLabel: ['Regla', 'Rule'],
+  figures: ['Cifras de los dos archivos', 'Figures for both files'],
+  moreFigures: ['Parámetros y más cifras', 'Parameters and more figures'],
+  metric: ['Medida', 'Measure'],
+  weight: ['Peso', 'Size'],
+  details: ['Detalles y método', 'Details and method'],
+  byBrowser: ['lo hace tu navegador', 'done by your browser'],
+  ssimHelp: [
+    'Similitud estructural del brillo, de 0 a 1: 1 es idéntica.',
+    'Structural similarity of brightness, 0 to 1: 1 is identical.',
+  ],
+  caveatRange: [
+    'Es una sola imagen. En {n} conjuntos completos, a igual SSIMULACRA2, Tesela ocupa de media entre un {lo} % y un {hi} % menos que WebP (BD-rate).',
+    'This is a single image. On {n} full test sets, at equal SSIMULACRA2, Tesela averages {lo}% to {hi}% fewer bytes than WebP (BD-rate).',
+  ],
+  setsList: [
+    'Por conjunto (README de Tesela): {rows}.',
+    'Per set (Tesela README): {rows}.',
+  ],
   file: ['Archivo', 'File'],
   params: ['Parámetros', 'Parameters'],
   dims: ['Dimensiones', 'Dimensions'],
@@ -93,8 +112,8 @@ const STR = {
     'Metrics measured with Tesela’s own code (tsl_metrics) against the lossless source. The WebP was decoded with {webpdec} to measure it.',
   ],
   caveat: [
-    'Es una sola imagen. En conjuntos completos, a igual SSIMULACRA2, Tesela ocupa de media frente a WebP {rows} (BD-rate, README de Tesela).',
-    'This is a single image. On full test sets, at equal SSIMULACRA2, Tesela’s average size versus WebP is {rows} (BD-rate, Tesela README).',
+    'Es una sola imagen. En conjuntos completos, a igual SSIMULACRA2, Tesela ocupa de media frente a WebP {rows} (BD-rate).',
+    'This is a single image. On full test sets, at equal SSIMULACRA2, Tesela’s average size versus WebP is {rows} (BD-rate).',
   ],
   caveatRow: ['{p} en {set}', '{p} on {set}'],
   and: [' y ', ' and '],
@@ -250,15 +269,12 @@ export async function mountComparator(el, options = {}) {
   // ------------------------------------------------------------ build DOM
   const imageGroup = h('div', { class: 'tc-seg tc-images', role: 'group' });
   const modeGroup = h('div', { class: 'tc-seg tc-modes', role: 'group' });
-  const viewGroup = h('div', { class: 'tc-seg tc-views', role: 'group' });
   const modeBtns = Object.fromEntries(
     MODES.map((m) => [m, h('button', { type: 'button', class: 'tc-seg-btn', 'data-mode': m, onclick: () => api.setMode(m) })]),
   );
   modeGroup.append(...Object.values(modeBtns));
-  const viewBtns = Object.fromEntries(
-    ['split', 'toggle'].map((v) => [v, h('button', { type: 'button', class: 'tc-seg-btn', 'data-view': v, onclick: () => api.setView(v) })]),
-  );
-  viewGroup.append(...Object.values(viewBtns));
+  // «Alternar» lives in the image's control chip (pressed = one image at a time, tap to flip).
+  const viewBtn = h('button', { type: 'button', class: 'tc-zbtn tc-viewbtn', 'data-view': 'toggle', onclick: () => api.setView(state.view === 'toggle' ? 'split' : 'toggle') });
 
   const webpImg = h('img', { class: 'tc-media', alt: '', decoding: 'async', draggable: 'false' });
   const teselaHolder = h('div', { class: 'tc-media tc-tesela-media' });
@@ -273,7 +289,7 @@ export async function mountComparator(el, options = {}) {
   const zoomIn = h('button', { type: 'button', class: 'tc-zbtn', 'data-zoom': 'in', onclick: () => zoomBy(2) }, h('span', { 'aria-hidden': 'true' }, '+'));
   const zoomOutput = h('output', { class: 'tc-zlevel', 'aria-live': 'polite' });
   const zoomReset = h('button', { type: 'button', class: 'tc-zbtn tc-zreset', 'data-zoom': 'reset', onclick: () => setZoom(1) });
-  const zoomBar = h('div', { class: 'tc-zoom', role: 'group' }, zoomOut, zoomOutput, zoomIn, zoomReset);
+  const zoomBar = h('div', { class: 'tc-zoom', role: 'group' }, zoomOut, zoomOutput, zoomIn, zoomReset, h('span', { class: 'tc-zsep', 'aria-hidden': 'true' }), viewBtn);
   const toggleBtn = h('button', { type: 'button', class: 'tc-flip', onclick: () => flip() });
   const live = h('p', { class: 'tc-live', role: 'status' });
   const redecodeBtn = h('button', { type: 'button', class: 'tc-redecode', hidden: true, onclick: () => redecode() });
@@ -293,18 +309,28 @@ export async function mountComparator(el, options = {}) {
     zoomBar,
   );
   const frame = h('div', { class: 'tc-frame' }, stage, liveBar, help);
-  const toolbar = h('div', { class: 'tc-toolbar' }, imageGroup, modeGroup, viewGroup);
+  // Phones get a native <select> for the image (CSS shows one or the other), so the
+  // mode and image switches fit on one row.
+  const imageSelect = h('select', { class: 'tc-image-select', onchange: (e) => api.setImage(e.target.value) });
+  const toolbar = h('div', { class: 'tc-toolbar' }, modeGroup, imageGroup, imageSelect);
   const headline = h('p', { class: 'tc-headline' });
   const subline = h('p', { class: 'tc-subline' });
-  const cards = h('div', { class: 'tc-cards' });
+  // Main figures stay visible; parameters, rules, metric explanations, downloads and the per-set
+  // README figures sit in «Detalles y método» (collapsed) so the block stays short on phones.
+  const table = h('table', { class: 'tc-table' });
+  const moreSummary = h('summary', { class: 'tc-more-summary' });
+  const moreTable = h('table', { class: 'tc-table tc-table-more' });
+  const rule = h('p', { class: 'tc-rule' });
   const glossary = h('dl', { class: 'tc-glossary' });
   const measured = h('p', { class: 'tc-note' });
-  const caveat = h('p', { class: 'tc-caveat' });
-  const links = h('p', { class: 'tc-links' });
+  const sets = h('p', { class: 'tc-note tc-sets' });
   const downloads = h('p', { class: 'tc-downloads' });
-  const facts = h('div', { class: 'tc-facts' }, headline, subline, cards, glossary, measured, downloads, caveat, links);
+  const more = h('details', { class: 'tc-more' }, moreSummary, h('div', { class: 'tc-more-body' }, moreTable, rule, glossary, measured, sets, downloads));
+  const caveat = h('p', { class: 'tc-caveat' });
+  const links = h('div', { class: 'tc-links' });
+  const facts = h('div', { class: 'tc-facts' }, headline, subline, table, more, caveat, links);
   const own = buildOwnPanel();
-  el.replaceChildren(toolbar, frame, facts, own.root);
+  el.replaceChildren(toolbar, frame, facts);
 
   // ------------------------------------------------------------ helpers
   const current = () => state.image;
@@ -487,22 +513,29 @@ export async function mountComparator(el, options = {}) {
     const btns = state.images.map((i) => {
       let b = imageGroup.querySelector(`[data-image="${i.id}"]`);
       if (!b) b = h('button', { type: 'button', class: 'tc-seg-btn', 'data-image': i.id, onclick: () => api.setImage(i.id) });
-      b.textContent = L(i.title);
+      b.textContent = L(i.short || i.title);
+      b.title = L(i.title);
       b.setAttribute('aria-pressed', String(i === img));
       return b;
     });
     if (btns.some((b, k) => imageGroup.children[k] !== b) || imageGroup.children.length !== btns.length) imageGroup.replaceChildren(...btns);
     imageGroup.hidden = state.images.length < 2;
+    imageSelect.hidden = state.images.length < 2;
+    imageSelect.setAttribute('aria-label', t('imagePick'));
+    const opts = state.images.map((i) => {
+      const o = imageSelect.querySelector(`option[value="${i.id}"]`) || h('option', { value: i.id });
+      o.textContent = L(i.short || i.title);
+      return o;
+    });
+    if (opts.some((o, k) => imageSelect.options[k] !== o) || imageSelect.options.length !== opts.length) imageSelect.replaceChildren(...opts);
+    imageSelect.value = img.id;
     modeGroup.setAttribute('aria-label', t('mode'));
     for (const m of MODES) {
       modeBtns[m].textContent = t(m);
       modeBtns[m].setAttribute('aria-pressed', String(state.mode === m));
     }
-    viewGroup.setAttribute('aria-label', t('view'));
-    for (const v of ['split', 'toggle']) {
-      viewBtns[v].textContent = t(v);
-      viewBtns[v].setAttribute('aria-pressed', String(state.view === v));
-    }
+    viewBtn.textContent = t('toggle');
+    viewBtn.setAttribute('aria-pressed', String(state.view === 'toggle'));
     // stage
     stage.setAttribute('aria-label', `${t(state.view === 'split' ? 'stage' : 'stageToggle')}: ${L(img.title)}. ${L(img.alt)}`);
     help.textContent = t('stageHelp');
@@ -533,7 +566,8 @@ export async function mountComparator(el, options = {}) {
     } else live.textContent = status === 'error' ? t('error') : '';
     live.setAttribute('data-status', status);
     redecodeBtn.hidden = status !== 'live' || !!img.custom;
-    redecodeBtn.textContent = t('redecode');
+    redecodeBtn.replaceChildren(h('span', { class: 'tc-long' }, t('redecode')), h('span', { class: 'tc-short', 'aria-hidden': 'true' }, t('redecodeShort')));
+    redecodeBtn.setAttribute('aria-label', t('redecode'));
     applySplit();
 
     // facts
@@ -555,19 +589,31 @@ export async function mountComparator(el, options = {}) {
       subline.textContent = '';
     }
     subline.hidden = !subline.textContent;
-    const rule = isOwn ? t('ownRule') : L(M.rules[mode]);
-    const decodeRow = status === 'live' ? [t('decodeHere'), ms(d.decodeMs)] : null;
+    const ruleText = isOwn ? t('ownRule') : L(M.rules[mode]);
     const tParams = `q${T.quality} · ${t('effort')} ${T.effort} · ${T.tune}${T.formatVersion ? ` · v${T.formatVersion}` : ''}${T.chroma ? ` · ${T.chroma}` : ''}`;
     const wParams = W ? (isOwn ? `${qW} · ${t('browserWebp')}` : `q${W.quality} · ${t('method')} ${W.method} · libwebp ${M.webp.libwebp}`) : '—';
-    cards.replaceChildren(
-      card('tesela', 'Tesela', T, tParams, decodeRow),
-      W ? card('webp', 'WebP', W, wParams, null, rule) : h('div'),
-    );
+    const wm = W?.metrics;
+    const sizeCell = (F) => [h('strong', {}, kb(F.bytes)), h('span', { class: 'tc-bytes' }, bytes(F.bytes))];
+    fillTable(table, t('figures'), [
+      [t('weight'), sizeCell(T), W ? sizeCell(W) : '—'],
+      [t('s2'), fmt(T.metrics.ssimulacra2, 2), wm ? fmt(wm.ssimulacra2, 2) : '—'],
+      [t('psnr'), `${fmt(T.metrics.psnr, 2)} dB`, wm ? `${fmt(wm.psnr, 2)} dB` : '—'],
+    ], true);
+    fillTable(moreTable, t('moreFigures'), [
+      [t('params'), tParams, wParams],
+      [t('ssim'), fmt(T.metrics.ssim_y, 4), wm ? fmt(wm.ssim_y, 4) : '—'],
+      [t('dims'), `${img.width}×${img.height}`, W ? `${img.width}×${img.height}` : '—'],
+      [t('decodeHere'), status === 'live' ? ms(d.decodeMs) : '—', t('byBrowser')],
+    ], false);
+    moreSummary.textContent = t('details');
+    rule.replaceChildren(h('strong', {}, `${t('ruleLabel')}: `), ruleText);
     glossary.replaceChildren(
       h('dt', {}, t('s2')),
       h('dd', {}, t('s2Help')),
       h('dt', {}, t('psnr')),
       h('dd', {}, t('psnrHelp')),
+      h('dt', {}, t('ssim')),
+      h('dd', {}, t('ssimHelp')),
     );
     measured.textContent = isOwn ? t('ownMeasured') : t('measured', { webpdec: `libwebp ${M.webp.libwebp}` });
     // downloads
@@ -583,37 +629,41 @@ export async function mountComparator(el, options = {}) {
     }
     downloads.replaceChildren(h('span', { class: 'tc-dl-label' }, `${t('downloads')}:`), ...dl.flatMap((a, i) => (i ? [' · ', a] : [a])));
     if (!isOwn && img.credit) downloads.append(h('span', { class: 'tc-credit' }, `${t('credit')}: ${img.credit}.`));
-    // caveat with README figures
+    // caveat: one image; README BD-rate range visible, every set in the details
     const parts = M.readme.rows.map((r) =>
       t('caveatRow', { p: signed(r.tesela, 1), set: r.set.split(' / ')[lang() === 'en' ? 1 : 0] || r.set }),
     );
-    const rows = parts.length > 1 ? `${parts.slice(0, -1).join(', ')}${t('and')}${parts.at(-1)}` : parts.join('');
-    caveat.replaceChildren(t('caveat', { rows }), ' ', h('a', { href: M.readme.url, target: '_blank', rel: 'noreferrer' }, t('readme')));
+    const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')}${t('and')}${parts.at(-1)}` : parts.join('');
+    sets.textContent = t('setsList', { rows: list });
+    const vals = M.readme.rows.map((r) => r.tesela);
+    const readmeLink = h('a', { href: M.readme.url, target: '_blank', rel: 'noreferrer' }, t('readme'));
+    if (vals.every((v) => v < 0)) {
+      caveat.replaceChildren(t('caveatRange', { lo: pctAbs(Math.max(...vals), 1), hi: pctAbs(Math.min(...vals), 1), n: vals.length }), ' ', readmeLink);
+    } else {
+      caveat.replaceChildren(t('caveat', { rows: list }), ' ', readmeLink);
+    }
     links.replaceChildren(
       h('a', { class: 'tc-link', href: M.links.tool, target: '_blank', rel: 'noreferrer' }, t('tool')),
       h('a', { class: 'tc-link', href: M.links.github, target: '_blank', rel: 'noreferrer' }, t('github')),
+      own.root,
     );
     own.render();
   }
 
-  function card(kind, name, F, params, decodeRow, rule) {
-    const m = F.metrics;
-    const rows = [
-      [t('params'), params],
-      [t('s2'), fmt(m.ssimulacra2, 2)],
-      [t('psnr'), `${fmt(m.psnr, 2)} dB`],
-      [t('ssim'), fmt(m.ssim_y, 4)],
-      [t('dims'), `${current().width}×${current().height}`],
-    ];
-    if (decodeRow) rows.push(decodeRow);
-    return h(
-      'section',
-      { class: `tc-card tc-card-${kind}`, 'aria-label': name },
-      h('p', { class: 'tc-card-name' }, name),
-      h('p', { class: 'tc-card-size' }, h('strong', {}, kb(F.bytes)), h('span', {}, bytes(F.bytes))),
-      h('dl', { class: 'tc-card-rows' }, rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', { 'data-k': k }, v)])),
-      rule ? h('p', { class: 'tc-card-rule' }, h('span', {}, `${t('ruleLabel')}: `), rule) : null,
+  function fillTable(tbl, caption, rows) {
+    tbl.setAttribute('aria-label', caption);
+    const kids = [];
+    kids.push(
+      h('thead', {},
+        h('tr', {},
+          h('th', { scope: 'col' }, h('span', { class: 'tc-sr' }, t('metric'))),
+          h('th', { scope: 'col', class: 'tc-col-tesela' }, 'Tesela'),
+          h('th', { scope: 'col', class: 'tc-col-webp' }, 'WebP'),
+        ),
+      ),
     );
+    kids.push(h('tbody', {}, rows.map(([k, a, b]) => h('tr', {}, h('th', { scope: 'row' }, k), h('td', {}, a), h('td', {}, b)))));
+    tbl.replaceChildren(...kids);
   }
 
   // ------------------------------------------------------------ image / mode switching

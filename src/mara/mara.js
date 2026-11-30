@@ -91,7 +91,7 @@ class Body {
       side, sgn: i ? -1 : 1, pos: new Vector3(), yaw: 0, pitch: 0, lift: 0, heelRise: 0,
       swing: null, free: false, landT: 9, landPitch: 0, ankle: new Vector3(), w: 1,
     }));
-    this.gait = { w: 0, k: 0, kT: 0 };
+    this.gait = { w: 0, k: 0, kT: 0, run: 0 };
     this.support = 0;     // weight-shift intent: + = on her LEFT foot
     this.supportS = 0;
     this.drop = 0;        // pelvis drop the leg IK needed (world units, smoothed)
@@ -293,9 +293,35 @@ export class Mara {
   /** World capsules {a, b, r} the scarf / ponytail collide with (seat backs, desks…). */
   setColliders(list = []) { this.colliders = list; }
 
+  /**
+   * Drop every held posture and running action at once: seated, hanging on a rope, holding the camera (the prop is
+   * hidden and detached), action layers, look targets, free / pinned feet. She is left standing where she is (free
+   * mode); `teleport` calls it. Use it when a scene takes her over from another one.
+   */
+  reset() {
+    if (this.mode === 'scrub') { this._leaveScrub(); return; }   // (it resets on its way out)
+    if (this.mode === 'game') this._toFree();
+    this._cancel(true);
+    this._seat?.restoreScarf?.();
+    this._seat = null;
+    if (this._cam) { const p = this._cam.prop; this.detach(p); p.visible = false; this._cam = null; }
+    for (const [prop] of this.held) this.detach(prop);
+    this._rope = null;
+    this._hold = null;
+    this._postureColliders = null;
+    this._lidF = null;
+    this.layers = [];
+    this.look.action = null; this.look.speed = 1;
+    this.handOnHip.x = this.handOnHip.target = 0;
+    const b = this.body;
+    b.rootLocked = false; b.support = 0; b.supportS = 0; b.gait.k = b.gait.kT = 0; b.gait.run = 0; b.drop = 0;
+    for (const f of b.feet) { f.free = false; f.ankleAt = null; f.pole = null; f.footQuat = null; f._from = null; f.swing = null; f.heelRise = 0; f.lift = 0; f.pitch = 0; }
+    this.rig.swingG.rotation.set(0, 0, 0); this.rig.squash.scale.set(1, 1, 1); this.rig.squash.rotation.set(0, 0, 0); this.rig.squash.position.set(0, 0, 0);
+  }
+
   /** Free mode: put her standing at `pos` (world) facing `yaw`, no transition. */
   teleport(pos, yaw = this.body.yaw) {
-    this._toFree();
+    this.reset();
     this.body.place(pos, yaw);
     this._writeRoot();
     this.update(0);
@@ -378,6 +404,7 @@ export class Mara {
     dt = clamp(dt || 0, 0, 1 / 20);
     this.t += dt;
     if (this.mode === 'game') return this._updateGame(dt);
+    if (this.mode === 'scrub') { this._flush(); return; }   // posed by scrub()
     this._runAction(dt);
     const b = this.body;
     b.update(dt);
@@ -409,6 +436,7 @@ export class Mara {
   // ------------------------------------------------------------------ modes
   _toFree() {
     if (this.mode === 'free') return;
+    if (this.mode === 'scrub') { this._leaveScrub(); return; }
     this.mode = 'free';
     const rig = this.rig;
     // take over where the game left her: root, heading, feet under the ankles
@@ -503,12 +531,14 @@ export class Mara {
     this._standPose(P, t, dt);
     if (b.gait.k > 0.002) {
       const T = this.T;
-      this.rig._run(T, b.gait.w / TAU, 0);
-      // her own walk: smaller arm swing, softer twist; legs are IK'd anyway
-      T.s('Hips', 0.02, T.get('Hips', 1) * 0.7, T.get('Hips', 2) * 0.6);
-      for (const s of SIDES) {
-        T.s(`UpperArm.${s}`, T.get(`UpperArm.${s}`, 0) * 0.72 + 0.02, 0.12, -0.6);
-        T.s(`LowerArm.${s}`, T.get(`LowerArm.${s}`, 0) * 0.8, 0.3, 0);
+      const run = b.gait.run || 0;
+      this.rig._run(T, b.gait.w / TAU, run);
+      // her own walk: smaller arm swing; the pelvis turns with the stride (brings the hip toward the reaching foot,
+      // which keeps the legs long at heel strike); legs are IK'd anyway. Jogging keeps the game's run arms.
+      T.s('Hips', 0.02 + 0.06 * run, T.get('Hips', 1) * lerp(1.5, 1, run), T.get('Hips', 2) * 0.6);
+      if (run < 1) for (const s of SIDES) {
+        T.s(`UpperArm.${s}`, lerp(T.get(`UpperArm.${s}`, 0) * 0.72 + 0.02, T.get(`UpperArm.${s}`, 0), run), lerp(0.12, 0.15, run), lerp(-0.6, T.get(`UpperArm.${s}`, 2), run));
+        T.s(`LowerArm.${s}`, lerp(T.get(`LowerArm.${s}`, 0) * 0.8, T.get(`LowerArm.${s}`, 0), run), 0.3, 0);
       }
       const d = NCH * 3;
       T.d[d] = P.d[d] + 0.012 * b.supportS; T.d[d + 1] = P.d[d + 1]; T.d[d + 2] = P.d[d + 2];
@@ -611,11 +641,13 @@ export class Mara {
       if (f.ankleAt) f.ankle.copy(f.ankleAt); else b.ankleTarget(f, f.ankle);
       if (f.w * w < 0.5 || f.free) continue;
       // a swinging leg just bends: it only asks the pelvis to come down near lift-off / contact
-      const k = f.swing ? 1 - sstep(0.04, 0.2, f.swing.u) * (1 - sstep(0.72, 0.96, f.swing.u)) : 1;
+      const k = f.swing ? 1 - sstep(0.04, 0.2, f.swing.u) * (1 - sstep(0.88, 1, f.swing.u)) : 1;
       if (k < 0.01) continue;
       const up = this.bones[`UpperLeg.${f.side}`], lo = this.bones[`LowerLeg.${f.side}`], ft = this.bones[`Foot.${f.side}`];
       const hip = up.getWorldPosition(_v), knee = lo.getWorldPosition(_v2), ank = ft.getWorldPosition(_v3);
-      const reach = (hip.distanceTo(knee) + knee.distanceTo(ank)) * 0.994;
+      // a flat standing foot keeps a soft knee; a reaching (heel strike) or pushing (heel up) leg may go long
+      const soft = f.swing || Math.abs(f.pitch) > 0.05 ? 0.9985 : 0.994;
+      const reach = (hip.distanceTo(knee) + knee.distanceTo(ank)) * soft;
       const dx = f.ankle.x - hip.x, dz = f.ankle.z - hip.z, dy = hip.y - f.ankle.y;
       const hz = Math.hypot(dx, dz);
       const vmax = Math.sqrt(Math.max(0, reach * reach - hz * hz));

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated": "2026-11-30T11:08:35.654Z",
+  "generated": "2026-11-30T12:26:27.394Z",
   "generator": "production/tesela/build-compare.mjs",
   "paths": "Relative to this manifest.",
   "tesela": {
@@ -96,6 +96,10 @@
         "es": "Relieve de Tesela",
         "en": "Tesela relief"
       },
+      "short": {
+        "es": "Relieve",
+        "en": "Relief"
+      },
       "alt": {
         "es": "Relieve de Tesela a partir de la escena de Mara Vey, renderizado en Blender",
         "en": "Tesela relief from the Mara Vey scene, rendered in Blender"
@@ -127,7 +131,7 @@
         "chroma": "4:2:0",
         "tile": 1024,
         "tools": 0,
-        "encodeMsBuild": 4420,
+        "encodeMsBuild": 4197,
         "decodedSha256": "e586cf015dcc1f171fff72e107e1be54166e9cb2e4ea6cf2f9c4bcacccd91300",
         "metrics": {
           "ssimulacra2": 79.4978623852201,
@@ -193,6 +197,10 @@
         "es": "Kodak 23 (loros)",
         "en": "Kodak 23 (parrots)"
       },
+      "short": {
+        "es": "Loros",
+        "en": "Parrots"
+      },
       "alt": {
         "es": "Dos loros de colores vivos, imagen 23 del conjunto de pruebas Kodak",
         "en": "Two brightly coloured parrots, image 23 of the Kodak test set"
@@ -224,7 +232,7 @@
         "chroma": "4:4:4",
         "tile": 1024,
         "tools": 0,
-        "encodeMsBuild": 5676,
+        "encodeMsBuild": 5280,
         "decodedSha256": "8f0e6aa12d6e25130f0b10c5f006bb9253c5cbaf55050ad3b3caf4902f9ce226",
         "metrics": {
           "ssimulacra2": 77.90990646533123,
