@@ -166,6 +166,8 @@ export async function mountGame(ctx = {}, opts = {}) {
   function frame(dt) {
     if (status === 'disposed' || taken) return false;
     dt = Math.min(0.1, Math.max(0, dt));
+    // the level draws only while it is the page's active scene: once she has entered it, she is the level's again
+    if (started && !game.hero.claimed) { claimHero(); game.hideHero = false; }
     input.poll();
     const live = status === 'playing' || status === 'won' || status === 'skipped';
     if (live) {
@@ -353,12 +355,16 @@ export async function mountGame(ctx = {}, opts = {}) {
         pose,
         world: { x: p.x, y: p.y, z: 0 },
         rope: api.ropeCurve(),
+        /** rewind (scrolled back into the level): she is the level's again (and plays on if she was playing).
+         *  Otherwise the narrative keeps her; the level takes her back the next time it draws. */
         restore(rewind) {
           if (taken !== handle) return;
           taken = null;
-          if (started) { claimHero(); game.hideHero = false; }
+          game.hideHero = false;
           needsRender = true;
-          if (rewind && wasPlaying) api.resume();
+          if (!rewind) return;
+          claimHero();
+          if (wasPlaying) api.resume();
           else frame(0);
         },
       };

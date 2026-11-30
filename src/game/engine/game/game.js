@@ -186,6 +186,7 @@ export class Game {
     p.x = p.px = x; p.y = p.py = y; p.vx = p.vy = 0; p.grounded = true; p.facing = 1; p.dead = false;
     this.state = 'clear'; this.clearT = 2; this.clearStillT = 2; this.victoryT = 2; this.clearedEmitted = true;
     this.camera.snap(p, this.level);
+    for (const e of this.lianas) e.step(1 / 120);
   }
 
   // ---------- Helping Breeze (pit rescue) ----------
@@ -264,6 +265,7 @@ export class Game {
         if (p.vx === 0 && this.clearStillT == null) this.clearStillT = this.clearT;
       }
       for (const e of this.entities) if (!e.dead && e instanceof Goal) e.step(dt);
+      for (const e of this.lianas) e.step(dt);   // (portfolio) the ropes keep swaying / waking up: the long one is the exit
       if (this.clearStillT != null && this.clearT - this.clearStillT > 0.15 && !this.clearedEmitted) {
         this.clearedEmitted = true;
         this.victoryT = this.clearT;

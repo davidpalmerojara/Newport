@@ -192,7 +192,7 @@ try {
     ok('pause on window blur and on a hidden tab');
 
     await page.click('.mg-pause [data-a="resume"]');
-    await page.evaluate(() => { const b = document.createElement('button'); b.id = 'outside'; b.textContent = 'fuera'; document.getElementById('log').appendChild(b); });
+    await page.evaluate(() => { const b = document.createElement('button'); b.id = 'outside'; b.textContent = 'fuera'; document.body.appendChild(b); });
     await page.focus('#outside');
     s = await st(page); assert.equal(s.status, 'paused');
     const prevented = await page.evaluate(() => { const e = new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true, cancelable: true }); document.getElementById('outside').dispatchEvent(e); return e.defaultPrevented; });
@@ -261,6 +261,66 @@ try {
     ok('mobile: overlay hides when the level is over; no page errors');
     await ctx.close();
   }
+  // ============================================================ the portfolio page (index.html): one renderer, the beats
+  if (!only || only === 'page') {
+    const ctx = await browser.newContext({ viewport: { width: 900, height: 560 }, deviceScaleFactor: 1 });
+    await ctx.addInitScript(() => {
+      const get = HTMLCanvasElement.prototype.getContext;
+      window.__gl = 0;
+      HTMLCanvasElement.prototype.getContext = function (type, ...a) {
+        const c = get.call(this, type, ...a);
+        if (c && /webgl/.test(type) && !this.__counted) { this.__counted = true; window.__gl++; }
+        return c;
+      };
+    });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(900000);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(`pageerror ${e.message}`));
+    page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
+    await page.goto(base.replace('production/game-test.html', 'index.html?quality=low'), { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(3000);
+    const L = () => page.evaluate(() => {
+      const st = document.querySelector('[data-demo-stage]'), l = st.__level, g = l?._debug.game;
+      return { state: st.dataset.state, status: l?.status, x: g?.player.x, y: g?.player.y, claimed: g?.hero.claimed,
+        scene: window.__adventure?.scene, adv: window.__adventure?.state, gl: window.__gl, mara: !!g?.hero.mara };
+    });
+    const top = await page.evaluate(() => document.querySelector('[data-demo-stage]').getBoundingClientRect().top + scrollY - document.querySelector('.site-header').offsetHeight);
+    for (const f of [0.35, 0.7, 0.9]) { await page.evaluate((y) => scrollTo(0, y), top * f); await page.waitForTimeout(3000); }
+    await shot(page, 'p1-caida');
+    await page.evaluate((y) => scrollTo(0, y), top);
+    await page.waitForFunction(() => document.querySelector('[data-demo-stage]').__level?.status === 'playing');
+    let s = await L();
+    assert.equal(s.gl, 1, 'one WebGL context on the page');
+    assert.ok(s.claimed && s.mara, 'the level drives the shared Mara');
+    assert.ok(Math.abs(s.x - 4.5) < 0.1 && Math.abs(s.y - 3) < 0.05, `she starts where the fall lands her: ${s.x}, ${s.y}`);
+    ok('page: the fall lands on the level start, the level plays with the shared renderer and Mara', `1 WebGL context, ${s.adv}`);
+    await page.focus('[data-demo-stage] canvas');
+    await page.keyboard.down('ArrowRight');
+    await page.waitForFunction(() => document.querySelector('[data-demo-stage]').__level._debug.game.player.x > 6);
+    await page.keyboard.up('ArrowRight');
+    await shot(page, 'p2-nivel');
+    ok('page: the page keyboard (src/core/input.js) drives her', `x ${(await L()).x.toFixed(2)}`);
+    await page.keyboard.press('Escape');
+    s = await L(); assert.equal(s.status, 'paused'); assert.equal(s.state, 'paused');
+    ok('page: Esc pauses (stage state paused)');
+    await page.click('[data-demo-skip]');
+    await page.waitForFunction(() => window.__adventure?.scene === 'liana' || window.__adventure?.scene !== 'nivel');
+    await page.waitForTimeout(6000);
+    s = await L();
+    await shot(page, 'p3-liana');
+    ok('page: skip → the story moves on', `${s.adv}, level ${s.status}, Mara held by the level: ${s.claimed}`);
+    await page.evaluate((y) => scrollTo(0, y), top);
+    await page.waitForFunction(() => window.__adventure?.scene === 'nivel');
+    await page.waitForTimeout(6000);
+    s = await L();
+    assert.ok(s.claimed && Math.abs(s.x - 70.25) < 0.05, `back in the level she stands at the edge: ${JSON.stringify(s)}`);
+    await shot(page, 'p4-back');
+    assert.deepEqual(errors, []);
+    ok('page: back in the level she is the level\'s again at the edge; no page errors');
+    await ctx.close();
+  }
+
   // ============================================================ beauty shots, high tier (each part of the level)
   if (only === 'beauty') {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
