@@ -65,6 +65,7 @@ async function mountPageGame(ctx, { container: stage, onEvent }) {
     switch (type) {
       case 'started': case 'resumed': case 'restarted':
         stage.dataset.state = 'playing';
+        pauseButton(true);
         clearTopBar();
         complete.hidden = true;
         canvas.tabIndex = 0;
@@ -73,6 +74,7 @@ async function mountPageGame(ctx, { container: stage, onEvent }) {
         break;
       case 'paused':
         stage.dataset.state = 'paused';
+        pauseButton(false); // («Continuar la prueba» is the way back: no «Pausa» that does nothing, QA m13)
         break;
       case 'won':
         stage.dataset.state = 'complete';
@@ -122,6 +124,13 @@ async function mountPageGame(ctx, { container: stage, onEvent }) {
       if (more) requestAnimationFrame(tick);
       else pumping = false;
     });
+  }
+
+  function pauseButton(shown) {
+    const b = stage.querySelector('[data-demo-pause]');
+    if (!b) return;
+    if (!shown && b === document.activeElement) start.focus({ preventScroll: true });
+    b.hidden = !shown;
   }
 
   // the level's chips (goal, rope hint) sit under the stage's key bar when that bar is at the top (touch layouts)
