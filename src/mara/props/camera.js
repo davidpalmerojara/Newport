@@ -28,7 +28,7 @@ export function createCameraProp({ scale = 1 } = {}) {
   add(new CylinderGeometry(0.019, 0.019, 0.004, 24), glass, 0.012, 0, 0.056, Math.PI / 2);
   add(new BoxGeometry(0.062, 0.042, 0.003), glass, 0.012, 0.004, -0.0245);             // LCD
   add(new RoundedBoxGeometry(0.018, 0.064, 0.012, 2, 0.005), leather, -0.056, -0.004, 0.026); // front grip
-  root.add(makeSocket('SOCKET_Grip', new Vector3(-0.072, -0.006, 0.004), new Vector3(1, 0, 0.15), new Vector3(0, 1, 0)));
+  root.add(makeSocket('SOCKET_Grip', new Vector3(-0.072, -0.01, 0.0), new Vector3(1, 0, 0.15), new Vector3(0, 1, -0.75)));
   root.add(makeSocket('SOCKET_Support', new Vector3(0.016, -0.05, 0.02), new Vector3(0, 1, 0), new Vector3(0, 0, 1)));
   const eye = new Object3D(); eye.name = 'SOCKET_Eye'; eye.position.set(0.012, 0.004, -0.03); root.add(eye);
   const lens = new Object3D(); lens.name = 'SOCKET_Lens'; lens.position.set(0.012, 0, 0.06); root.add(lens);

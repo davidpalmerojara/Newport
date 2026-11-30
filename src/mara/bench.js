@@ -44,7 +44,7 @@ function block(x0, x1, z0, z1, h, color = '#8f8a7c') {
   return { x0, x1, z0, z1, h };
 }
 const ledge = block(-3.4, -1.6, -1.0, 1.0, 0.5);
-const tower = block(-1.4, -0.25, -3.4, -2.2, 1.5, '#7f7a6c');
+const tower = block(-1.4, -0.05, -3.4, -2.2, 1.5, '#7f7a6c');
 const blocks = [ledge, tower];
 function groundAt(x, z) {
   let y = 0;
@@ -64,15 +64,15 @@ const deskG = new THREE.Group(); scene.add(deskG);
   }
 }
 const seat = createSeat({ height: 0.46 });
-seat.position.set(DESK.x, 0, 0.0);
+seat.position.set(DESK.x, 0, 0.15);
 seat.rotation.y = Math.PI; // SEAT_Top +Z → she faces −Z
 scene.add(seat);
 const laptop = createLaptopProp();
-laptop.position.set(DESK.x - 0.02, DESK.top, DESK.z + DESK.d / 2 - 0.17);
+laptop.position.set(DESK.x - 0.02, DESK.top, DESK.z + DESK.d / 2 - 0.13);
 scene.add(laptop);
 
 // tower + rope
-const rope = createRope({ top: new THREE.Vector3(0.12, 5.0, -2.8), length: 4.85, sway: 0.05 });
+const rope = createRope({ top: new THREE.Vector3(0.28, 5.0, -2.8), length: 4.85, sway: 0.05 });
 scene.add(rope.object3d);
 const beam = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, 0.12), mat('#5b4a3a')); beam.position.set(-0.3, 5.05, -2.8); scene.add(beam);
 
@@ -108,7 +108,7 @@ function logEvt(e, d) {
   log.textContent = (line + '\n' + log.textContent).slice(0, 4000);
 }
 
-const SEAT_POINT = new THREE.Vector3(DESK.x, 0.46, 0.0);
+const SEAT_POINT = new THREE.Vector3(DESK.x, 0.46, 0.15);
 function laptopKeys() {
   laptop.updateMatrixWorld(true);
   return { L: laptop.getObjectByName('KEYS_L'), R: laptop.getObjectByName('KEYS_R') };
@@ -130,17 +130,17 @@ const SCRIPTS = {
     ],
   },
   liana: {
-    at: [P(-0.55, 1.5, -2.8), Math.PI / 2], steps: [
+    at: [P(-0.6, 1.5, -2.8), Math.PI / 2], steps: [
       ['grabLiana', { rope: rope.curve }], ['descendLiana', { rope: rope.curve, speed: 0.55, until: 0.55 }], ['letGoLand', { rope: rope.curve }], ['idle', {}, 1.0],
     ],
   },
   desk: {
-    at: [P(1.2, 0, 1.4), Math.PI * 0.75], steps: [
+    at: [P(1.3, 0, -0.15), Math.PI / 2], steps: [
       ['sitDown', { seat: SEAT_POINT, yaw: Math.PI }], ['type', { keys: laptopKeys, screen: P(DESK.x - 0.02, 0.92, DESK.z - 0.05), laptop }, 4.5],
       ['think', {}], ['type', { keys: laptopKeys, laptop }, 2.5], ['glance', {}], ['closeLaptop', { laptop }], ['standUp', {}], ['idle', {}, 1],
     ],
   },
-  sit: { at: [P(DESK.x, 0, 0.75), Math.PI], steps: [['sitDown', { seat: SEAT_POINT, yaw: Math.PI }], ['idle', {}, 0.1], ['standUp', {}], ['idle', {}, 0.6]] },
+  sit: { at: [P(DESK.x, 0, -0.15), Math.PI], steps: [['sitDown', { seat: SEAT_POINT, yaw: Math.PI }], ['idle', {}, 0.1], ['standUp', {}], ['idle', {}, 0.6]] },
 };
 // single actions reuse the sequence that sets them up
 const SINGLE = {

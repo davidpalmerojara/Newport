@@ -452,7 +452,9 @@ export class Mara {
   }
   _runAction(dt) {
     if (!this.action && this.autoIdle && this.actions.idle) {
-      this.action = { name: 'idle', gen: this.actions.idle(this, { auto: true }), resolve: () => {}, opts: {}, t: 0, auto: true };
+      // a posture that holds her (hanging on the rope, seated) has its own idle
+      const gen = this._hold ? this._hold() : this.actions.idle(this, { auto: true });
+      this.action = { name: 'idle', gen, resolve: () => {}, opts: {}, t: 0, auto: true };
     }
     const a = this.action;
     if (!a) return;
@@ -603,7 +605,7 @@ export class Mara {
     // pelvis drop so both ankles are reachable with soft knees
     let need = 0;
     for (const f of b.feet) {
-      b.ankleTarget(f, f.ankle);
+      if (f.ankleAt) f.ankle.copy(f.ankleAt); else b.ankleTarget(f, f.ankle);
       if (f.w * w < 0.5 || f.free) continue;
       // a swinging leg just bends: it only asks the pelvis to come down near lift-off / contact
       const k = f.swing ? 1 - sstep(0.04, 0.2, f.swing.u) * (1 - sstep(0.72, 0.96, f.swing.u)) : 1;
@@ -636,6 +638,7 @@ export class Mara {
       up.getWorldPosition(_v2);
       _v.copy(_v2).lerp(f.ankle, 0.5).addScaledVector(_f, 0.6 * s).addScaledVector(_l, f.sgn * 0.06 * s);
       if (f.pole) _v.lerp(f.pole, f.poleW ?? 1);
+      if (f.ankleAt) { twoBoneIK(up, lo, ft, f.ankle, _v, fw, 0.9995); if (f.footQuat) setWorldQuat(ft, f.footQuat, fw); continue; }
       twoBoneIK(up, lo, ft, f.ankle, _v, fw, 0.9995);
       // foot orientation: yaw + pitch over the rest (flat) orientation
       _yawQ.setFromAxisAngle(UP, f.yaw);

@@ -9,7 +9,7 @@ export const T_CORE = {
   walk: { speed: 1.15, accel: 0.55, stopDist: 0.5, stepHeight: 0.085 },
   turn: { chunk: 1.25, lead: 0.38, trail: 0.32, height: 0.06, anticipation: 0.16 },
   settle: { dur: 0.32, height: 0.05, tol: 0.035 },
-  jump: { anticipation: 0.34, push: 0.15, hop: 1.35, contactGap: 0.085, absorb: 0.2, recover: 0.6 },
+  jump: { anticipation: 0.34, push: 0.15, hop: 1.35, contactGap: 0.085, absorb: 0.16, recover: 0.5 },
   land: { absorb: 0.18, recover: 0.55 },
 };
 
@@ -99,7 +99,8 @@ export function* walkTo(m, opts = {}) {
     const side0 = new Vector3();
     const start = b.pos.clone();
     const vMax = T.speed * s;
-    const L = (0.34 + 0.22 * T.speed) * s;               // step length
+    let L = (0.34 + 0.22 * T.speed) * s;                 // step length
+    if (S < 2 * L) L = Math.max(0.22 * s, S / 2);         // short hops: two short steps, not a lunge
     const acc = vMax / T.accel;
     const stopDist = T.stopDist * s * (T.speed / 1.15);
     const dec = (vMax * vMax) / (2 * stopDist);
@@ -122,7 +123,9 @@ export function* walkTo(m, opts = {}) {
       if (S - dist < 1e-4 * s) dist = S;
       const p = _p.copy(start).addScaledVector(dir, dist);
       b.pos.x = p.x; b.pos.z = p.z;
-      b.yaw = dampAngle(b.yaw, heading, 6, dt);
+      // arriving with a final facing: the last steps already curve toward it (the rest is a short step-turn)
+      const pre = opts.face != null ? clamp(wrap(opts.face - heading), -0.6, 0.6) * sstep(1.6 * L, 0.3 * L, S - dist) : 0;
+      b.yaw = dampAngle(b.yaw, heading + pre, 6, dt);
       phase += ds / L;
       b.gait.w = Math.PI * phase + wOff;
       b.gait.kT = clamp(v / (0.75 * vMax), 0, 1);
@@ -140,7 +143,9 @@ export function* walkTo(m, opts = {}) {
         pt.y = m.groundY(pt.x, pt.z, b.pos.y);
         const phase0 = phase;
         const dur = (0.8 * L) / Math.max(v, 0.45 * vMax);
-        swing = b.step(side, pt, b.stanceYaw(side, heading), dur, T.stepHeight * (0.7 + 0.3 * clamp(v / vMax, 0, 1)), () => (phase - phase0) / 0.8);
+        const fy = heading + (opts.face != null ? clamp(wrap(opts.face - heading), -0.6, 0.6) * sstep(1.6 * L, 0.3 * L, S - footS) : 0);
+        if (fy !== heading) { pt.copy(start).addScaledVector(dir, footS).addScaledVector(left(fy, side0), (side === 'L' ? 1 : -1) * GEOM.stance * s); pt.y = m.groundY(pt.x, pt.z, b.pos.y); }
+        swing = b.step(side, pt, b.stanceYaw(side, fy), dur, T.stepHeight * (0.7 + 0.3 * clamp(v / vMax, 0, 1)), () => (phase - phase0) / 0.8);
         nextStep = Math.floor(phase) + 1;
         side = other(side);
       }
@@ -152,7 +157,7 @@ export function* walkTo(m, opts = {}) {
     for (const f of b.feet) f.heelRise = 0;
     b.gait.kT = 0;
     m._emit('arrive', { position: b.pos.clone() });
-    yield* settleFeet(m, { yaw: heading });
+    yield* settleFeet(m, { yaw: b.yaw });
     // arrival: weight settles, a breath
     m.look.action = opts.face != null ? null : eyePoint(m, dir, 4, -0.1, new Vector3());
     yield* arrivalSettle(m);
@@ -226,6 +231,14 @@ export function* lookAround(m, opts = {}) {
 export function* idle(m, opts = {}) {
   const b = m.body, R = m.random;
   const duration = opts.duration ?? Infinity;
+  if (m._hold) {
+    // hanging / seated: that posture's own idle
+    const g = m._hold();
+    g.next();
+    let t = 0;
+    try { while (t < duration) { const dt = yield; t += dt; g.next(dt); } } finally { g.return(); }
+    return;
+  }
   const marks = opts.landmarks ? opts.landmarks.map((l) => (l.isVector3 ? { position: l, weight: 1 } : l)) : null;
   let t = 0, nextShift = lerp(1.5, 3.5, R()), nextVariant = opts.auto ? lerp(2.5, 4, R()) : lerp(1.0, 2.0, R());
   let variant = null, last = null, lastMark = null;
@@ -387,7 +400,7 @@ export function* jumpDown(m, opts = {}) {
   const g = 9.81 * s;
   const vy0 = T.hop * s;
   const flightT = (vy0 + Math.sqrt(vy0 * vy0 + 2 * g * H)) / g;
-  const absorbA = clamp(0.06 + 0.11 * (H / s) + 0.05 * (D / s), 0.07, 0.26);
+  const absorbA = clamp(0.035 + 0.09 * (H / s) + 0.03 * (D / s), 0.05, 0.22);
   const p0 = b.pos.clone();
   const look = new Vector3().copy(to).addScaledVector(UP, 0.15 * s);
   // pose parameters animated below and read by the layer
@@ -401,8 +414,8 @@ export function* jumpDown(m, opts = {}) {
       // pelvis: down for the crouch / absorb, forward with the drive
       T2.hips(0, -0.1 * c - absorbA * ab + 0.03 * d, 0.02 * d - 0.02 * c);
       T2.s('Hips', 0.18 * c + 0.12 * ab, 0, 0);
-      T2.s('Spine', 0.28 * c - 0.06 * d + 0.05 * a + 0.3 * ab, 0, 0);
-      T2.s('Chest', 0.1 * c - 0.08 * d - 0.04 * a + 0.12 * ab, 0, 0);
+      T2.s('Spine', 0.28 * c - 0.06 * d + 0.05 * a + 0.2 * ab, 0, 0);
+      T2.s('Chest', 0.1 * c - 0.08 * d - 0.04 * a + 0.06 * ab, 0, 0);
       T2.s('Neck', -0.05 * c + 0.06 * a - 0.05 * ab);
       T2.s('Head', -0.12 * c + 0.03 * d + 0.12 * a - 0.12 * ab);
       for (const side of ['L', 'R']) {
@@ -410,7 +423,7 @@ export function* jumpDown(m, opts = {}) {
         // arms: back in the crouch, swing forward-up on the drive, open for balance in the air, forward on contact
         T2.s(`Shoulder.${side}`, 0, 0, 0.06 * d + 0.08 * a);
         T2.s(`UpperArm.${side}`, 0.75 * c * sg - 1.0 * d * sg - 0.35 * a - 0.55 * ab,
-          0.15, -0.58 + 0.1 * c + 0.35 * d + 0.95 * a * sg + 0.25 * ab);
+          0.15, -0.58 + 0.1 * c + 0.3 * d + 0.62 * a * sg + 0.2 * ab);
         T2.s(`LowerArm.${side}`, 0.3 + 0.15 * c + 0.35 * d + 0.25 * a + 0.35 * ab, 0.25, 0);
         T2.s(`Hand.${side}`, 0.1 - 0.15 * a, 0, 0.1);
       }
