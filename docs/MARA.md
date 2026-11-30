@@ -129,7 +129,8 @@ under her ankles.
 | `shoot` | `count` | `shutter {position, target}` | held beat, 3 cm / 5° recoil |
 | `putAwayCamera` | | `camera:away` | lower, left hand lets go, stow, hand back |
 | `grabLiana` | `rope` (Curve), `speed` (approach, 1.2) | `grab:rope` | walks to 0.36 m from the rope (no arrival pause), reaches (through the front), grips, hops on, wraps the legs; then hangs (idle = hang) |
-| `descendLiana` | `rope`, `speed` (0.5 m/s), `until` (feet height to stop at, 0.45) | `release:handL/R`, `grip:handL/R` | hand over hand: each hand holds 80 % of a 0.5 m cycle, re-grips 0.4 m lower; body pulses with the changes; legs clamp the rope |
+| `descendLiana` | `rope`, `speed` (0.5 m/s), `until` (feet height to stop at, 0.45), `fromHang` / `startT` (start already hanging, both hands at fraction `startT` of the rope, default 0.42 = liana.json `grip_t`), `yaw` | `grab:rope {fromHang}`, `release:handL/R`, `grip:handL/R` | hand over hand: each hand holds 80 % of a 0.5 m cycle, re-grips 0.4 m lower; body pulses with the changes; legs clamp the rope |
+| `hang` | `rope`, `startT`, `yaw`, `duration` (∞) | (`grab:rope` if it starts the hang) | holds on: gentle pendulum about the hands, loose legs; starts hanging at `startT` if she is not on this rope yet. Also the idle while she hangs between actions |
 | `letGoLand` | `rope` | `release:rope`, `contact:*`, `land` | hands off, small push away, fall, left then right foot, absorb |
 | `sitDown` | `seat` (seat surface centre), `yaw` (facing when seated), `approach` (0.3), `screen`, `instant` (start already seated) | `seated` | walks to the seat front facing away, looks back, right hand feels for the seat, pelvis back then down, counter-lean, settle bounce, hands to thighs, one foot slides forward |
 | `type` | `laptop` (uses `KEYS_L`/`KEYS_R` + `userData.keySize`) or `keys: {L, R}` (Object3D / Vector3), `screen`, `duration` (∞) | `key {side}` | hands hover 2.2 cm over keys picked around each zone, wrist taps (1.2 cm dip + wrist tilt), words of 3–7 strokes, spaces, pauses 0.25–1.8 s with a nod |
@@ -138,6 +139,15 @@ under her ankles.
 | `standUp` | | `standing` | one foot back, lean, push off the thighs, pelvis forward then up, settle |
 
 Common events: `action:start`, `action:end {name, interrupted}`.
+
+### Ropes
+`rope` is a `THREE.Curve` in world space (getPointAt(0) = top, 1 = bottom) **or a provider `(t) => Curve`**, read
+every frame: `t` is the scrub time while scrubbing (the same `t` your `tick(t)` gets), Mara's own clock otherwise (for
+live play, close over your own clock instead). Points may move every frame, and the provider may return a different
+curve mid-way (e.g. the game's exit rope → the diorama's `liana.json` tube): positions along the rope are kept as
+**fractions** of it, so a curve of another length keeps her at the same relative spot (make the two curves meet where
+you switch, or she jumps with them). The level hand-off: `descendLiana({ rope, fromHang: true, startT: grip_t, yaw })`
+→ `letGoLand()`; scrubbed: `mara.scrub([['descendLiana', {...}], ['letGoLand', {}]], t, { from, tick, key })`.
 
 ## Props (sockets)
 A socket is an Object3D named `SOCKET_*`: origin = centre of the glove's grip; local **−Z** = palm direction (into the
@@ -188,8 +198,12 @@ const { duration } = mara.scrub(beat, progress * TOTAL, sopts);
   ends seated or holding the camera should keep scrubbing, or `teleport` into the next beat's start).
 - Starting a beat in a posture: `['sitDown', { seat, yaw, instant: true }]` as the first step starts her seated
   (e.g. `closeLaptop` → `standUp` → `walkTo`).
+- **Hang idle while scrubbing:** when the scroll rests on a hanging frame for 0.3 s, a gentle pendulum about the hands,
+  loose legs and a small head move fade in (on Mara's clock, via `update(dt)`), and fade out as soon as the scroll moves.
+  `opts.alive: false` turns it off.
 - The coordinator's beats, all verified in the bench (`?script=` + `bench.scrubSheet`): `jumpDown` (hero intro),
-  `fall` (into the level), `grabLiana` + `descendLiana` + `letGoLand`, `takeOutCamera` + `aimCamera` + `shoot`,
+  `fall` (into the level), `grabLiana` + `descendLiana` + `letGoLand`, `descendLiana{fromHang}` + `letGoLand` (rope provider
+that switches curve at 2.5 s, bench `hangDescend`), `takeOutCamera` + `aimCamera` + `shoot`,
   `sitDown{instant}` + `closeLaptop` + `standUp` + `walkTo`. Free-running actions (`idle`, `type`, `think`, `glance`,
   `lookAround`) stay time-based with `play`.
 
@@ -215,7 +229,7 @@ const { duration } = mara.scrub(beat, progress * TOTAL, sopts);
 
 ## Bench
 Serve the repo root (`python3 -m http.server 5610`) and open `/production/mara-bench.html?script=desk`
-(scripts: walk, turn, jumpDown, land, idle, fidget, lookAround, glance, camera, liana, desk, deskEnd, sit, fall, fallAir, game). Buttons play a
+(scripts: walk, turn, jumpDown, land, idle, fidget, lookAround, glance, camera, liana, desk, deskEnd, hangDescend, sit, fall, fallAir, game). Buttons play a
 sequence or jump to one action; the slider scrubs by deterministic re-simulation; overlay = planted-foot trail (blue L,
 red R, yellow = slid > 3 mm in a frame) and hand targets (green). `window.bench.sheet(script, opts)` renders contact
 sheets and returns metrics (foot slide, hand-target error per action, events) for Playwright;
