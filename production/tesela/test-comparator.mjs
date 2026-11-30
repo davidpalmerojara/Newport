@@ -158,7 +158,7 @@ try {
     assert.match(await page.locator('.tc-layer-webp img').getAttribute('src'), new RegExp(`${img.modes.equalQuality.webp.file.split('/').pop()}$`));
     step(`mode «Misma calidad»: ${(await labels(page)).w}; headline: «${await page.locator('.tc-headline').textContent()}»`);
     await page.locator('.tc-more-summary').click();
-    assert.match(await page.locator('.tc-headline').textContent(), /un 52 % más que/);
+    assert.ok((await page.locator('.tc-headline').textContent()).includes(`un ${Math.round(((img.modes.equalQuality.webp.bytes - img.tesela.bytes) / img.tesela.bytes) * 100)} % más que`), 'headline percentage');
     const more = await page.locator('.tc-more').textContent();
     for (const v of [img.modes.equalQuality.webp.metrics.ssim_y, img.tesela.metrics.ssim_y]) assert.ok(more.includes(new Intl.NumberFormat('es-ES', { minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(v)), 'SSIM-Y in details');
     assert.match(more, /La WebP más pequeña|El archivo WebP más pequeño/);

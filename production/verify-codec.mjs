@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Core } from './tesela/tesela-core.mjs';
-import { updatePage } from './tesela/static-fallback.mjs';
+import { updateAll } from './tesela/static-fallback.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sha256 = (b) => crypto.createHash('sha256').update(b).digest('hex');
@@ -123,8 +123,22 @@ async function load(file) {
         `WebP q${EQ.quality} ${EQ.bytes} B S2 ${EQ.metrics.ssimulacra2.toFixed(2)} (same quality) — files, sizes and metrics match.`,
     );
   }
+  // The story's photo (art poster) must be the same picture as the comparator's «la foto de Mara»:
+  // same size and, being a lossy WebP of the same render, close to the lossless source.
+  const mara = M.images.find((i) => i.id === 'mara-foto');
+  const poster = path.join(root, 'assets/posters/tesela-photo.webp');
+  if (mara && fs.existsSync(poster)) {
+    const srcOut = path.join(tmp, 'mara.rgba');
+    py('source', path.join(root, mara.source.file), srcOut);
+    const out = path.join(tmp, 'poster.rgba');
+    const d = py('decode', poster, out);
+    assert.deepEqual([d.width, d.height], [mara.width, mara.height], 'story photo and comparator photo differ in size');
+    const m = met.metrics(new Uint8Array(fs.readFileSync(srcOut)), new Uint8Array(fs.readFileSync(out)), mara.width, mara.height);
+    assert.ok(m.psnr >= 34 && m.ssimulacra2 >= 70, `story photo is not the comparator's source (PSNR ${m.psnr.toFixed(2)}, S2 ${m.ssimulacra2.toFixed(2)})`);
+    console.log(`Story photo assets/posters/tesela-photo.webp is the comparator's source (PSNR ${m.psnr.toFixed(2)} dB, SSIMULACRA2 ${m.ssimulacra2.toFixed(2)}).`);
+  }
   fs.rmSync(tmp, { recursive: true, force: true });
-  assert.ok(updatePage(M, { check: true }), 'tesela.html static fallback is stale: node production/tesela/static-fallback.mjs');
+  assert.ok(updateAll(M, { check: true }), 'static comparator fallback (tesela.html / index.html) is stale: node production/tesela/static-fallback.mjs');
   execFileSync(process.execPath, [path.join(root, 'production/tesela/build-component.mjs'), '--check'], { stdio: 'inherit' });
   console.log('Comparator manifest verified; tesela.html fallback and runtime bundle are up to date.');
 }
