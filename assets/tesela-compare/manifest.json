@@ -1,0 +1,288 @@
+{
+  "schema": 1,
+  "generated": "2026-11-30T11:08:35.654Z",
+  "generator": "production/tesela/build-compare.mjs",
+  "paths": "Relative to this manifest.",
+  "tesela": {
+    "repo": "https://github.com/davidpalmerojara/tesela",
+    "commit": "b790d0bf4afdd57529a55a5c5e339202f80857e7",
+    "commitDate": "2026-11-17T15:17:09+00:00",
+    "wasmCommit": "b790d0bf4afdd57529a55a5c5e339202f80857e7",
+    "crateVersion": "0.1.1",
+    "encoder": {
+      "file": "production/tesela/tesela.wasm",
+      "web": "tesela.wasm",
+      "bytes": 925267,
+      "from": "tesela/web/tesela.wasm",
+      "sha256": "01a946b74abde300f8f89b774ed2e860ae8d503b74eb9d1c47a5541781673166",
+      "call": "Core.encode(rgba, w, h, quality, effort, tune) — single thread"
+    },
+    "decoder": {
+      "file": "tesela-dec.wasm",
+      "from": "tesela/web/tesela-dec.wasm",
+      "bytes": 550090,
+      "sha256": "e54cd57ed3a2a1141ded2ab38c41734d9aa778df760e1323a8685cf059cef124"
+    },
+    "metrics": "Core.metrics → tsl_metrics (src/metrics.rs, src/ssim2.rs): SSIMULACRA2, PSNR RGB, PSNR-Y, SSIM-Y against the lossless source"
+  },
+  "webp": {
+    "encoder": "libwebp 1.6.0 via Pillow 12.3.0",
+    "libwebp": "1.6.0",
+    "pillow": "12.3.0",
+    "options": "quality = q, method = 6; every other option at libwebp defaults (lossy VP8, 4:2:0)",
+    "decoder": "libwebp 1.6.0 via Pillow (for the metrics; your browser decodes the shown files with its own WebP decoder)",
+    "search": "Every integer quality 0..100 encoded and measured; no interpolation."
+  },
+  "rules": {
+    "equalSize": {
+      "es": "La WebP de mayor calidad cuyo archivo no pesa más que el de Tesela.",
+      "en": "The highest-quality WebP whose file is no larger than the Tesela file."
+    },
+    "equalQuality": {
+      "es": "El archivo WebP más pequeño cuyo SSIMULACRA2 es igual o mayor que el de Tesela.",
+      "en": "The smallest WebP file whose SSIMULACRA2 is equal to or higher than Tesela’s."
+    }
+  },
+  "readme": {
+    "url": "https://github.com/davidpalmerojara/tesela#results",
+    "commit": "b790d0bf4afdd57529a55a5c5e339202f80857e7",
+    "metric": "BD-rate against WebP (libwebp 1.6, method 6) at equal SSIMULACRA2; negative = fewer bytes",
+    "rows": [
+      {
+        "set": "CLIC 2020",
+        "images": "41 fotos de 2,2 MP / 41 photos, 2.2 MP",
+        "tesela": -39.3,
+        "avif": -29.6,
+        "jxl": -22.2
+      },
+      {
+        "set": "Kodak",
+        "images": "24 fotos de 768×512 / 24 photos, 768×512",
+        "tesela": -33.3,
+        "avif": -26.3,
+        "jxl": -12.1
+      },
+      {
+        "set": "DIV2K",
+        "images": "50 fotos de 2,7 MP / 50 photos, 2.7 MP",
+        "tesela": -38.9,
+        "avif": -34.4,
+        "jxl": -20.3
+      },
+      {
+        "set": "capturas de pantalla / screenshots",
+        "images": "9",
+        "tesela": -61,
+        "avif": -54.3,
+        "jxl": -36
+      },
+      {
+        "set": "ilustraciones / illustrations",
+        "images": "6",
+        "tesela": -64.2,
+        "avif": -56,
+        "jxl": 9.5
+      }
+    ]
+  },
+  "links": {
+    "tool": "https://tesela.davidpalmero.dev/",
+    "github": "https://github.com/davidpalmerojara/tesela"
+  },
+  "images": [
+    {
+      "id": "relieve",
+      "title": {
+        "es": "Relieve de Tesela",
+        "en": "Tesela relief"
+      },
+      "alt": {
+        "es": "Relieve de Tesela a partir de la escena de Mara Vey, renderizado en Blender",
+        "en": "Tesela relief from the Mara Vey scene, rendered in Blender"
+      },
+      "credit": "Render de Blender del propio portfolio (David Palmero Jara)",
+      "licence": "Obra propia del portfolio",
+      "width": 1000,
+      "height": 800,
+      "source": {
+        "file": "assets/art/image-original.webp",
+        "kind": "webp-lossless",
+        "bytes": 352122,
+        "sha256": "5800ac8b193c4b40226224526c6d2921587bfcd7549f1467aa20bf21e0682d1c",
+        "rgbaSha256": "b6f981b2ba723b6ada0cfbaf2739ef162c70dffc38b72b7432cb466d2cc4baaf"
+      },
+      "original": {
+        "file": "relieve/original.webp",
+        "bytes": 352122,
+        "note": "Copia sin pérdida de la fuente; solo para descargar, nunca se compara su tamaño."
+      },
+      "tesela": {
+        "file": "relieve/tesela-q82.tsl",
+        "bytes": 21073,
+        "sha256": "35741e6e8e0c1bc4a958f68435f5c5d359ca877b4ec32d77cf067810bf61e694",
+        "quality": 82,
+        "effort": 4,
+        "tune": "balanced",
+        "formatVersion": 2,
+        "chroma": "4:2:0",
+        "tile": 1024,
+        "tools": 0,
+        "encodeMsBuild": 4420,
+        "decodedSha256": "e586cf015dcc1f171fff72e107e1be54166e9cb2e4ea6cf2f9c4bcacccd91300",
+        "metrics": {
+          "ssimulacra2": 79.4978623852201,
+          "psnr": 41.30318816399129,
+          "psnr_y": 42.77117655163344,
+          "ssim_y": 0.9931789088884553
+        },
+        "fallback": {
+          "file": "relieve/tesela-q82.decoded.webp",
+          "bytes": 202048,
+          "note": "WebP sin pérdida, píxel a píxel igual a la decodificación de Tesela. Solo se usa si WebAssembly falla."
+        }
+      },
+      "modes": {
+        "equalSize": {
+          "webp": {
+            "file": "relieve/webp-q57.webp",
+            "bytes": 20852,
+            "sha256": "fb99d36eb01e09b36cd38d0de9273f45363cdfcb0ad6f8a19dabef8e32e338c9",
+            "quality": 57,
+            "method": 6,
+            "metrics": {
+              "ssimulacra2": 56.615655917684435,
+              "psnr": 36.610489735943695,
+              "psnr_y": 37.87484792976055,
+              "ssim_y": 0.9812742561962264
+            }
+          },
+          "webpVsTeselaBytesPct": -1,
+          "nextLarger": {
+            "quality": 58,
+            "bytes": 21190,
+            "metrics": {
+              "ssimulacra2": 68.65631807155839,
+              "psnr": 38.02188265433109,
+              "psnr_y": 39.660752061155016,
+              "ssim_y": 0.9882868584574308
+            }
+          }
+        },
+        "equalQuality": {
+          "webp": {
+            "file": "relieve/webp-q83.webp",
+            "bytes": 31980,
+            "sha256": "3d07e61543979dde70b981309dd2d513206aca177066b04965b587dcb2f39558",
+            "quality": 83,
+            "method": 6,
+            "metrics": {
+              "ssimulacra2": 81.298824663685,
+              "psnr": 41.57651532681626,
+              "psnr_y": 44.405007881919964,
+              "ssim_y": 0.9951357114753803
+            }
+          },
+          "webpVsTeselaBytesPct": 51.8
+        }
+      },
+      "sweep": "relieve/webp-sweep.json"
+    },
+    {
+      "id": "kodim23",
+      "title": {
+        "es": "Kodak 23 (loros)",
+        "en": "Kodak 23 (parrots)"
+      },
+      "alt": {
+        "es": "Dos loros de colores vivos, imagen 23 del conjunto de pruebas Kodak",
+        "en": "Two brightly coloured parrots, image 23 of the Kodak test set"
+      },
+      "credit": "Eastman Kodak, Kodak PhotoCD PCD0992 (kodim23). Copia: tesela/web/compare/sample.png",
+      "licence": "Imagen de prueba de Kodak muy usada en investigación de compresión. El README de Tesela la redistribuye (es la única imagen de prueba que redistribuye); la afirmación habitual de que Kodak la publicó para uso sin restricciones no se pudo comprobar desde este entorno.",
+      "width": 768,
+      "height": 512,
+      "source": {
+        "file": "production/tesela/sources/kodim23.png",
+        "kind": "png",
+        "bytes": 557596,
+        "sha256": "e3111a2fd4da24af15d6459ef9eacfe54106b38e27b4a21821b75c3f5d2d5baf",
+        "rgbaSha256": "c3b1252504d7aaf3c6b6b12bc037aefae380ec4574b565fb84ce6d99e9158b36"
+      },
+      "original": {
+        "file": "kodim23/original.webp",
+        "bytes": 422106,
+        "note": "Copia sin pérdida de la fuente; solo para descargar, nunca se compara su tamaño."
+      },
+      "tesela": {
+        "file": "kodim23/tesela-q82.tsl",
+        "bytes": 21008,
+        "sha256": "a72b22b2e955f4391581d98a5bd2b7fc16f416ff24a52006e6d855046133d6e9",
+        "quality": 82,
+        "effort": 4,
+        "tune": "balanced",
+        "formatVersion": 2,
+        "chroma": "4:4:4",
+        "tile": 1024,
+        "tools": 0,
+        "encodeMsBuild": 5676,
+        "decodedSha256": "8f0e6aa12d6e25130f0b10c5f006bb9253c5cbaf55050ad3b3caf4902f9ce226",
+        "metrics": {
+          "ssimulacra2": 77.90990646533123,
+          "psnr": 39.000234859320955,
+          "psnr_y": 40.41253214873958,
+          "ssim_y": 0.9604775912100699
+        },
+        "fallback": {
+          "file": "kodim23/tesela-q82.decoded.webp",
+          "bytes": 274806,
+          "note": "WebP sin pérdida, píxel a píxel igual a la decodificación de Tesela. Solo se usa si WebAssembly falla."
+        }
+      },
+      "modes": {
+        "equalSize": {
+          "webp": {
+            "file": "kodim23/webp-q71.webp",
+            "bytes": 20938,
+            "sha256": "26c31380667fdab0381c7d0a25c0813067c5afe6a986b44fccbdb93c7a730cc5",
+            "quality": 71,
+            "method": 6,
+            "metrics": {
+              "ssimulacra2": 65.0791902854505,
+              "psnr": 36.294067472831834,
+              "psnr_y": 38.68427769653296,
+              "ssim_y": 0.9457329158287023
+            }
+          },
+          "webpVsTeselaBytesPct": -0.3,
+          "nextLarger": {
+            "quality": 72,
+            "bytes": 21172,
+            "metrics": {
+              "ssimulacra2": 65.51058214161411,
+              "psnr": 36.36372926929646,
+              "psnr_y": 38.75571018240937,
+              "ssim_y": 0.946095359746566
+            }
+          }
+        },
+        "equalQuality": {
+          "webp": {
+            "file": "kodim23/webp-q87.webp",
+            "bytes": 40864,
+            "sha256": "a26a9f4656164d21624b4a01bb339778cf1c017c5229e53c2f2ff35d524a5a9c",
+            "quality": 87,
+            "method": 6,
+            "metrics": {
+              "ssimulacra2": 79.10131289693493,
+              "psnr": 38.981258979319634,
+              "psnr_y": 41.86885257962041,
+              "ssim_y": 0.9656154338695808
+            }
+          },
+          "webpVsTeselaBytesPct": 94.5
+        }
+      },
+      "sweep": "kodim23/webp-sweep.json"
+    }
+  ]
+}
