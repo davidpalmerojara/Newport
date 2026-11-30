@@ -1,216 +1,264 @@
+// Browser review of the portfolio level (src/game) on its standalone test page, production/game-test.html.
+//
+//   node production/build-mara-demo.mjs && node production/review-mara-demo.mjs [--only desktop|shared|mobile]
+//
+// Serves the repository root itself (any free port), drives headless Chromium (playwright; SwiftShader) and checks:
+//   • mount: 'ready', no page errors, no 404, only the files the level needs (assets/game/**) are requested
+//   • a scripted keyboard run through the whole level to the goal ('won'), sampling her position every frame:
+//     no tunnelling (her body never inside solid tiles, no frame-to-frame teleport), no stuck spot
+//   • restart (back at the start, coins reset), skip (at the edge, 'skipped'), pause on window blur / hidden tab /
+//     focus leaving the level (keys go back to the page), Esc pauses and resumes
+//   • the shared-renderer mode (the page's own WebGLRenderer, as the portfolio passes it)
+//   • touch emulation on a portrait phone: the overlay shows, the buttons move and jump her
+// Screenshots (deviceScaleFactor 1) go to $GAME_SHOTS or the scratch folder below.
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
 
-const base = process.env.PORTFOLIO_REVIEW_URL || 'http://localhost:5501';
-const output = new URL('../tmp/review-demo/', import.meta.url);
-mkdirSync(output, { recursive: true });
-const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
-const save = (page, name) => page.screenshot({ path: fileURLToPath(new URL(`${name}.jpg`, output)) });
-const scrollToDescent = (page, fraction) => page.evaluate(fraction => {
-  const stage = document.querySelector('[data-demo-stage]').getBoundingClientRect();
-  const chapter = document.querySelector('.cinema').getBoundingClientRect();
-  const header = document.querySelector('.site-header').offsetHeight;
-  const start = stage.bottom + scrollY - header - stage.height * .89;
-  const end = chapter.top + scrollY - header;
-  scrollTo({ top: start + (end - start) * fraction, behavior: 'instant' });
-}, fraction);
+const require = createRequire(import.meta.url);
+let playwright;
+try { playwright = require('playwright'); } catch { playwright = require('/opt/node22/lib/node_modules/playwright'); }
+const { chromium, devices } = playwright;
 
-const showMosaic = page => page.evaluate(() => {
-  const chapter = document.querySelector('.cinema');
-  const sticky = chapter.querySelector('.cinema-sticky');
-  const header = document.querySelector('.site-header').offsetHeight;
-  scrollTo({ top: chapter.getBoundingClientRect().top + scrollY - header + (chapter.offsetHeight - sticky.offsetHeight) * .99, behavior: 'instant' });
+const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
+const shots = process.env.GAME_SHOTS || '/tmp/claude-0/-home-user-rollercoastergame/8946d022-efb6-5bc6-b911-4e854715e542/scratchpad/game-shots';
+fs.mkdirSync(shots, { recursive: true });
+const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
+
+// ---------------------------------------------------------------- static server (repo root)
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.glb': 'model/gltf-binary',
+  '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+const server = http.createServer((req, res) => {
+  const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  const f = path.join(root, u);
+  if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' });
+  fs.createReadStream(f).pipe(res);
 });
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}/production/game-test.html`;
+
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const results = [];
+const ok = (name, detail = '') => { const s = `PASS ${name}${detail ? ` — ${detail}` : ''}`; results.push(s); console.log(s); };
+
+async function open(page, query = '') {
+  const errors = [], requests = [];
+  page.on('pageerror', (e) => errors.push(`pageerror ${e.message}`));
+  page.on('crash', () => console.log('PAGE CRASHED'));
+  page.on('close', () => console.log('page closed'));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console ${m.text()}`); });
+  page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
+  page.on('request', (r) => requests.push(r.url()));
+  await page.goto(`${base}${query}`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__events?.some((e) => e.type === 'ready'), null, { timeout: 120000 });
+  return { errors, requests };
+}
+async function shot(page, name) {
+  // headless SwiftShader draws a few frames per second: freeze the level's loop for a still frame, then go on
+  await page.evaluate(() => { window.__game?._debug.freeze(true); window.__game?._debug.flush(); });
+  await page.screenshot({ path: path.join(shots, `${name}.png`), timeout: 120000 });
+  await page.evaluate(() => window.__game?._debug.freeze(false));
+}
+const st = (page) => page.evaluate(() => {
+  const g = window.__game._debug.game, p = g.player;
+  return { x: p.x, y: p.y, vx: p.vx, vy: p.vy, grounded: p.grounded, state: g.state, status: window.__game.status, coins: g.stats.coinsLevel,
+    liana: !!p.liana, falls: g.stats.falls };
+});
+async function hold(page, keys, ms) {
+  for (const k of keys) await page.keyboard.down(k);
+  await page.waitForTimeout(ms);
+  for (const k of keys) await page.keyboard.up(k);
+}
+
+/**
+ * The scripted run: a keyboard "bot" inside the page that dispatches the real key events a player would (window
+ * keydown / keyup, the events the level listens to). It decides once per fixed 120 Hz step (the level's QA step hook),
+ * so the run is the same on a slow headless GPU as on a phone: it holds Right and jumps at the authored take-off
+ * spots, and lets go of the liana on the forward swing. Every step is checked in the page: her body never inside a
+ * solid tile, no step moves her more than 0.5 tile (tunnelling), progress at least every 2.5 s of game time.
+ */
+function scriptedRun(page) {
+  return page.evaluate(() => new Promise((resolve) => {
+    const dbg = window.__game._debug, g = dbg.game, m = g.map;
+    const key = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true }));
+    const plan = [   // take-off x (reached while grounded) → hold Jump for s
+      { at: 13.7, hold: 0.14 },                                                    // the one-tile step
+      { at: 21.6, hold: 0.22 },                                                    // the pool gap
+      { at: 31.3, hold: 0.12 }, { at: 32.4, hold: 0.12 }, { at: 33.4, hold: 0.14 },   // the carved stair
+      { at: 46.7, hold: 0.26 },                                                    // off the ledge onto the liana
+    ];
+    const out = { samples: [], problems: [], t: 0, steps: 0, maxStep: 0 };
+    let next = 0, jumpUntil = -1, released = false, lastX = g.player.x, lastProgT = 0, px = g.player.x, py = g.player.y;
+    key('keydown', 'ArrowRight');
+    dbg.onStep((dt) => {
+      const p = g.player;
+      out.t += dt; out.steps++;
+      if (g.state === 'play') {
+        const d = Math.hypot(p.x - px, p.y - py);
+        out.maxStep = Math.max(out.maxStep, d);
+        if (d > 0.5) out.problems.push(`tunnel ${d.toFixed(2)} at x ${px.toFixed(2)}`);
+        for (const x of [p.x - 0.25, p.x, p.x + 0.25]) for (const y of [p.y + 0.15, p.y + 0.8, p.y + 1.4]) {
+          if (m.isSolid(Math.floor(x), Math.floor(y))) { out.problems.push(`inside solid at ${p.x.toFixed(2)},${p.y.toFixed(2)}`); break; }
+        }
+        if (p.x > lastX + 0.5) { lastX = p.x; lastProgT = out.t; }
+        if (out.t - lastProgT > 2.5) { out.problems.push(`stuck at ${p.x.toFixed(2)},${p.y.toFixed(2)}`); lastProgT = out.t; }
+      } else { lastProgT = out.t; }
+      px = p.x; py = p.y;
+      if (out.steps % 6 === 0) out.samples.push([+out.t.toFixed(2), +p.x.toFixed(2), +p.y.toFixed(2), g.state, p.liana ? 1 : 0]);
+      if (jumpUntil >= 0 && out.t >= jumpUntil) { key('keyup', 'Space'); jumpUntil = -1; }
+      const st = plan[next];
+      if (st && p.grounded && p.x >= st.at && g.state === 'play') { key('keydown', 'Space'); jumpUntil = out.t + st.hold; next++; }
+      if (p.liana && !released && p.liana.th > 0.35 && p.liana.w > 0) { key('keydown', 'Space'); jumpUntil = out.t + 0.2; released = true; }
+      if (g.state === 'clear' || out.t > 60) {
+        key('keyup', 'ArrowRight'); key('keyup', 'Space');
+        dbg.onStep(null);
+        out.clearT = out.t;
+        resolve(out);
+      }
+    });
+  }));
+}
 
 try {
-  const desktop = await browser.newPage({ viewport: { width: 1160, height: 820 }, deviceScaleFactor: .65 });
-  const errors = [];
-  const gameRequests = [];
-  desktop.on('pageerror', error => errors.push(error.message));
-  desktop.on('response', response => { if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`); });
-  desktop.on('request', request => { if (request.url().endsWith('/mara-demo/play.js')) gameRequests.push(request.url()); });
-  let releaseGame;
-  const heldGame = new Promise(resolve => { releaseGame = resolve; });
-  await desktop.route('**/mara-demo/play.js', async route => {
-    await heldGame;
-    await route.continue();
-  });
-  const opening = desktop.locator('#opening-loader');
-  try {
-    await desktop.goto(base, { waitUntil: 'domcontentloaded' });
-    await opening.waitFor();
-    await desktop.waitForFunction(() => document.querySelector('#opening-loader progress').value === 3);
-    assert.ok(await opening.isVisible());
-    assert.ok(await opening.evaluate(dialog => dialog.matches(':modal')));
-    await save(desktop, 'cargando');
-  } finally {
-    releaseGame();
-  }
-  await opening.waitFor({ state: 'hidden' });
-  await desktop.locator('.hero-art canvas[data-scene=live]').waitFor();
-  assert.equal(gameRequests.length, 1);
-  assert.equal(await desktop.locator('[data-demo-stage]').getAttribute('data-state'), 'ready');
-  assert.match(await desktop.locator('.compare-decoded').getAttribute('src'), /^blob:/);
-  const scrollToStage = fraction => desktop.evaluate(fraction => {
-    const top = document.querySelector('[data-demo-stage]').getBoundingClientRect().top + scrollY;
-    scrollTo({ top: top - innerHeight * fraction, behavior: 'instant' });
-  }, fraction);
-  const stage = desktop.locator('[data-demo-stage]');
-  const overlay = desktop.locator('canvas.mara-entry');
-  await scrollToStage(.93);
-  await overlay.waitFor();
-  await save(desktop, 'arco');
-  await scrollToStage(.70);
-  await desktop.waitForFunction(() => Number(document.querySelector('[data-demo-stage]').dataset.drop) > .18);
-  await save(desktop, 'salida');
-  await scrollToStage(1);
-  await overlay.waitFor({ state: 'detached' });
-  await scrollToStage(.93);
-  await overlay.waitFor();
-  await scrollToStage(.46);
-  await desktop.waitForFunction(() => Number(document.querySelector('[data-demo-stage]').dataset.drop) > .2);
-  const halfway = Number(await stage.getAttribute('data-drop'));
-  assert.ok(halfway < 1);
-  assert.equal(await stage.locator('canvas').isVisible(), false);
-  await save(desktop, 'caida');
-  await scrollToStage(.22);
-  await desktop.waitForFunction(() => Number(document.querySelector('[data-demo-stage]').dataset.drop) > .75);
-  await save(desktop, 'aproximacion');
-  await scrollToStage(.09);
-  await desktop.locator('[data-demo-stage][data-drop="1.000"]').waitFor();
-  await overlay.waitFor({ state: 'detached' });
-  await save(desktop, 'aterrizaje');
-  assert.equal(gameRequests.length, 1);
-
-  assert.equal(await stage.getAttribute('data-state'), 'playing');
-  await desktop.keyboard.press('ArrowRight');
-  assert.equal(await stage.locator('canvas').evaluate(canvas => canvas === document.activeElement), true);
-  await desktop.keyboard.press('Escape');
-  const resume = stage.getByRole('button', { name: 'Continuar la prueba' });
-  await resume.waitFor();
-  assert.equal(await resume.evaluate(button => button === document.activeElement), true);
-  await resume.press('Enter');
-  assert.equal(await stage.getAttribute('data-state'), 'playing');
-  assert.equal(await stage.locator('canvas').evaluate(canvas => canvas === document.activeElement), true);
-
-  await desktop.keyboard.down('ArrowRight');
-  try {
-    for (let attempt = 0; attempt < 58 && await stage.getAttribute('data-state') !== 'complete'; attempt++) {
-      await desktop.waitForTimeout(420);
-      await desktop.keyboard.down('Space');
-      await desktop.waitForTimeout(460);
-      await desktop.keyboard.up('Space');
-      if (attempt === 14 || attempt === 26) await save(desktop, `recorrido-${attempt}`);
+  // ============================================================ desktop, own canvas
+  if (!only || only === 'desktop') {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    const { errors, requests } = await open(page, '?q=low');
+    await page.waitForTimeout(800);
+    await shot(page, 'd0-ready');
+    const assetReqs = requests.filter((u) => u.includes('/assets/'));
+    assert.ok(assetReqs.every((u) => u.includes('/assets/game/')), `unexpected asset requests ${assetReqs.filter((u) => !u.includes('/assets/game/'))}`);
+    fs.writeFileSync(path.join(shots, 'requests.txt'), assetReqs.join('\n'));
+    ok('mount desktop', `${assetReqs.length} asset files, ${errors.length} errors`);
+    await page.click('#start');
+    await page.waitForFunction(() => window.__game._debug.game.player.grounded && window.__game.status === 'playing');
+    await page.waitForTimeout(300);
+    await shot(page, 'd1-landed');
+    const s0 = await st(page);
+    assert.ok(Math.abs(s0.x - 4.5) < 0.6 && Math.abs(s0.y - 3) < 0.05, `landed at ${s0.x},${s0.y}`);
+    ok('fromDrop lands on the start', `x ${s0.x.toFixed(2)} y ${s0.y.toFixed(2)}`);
+    const runP = scriptedRun(page);
+    runP.catch(() => {});   // (a failure below must not be masked by this one's rejection when the browser closes)
+    for (const [x, name] of [[12.5, 'd2-step'], [23.5, 'd3-gap'], [33.5, 'd4-stair'], [49, 'd5-liana'], [58, 'd5b-far']]) {
+      await page.waitForFunction((x) => window.__game._debug.game.player.x >= x || window.__game.status !== 'playing', x, { timeout: 120000 })
+        .catch(async (e) => { throw new Error(`never reached x ${x}: ${JSON.stringify(await st(page))}`); });
+      if ((await st(page)).status === 'playing') await shot(page, name);
     }
-  } finally {
-    await desktop.keyboard.up('ArrowRight');
-    await desktop.keyboard.up('Space');
+    const run = await runP;
+    fs.writeFileSync(path.join(shots, 'run-path.json'), JSON.stringify(run.samples));
+    assert.deepEqual(run.problems, [], 'path problems');
+    await page.waitForFunction(() => window.__game.status === 'won', null, { timeout: 60000 });
+    const end = await st(page);
+    ok('scripted run to the goal', `${run.clearT.toFixed(1)} s of game time to the totem, ${end.coins} coins, ${end.falls} falls, `
+      + `${run.steps} steps checked (max ${run.maxStep.toFixed(3)} tile/step), no tunnelling / stuck spot`);
+    await page.waitForTimeout(1200);
+    await shot(page, 'd6-won');
+    const won = await page.evaluate(() => window.__events.find((e) => e.type === 'won')?.detail);
+    assert.ok(won && won.anchors?.liana, 'won event with anchors');
+    assert.ok(Math.abs((await st(page)).x - 70.25) < 0.3, 'she stops at the edge by the rope');
+    assert.ok(await page.locator('.mg-win a[href="https://mara.davidpalmero.dev/"]').isVisible(), 'win panel links the full game');
+    ok('won: victory at the edge, panel with the full-game link');
+
+    await page.click('.mg-win [data-a="restart"]');
+    await page.waitForTimeout(400);
+    let s = await st(page);
+    assert.equal(s.status, 'playing'); assert.equal(s.coins, 0); assert.ok(Math.abs(s.x - 4.5) < 0.6, `restart x ${s.x}`);
+    ok('restart', 'back at the start, coins reset, playing');
+
+    await page.keyboard.press('Escape');
+    s = await st(page); assert.equal(s.status, 'paused');
+    await page.waitForTimeout(200);
+    await shot(page, 'd7-paused');
+    await page.keyboard.press('Escape');
+    s = await st(page); assert.equal(s.status, 'playing');
+    ok('Esc pauses and resumes');
+
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    s = await st(page); assert.equal(s.status, 'paused');
+    await page.click('.mg-pause [data-a="resume"]');
+    s = await st(page); assert.equal(s.status, 'playing');
+    await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+    s = await st(page); assert.equal(s.status, 'paused');
+    await page.evaluate(() => { delete document.hidden; });
+    ok('pause on window blur and on a hidden tab');
+
+    await page.click('.mg-pause [data-a="resume"]');
+    await page.evaluate(() => { const b = document.createElement('button'); b.id = 'outside'; b.textContent = 'fuera'; document.getElementById('log').appendChild(b); });
+    await page.focus('#outside');
+    s = await st(page); assert.equal(s.status, 'paused');
+    const prevented = await page.evaluate(() => { const e = new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true, cancelable: true }); document.getElementById('outside').dispatchEvent(e); return e.defaultPrevented; });
+    assert.equal(prevented, false, 'Space is left to the page while paused');
+    ok('focus leaving the level pauses it; keys are left to the page');
+
+    await page.click('.mg-pause [data-a="skip"]');
+    await page.waitForTimeout(500);
+    s = await st(page);
+    assert.equal(s.status, 'skipped'); assert.ok(Math.abs(s.x - 70.25) < 0.05);
+    await shot(page, 'd8-skipped');
+    ok('skip', 'at the edge by the long liana');
+    assert.deepEqual(errors, []);
+    ok('desktop: no page errors');
+    await ctx.close();
   }
-  const official = stage.getByRole('link', { name: 'Seguir en Mara Vey' });
-  await official.waitFor({ timeout: 10000 }).catch(async error => {
-    await save(desktop, 'sin-meta');
-    console.error('State on timeout:', await stage.getAttribute('data-state'), errors);
-    throw error;
-  });
-  assert.equal(await official.getAttribute('href'), 'https://mara.davidpalmero.dev/');
-  assert.equal(await official.evaluate(link => link === document.activeElement), true);
-  await stage.screenshot({ path: fileURLToPath(new URL('totem.jpg', output)) });
-  await desktop.waitForFunction(() => document.documentElement.classList.contains('cinema-ready'));
-  await scrollToDescent(desktop, .05);
-  await overlay.waitFor();
-  await scrollToDescent(desktop, .56);
-  await desktop.waitForFunction(() => Number(document.querySelector('[data-demo-stage]').dataset.exit) > .45);
-  await save(desktop, 'liana');
-  await scrollToDescent(desktop, -.04);
-  await overlay.waitFor({ state: 'detached' });
-  assert.equal(await stage.getAttribute('data-state'), 'complete');
-  await scrollToDescent(desktop, .08);
-  await overlay.waitFor();
-  await scrollToDescent(desktop, 1);
-  await overlay.waitFor({ state: 'detached' });
-  await showMosaic(desktop);
-  await desktop.locator('.cinema canvas[data-scene="mosaic"]').waitFor();
-  const viewer = desktop.locator('#p-tesela .tesela-comparison');
-  await viewer.scrollIntoViewIfNeeded();
-  const comparison = viewer.getByRole('slider', { name: 'Comparar original y Tesela' });
-  await comparison.waitFor();
-  await comparison.press('ArrowRight');
-  assert.equal(await comparison.inputValue(), '51');
-  assert.match(await desktop.locator('.compare-decoded').getAttribute('src'), /^blob:/);
-  assert.deepEqual(errors, []);
-  await save(desktop, 'visor-tesela');
-  await desktop.close();
-  console.log('Desktop: playable landing, level completion, reversible departure down the vine, and the decoded Tesela viewer.');
 
-  const touchEntry = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await touchEntry.goto(base);
-  await touchEntry.locator('#opening-loader').waitFor({ state: 'hidden' });
-  await touchEntry.locator('.hero-art canvas[data-scene=live]').waitFor();
-  await touchEntry.waitForFunction(async () => Boolean((await import('/mara-entry.js')).maraEntry.hero));
-  assert.equal(await touchEntry.locator('canvas.mara-entry').count(), 0);
-  const scrollTouch = fraction => touchEntry.evaluate(fraction => {
-    const stage = document.querySelector('[data-demo-stage]');
-    scrollTo({ top: stage.getBoundingClientRect().top + scrollY - innerHeight * fraction, behavior: 'instant' });
-  }, fraction);
-  await scrollTouch(.94);
-  await touchEntry.locator('canvas.mara-entry').waitFor();
-  await scrollTouch(.52);
-  await touchEntry.waitForFunction(() => Number(document.querySelector('[data-demo-stage]').dataset.drop) > .23);
-  await save(touchEntry, 'caida-movil');
-  await scrollTouch(.07);
-  await touchEntry.locator('[data-demo-stage][data-state="playing"]').getByRole('button', { name: 'Saltar' }).waitFor();
-  await touchEntry.locator('canvas.mara-entry').waitFor({ state: 'detached' });
-  await save(touchEntry, 'aterrizaje-movil');
-  await touchEntry.waitForFunction(() => document.documentElement.classList.contains('cinema-ready'));
-  await scrollToDescent(touchEntry, .10);
-  await touchEntry.locator('[data-demo-stage][data-exit]').waitFor();
-  await scrollToDescent(touchEntry, .65);
-  await touchEntry.waitForFunction(() => Number(document.querySelector('[data-demo-stage]').dataset.exit) > .52);
-  await save(touchEntry, 'liana-movil');
-  await showMosaic(touchEntry);
-  await touchEntry.locator('.cinema canvas[data-scene="mosaic"]').waitFor();
-  const mobileViewer = touchEntry.locator('#p-tesela .tesela-comparison');
-  await mobileViewer.scrollIntoViewIfNeeded();
-  await mobileViewer.getByRole('slider').waitFor();
-  await save(touchEntry, 'visor-movil');
-  await touchEntry.close();
-  console.log('Mobile: playable landing, touch controls, vine descent, and the decoded Tesela viewer.');
+  // ============================================================ shared renderer
+  if (!only || only === 'shared') {
+    const ctx = await browser.newContext({ viewport: { width: 1024, height: 640 }, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    const { errors } = await open(page, '?shared&auto&q=med');
+    await page.waitForFunction(() => window.__game._debug.game.player.grounded && window.__game.status === 'playing');
+    await page.waitForTimeout(400);
+    assert.ok(await page.evaluate(() => window.__game._debug.R.shared));
+    await hold(page, ['ArrowRight'], 900);
+    await shot(page, 's1-shared');
+    const s = await st(page); assert.ok(s.x > 8, `moved ${s.x}`);
+    assert.deepEqual(errors, []);
+    ok('shared renderer', `moved to x ${s.x.toFixed(1)}`);
+    await page.evaluate(() => window.__game.dispose());
+    ok('dispose');
+    await ctx.close();
+  }
 
-  const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-  const loads = [];
-  mobile.on('request', request => { if (request.url().endsWith('/mara-demo/play.js')) loads.push(request.url()); });
-  await mobile.goto(`${base}/#umbral-mara`);
-  await mobile.locator('#opening-loader').waitFor({ state: 'hidden' });
-  const mobileStage = mobile.locator('[data-demo-stage]');
-  const takeControl = mobileStage.getByRole('button', { name: 'Tomar el control' });
-  await takeControl.waitFor();
-  assert.equal(loads.length, 0);
-  await takeControl.tap();
-  await mobile.locator('[data-demo-stage][data-state="playing"]').waitFor();
-  assert.equal(await mobileStage.getAttribute('data-drop'), '1.000');
-  const right = mobileStage.getByRole('button', { name: 'Derecha' });
-  const jump = mobileStage.getByRole('button', { name: 'Saltar' });
-  await right.scrollIntoViewIfNeeded();
-  const toTouch = (b, id) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2, id });
-  const jumpBox = await jump.boundingBox();
-  assert.ok(jumpBox.x >= 0 && jumpBox.x + jumpBox.width <= 390);
-  assert.ok(jumpBox.y >= 76 && jumpBox.y + jumpBox.height <= 844);
-  const rightTouch = toTouch(await right.boundingBox(), 1);
-  const jumpTouch = toTouch(jumpBox, 2);
-  const cdp = await mobile.context().newCDPSession(mobile);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [rightTouch] });
-  await mobile.waitForTimeout(440);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [rightTouch, jumpTouch] });
-  await mobile.waitForTimeout(500);
-  await save(mobile, 'tactil');
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await mobileStage.getByRole('button', { name: 'Pausar', exact: true }).tap();
-  assert.equal(await mobileStage.getAttribute('data-state'), 'paused');
-  assert.equal(loads.length, 1);
-  await mobile.close();
-  console.log('Mobile: explicit entry with reduced motion, touch controls and pause.');
+  // ============================================================ phone, portrait, touch
+  if (!only || only === 'mobile') {
+    const ctx = await browser.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    const { errors } = await open(page, '');
+    await page.tap('#start');
+    await page.waitForFunction(() => window.__game._debug.game.player.grounded && window.__game.status === 'playing');
+    await page.waitForTimeout(300);
+    assert.ok(await page.locator('.mg-touch').isVisible(), 'touch overlay visible');
+    await shot(page, 'm1-touch');
+    const box = async (sel) => page.locator(sel).boundingBox();
+    const right = await box('.mg-tb[data-act="right"]'), jump = await box('.mg-tb[data-act="jump"]');
+    const cdp = await ctx.newCDPSession(page);
+    const pt = (b, id) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2, id });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt(right, 1)] });
+    await page.waitForFunction(() => window.__game._debug.game.player.x > 12.8, null, { timeout: 10000 });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt(right, 1), pt(jump, 2)] });
+    await page.waitForTimeout(220);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [pt(right, 1)] });
+    await page.waitForTimeout(900);
+    await shot(page, 'm2-touch-run');
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    const s = await st(page);
+    assert.ok(s.x > 16 && s.y >= 4 - 0.01, `touch moved her onto the step: ${s.x.toFixed(2)}, ${s.y.toFixed(2)}`);
+    ok('touch: ◀ ▶ and JUMP drive her', `x ${s.x.toFixed(1)} y ${s.y.toFixed(1)}`);
+    await page.evaluate(() => window.__game.skip());
+    await page.waitForTimeout(600);
+    await shot(page, 'm3-skipped');
+    assert.equal(await page.locator('.mg-touch').isVisible(), false, 'touch overlay hidden after the level');
+    assert.deepEqual(errors, []);
+    ok('mobile: overlay hides when the level is over; no page errors');
+    await ctx.close();
+  }
 } finally {
   await browser.close();
+  server.close();
 }
+console.log(`\n${results.length} checks passed. Screenshots: ${shots}`);
