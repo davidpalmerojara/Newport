@@ -53,7 +53,9 @@ export const maraHolder = () => holder;
 /** Rim/fill for night dioramas (src/mara setRim); null restores the defaults. */
 export const NIGHT_RIM = { color: '#ffd28a', intensity: 1.4, dir: [-1, .6, -1], fill: .35, fillColor: '#c8d4ff' };
 export function rimFor(mara, night) {
-  mara?.setRim?.(night ? NIGHT_RIM : null);
+  if (!mara?.setRim) return;
+  const Vector3 = mara.object3d.position.constructor;
+  mara.setRim(night ? { ...NIGHT_RIM, dir: new Vector3(...NIGHT_RIM.dir).normalize() } : null);
 }
 
 /** Feed the toon rim light with the camera and the scene's key light (call before rendering her). */
