@@ -1,5 +1,5 @@
 {
-  "entry": "assets/app/main-AOCSV4LW.js",
+  "entry": "assets/app/main-JMDLTR3Z.js",
   "preload": [
     "assets/app/chunks/chunk-PEVEFLK3.js",
     "assets/app/chunks/chunk-APREHZVC.js",
@@ -40,10 +40,10 @@
       ]
     },
     {
-      "file": "assets/app/chunks/nivel-SVWQ2V5E.js",
+      "file": "assets/app/chunks/nivel-6ZO5GBHF.js",
       "bytes": 1959,
       "imports": [
-        "assets/app/chunks/chunk-5DBMOOTH.js",
+        "assets/app/chunks/chunk-L6G7HJFP.js",
         "assets/app/chunks/chunk-N7SUFSKW.js",
         "assets/app/chunks/chunk-TCOVMPAN.js",
         "assets/app/chunks/chunk-APREHZVC.js",
@@ -52,10 +52,10 @@
       ]
     },
     {
-      "file": "assets/app/chunks/liana-SNQNWCKZ.js",
+      "file": "assets/app/chunks/liana-WRCBRGBL.js",
       "bytes": 4264,
       "imports": [
-        "assets/app/chunks/chunk-5DBMOOTH.js",
+        "assets/app/chunks/chunk-L6G7HJFP.js",
         "assets/app/chunks/chunk-N7SUFSKW.js",
         "assets/app/chunks/chunk-TCOVMPAN.js",
         "assets/app/chunks/chunk-APREHZVC.js",
@@ -137,7 +137,7 @@
       ]
     },
     {
-      "file": "assets/app/main-AOCSV4LW.js",
+      "file": "assets/app/main-JMDLTR3Z.js",
       "bytes": 13534,
       "imports": [
         "assets/app/chunks/chunk-PEVEFLK3.js",
@@ -206,8 +206,8 @@
       ]
     },
     {
-      "file": "assets/app/chunks/game-JSGMLSAJ.js",
-      "bytes": 465107,
+      "file": "assets/app/chunks/game-J24I5CE3.js",
+      "bytes": 465100,
       "imports": [
         "assets/app/chunks/chunk-MYFXGBEP.js",
         "assets/app/chunks/chunk-4I5ZCUOY.js",
@@ -236,10 +236,10 @@
       "imports": []
     },
     {
-      "file": "assets/app/chunks/caida-4H5MXNDK.js",
+      "file": "assets/app/chunks/caida-DRYMLYDX.js",
       "bytes": 2593,
       "imports": [
-        "assets/app/chunks/chunk-5DBMOOTH.js",
+        "assets/app/chunks/chunk-L6G7HJFP.js",
         "assets/app/chunks/chunk-7JJZBR2A.js",
         "assets/app/chunks/chunk-N7SUFSKW.js",
         "assets/app/chunks/chunk-TCOVMPAN.js",
@@ -249,7 +249,7 @@
       ]
     },
     {
-      "file": "assets/app/chunks/chunk-5DBMOOTH.js",
+      "file": "assets/app/chunks/chunk-L6G7HJFP.js",
       "bytes": 3363,
       "imports": [
         "assets/app/chunks/chunk-N7SUFSKW.js",

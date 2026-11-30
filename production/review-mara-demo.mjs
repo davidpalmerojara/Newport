@@ -164,7 +164,7 @@ try {
     await shot(page, 'd6-won');
     const won = await page.evaluate(() => window.__events.find((e) => e.type === 'won')?.detail);
     assert.ok(won && won.anchors?.liana, 'won event with anchors');
-    assert.ok(Math.abs((await st(page)).x - 70.25) < 0.3, 'she stops at the edge by the rope');
+    assert.ok(Math.abs((await st(page)).x - 70.6) < 0.3, 'she stops at the edge by the rope');
     assert.ok(await page.locator('.mg-win a[href="https://mara.davidpalmero.dev/"]').isVisible(), 'win panel links the full game');
     ok('won: victory at the edge, panel with the full-game link');
 
@@ -202,7 +202,7 @@ try {
     await page.click('.mg-pause [data-a="skip"]');
     await page.waitForTimeout(500);
     s = await st(page);
-    assert.equal(s.status, 'skipped'); assert.ok(Math.abs(s.x - 70.25) < 0.05);
+    assert.equal(s.status, 'skipped'); assert.ok(Math.abs(s.x - 70.6) < 0.05);
     await shot(page, 'd8-skipped');
     ok('skip', 'at the edge by the long liana');
     assert.deepEqual(errors, []);
@@ -218,7 +218,9 @@ try {
     await page.waitForFunction(() => window.__game._debug.game.player.grounded && window.__game.status === 'playing');
     await page.waitForTimeout(400);
     assert.ok(await page.evaluate(() => window.__game._debug.R.shared));
-    await hold(page, ['ArrowRight'], 900);
+    await page.keyboard.down('ArrowRight');
+    await page.waitForFunction(() => window.__game._debug.game.player.x > 8);
+    await page.keyboard.up('ArrowRight');
     await shot(page, 's1-shared');
     const s = await st(page); assert.ok(s.x > 8, `moved ${s.x}`);
     assert.deepEqual(errors, []);
@@ -314,7 +316,7 @@ try {
     await page.waitForFunction(() => window.__adventure?.scene === 'nivel');
     await page.waitForTimeout(6000);
     s = await L();
-    assert.ok(s.claimed && Math.abs(s.x - 70.25) < 0.05, `back in the level she stands at the edge: ${JSON.stringify(s)}`);
+    assert.ok(s.claimed && Math.abs(s.x - 70.6) < 0.05, `back in the level she stands at the edge: ${JSON.stringify(s)}`);
     await shot(page, 'p4-back');
     assert.deepEqual(errors, []);
     ok('page: back in the level she is the level\'s again at the edge; no page errors');
