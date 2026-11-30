@@ -1,0 +1,80 @@
+/* The level's HTML layer (src/game/ui.js). A static stylesheet: the production CSP allows no inline styles
+   (style-src 'self'), so ui.js links this file (from the level's asset folder) instead of injecting a <style>. */
+.mg-root{position:absolute;inset:0;pointer-events:none;font:500 14px/1.35 Manrope,system-ui,sans-serif;color:#fffbe9;z-index:2;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.mg-root [hidden]{display:none!important}
+.mg-root button,.mg-root a{pointer-events:auto;font:inherit;color:inherit}
+.mg-root kbd,.mg-pill{font:700 12px/1 Manrope,system-ui,sans-serif;display:inline-block;min-width:1.7em;padding:.3em .45em;margin:0 .14em;
+  border-radius:6px;background:rgba(255,251,233,.16);border:1px solid rgba(255,251,233,.4);text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.mg-chip{background:rgba(16,41,31,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,251,233,.18);
+  border-radius:999px;box-shadow:0 6px 18px rgba(8,20,14,.25)}
+.mg-top{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.mg-coins{padding:6px 12px 6px 8px;display:flex;align-items:center;gap:7px;font-weight:700;font-variant-numeric:tabular-nums}
+.mg-coins i{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6b0 0,#ffc21a 55%,#c77800 100%);
+  border:2px solid #6a3a00;display:inline-block}
+.mg-bar{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.mg-btn{border:0;cursor:pointer;padding:7px 12px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
+.mg-btn:hover{background:rgba(25,60,48,.9)}
+.mg-btn:focus-visible,.mg-panel button:focus-visible,.mg-panel a:focus-visible{outline:3px solid #ffd36a;outline-offset:2px}
+.mg-btn svg{width:14px;height:14px}
+.mg-help{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:8px 14px;white-space:nowrap;transition:opacity .6s}
+.mg-help.is-faded{opacity:0}
+.mg-hint{position:absolute;left:50%;top:calc(var(--mg-top,0px) + 58px);transform:translateX(-50%);padding:7px 13px;white-space:nowrap;font-size:13px}
+.mg-goal{position:absolute;left:50%;top:calc(var(--mg-top,0px) + 12px);transform:translateX(-50%);padding:6px 14px;white-space:nowrap;
+  font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px;transition:opacity .5s,transform .5s}
+.mg-goal b{color:#ffd36a;font-size:15px;line-height:1}
+.mg-goal span.mg-dist{font-weight:600;opacity:.75;font-variant-numeric:tabular-nums}
+.mg-goal.is-off{opacity:0;transform:translate(-50%,-6px)}
+.mg-intro{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 32px);
+  padding:18px 24px 16px;border-radius:18px;text-align:center;background:rgba(16,41,31,.8);-webkit-backdrop-filter:blur(8px);
+  backdrop-filter:blur(8px);border:1px solid rgba(255,251,233,.22);box-shadow:0 18px 50px rgba(5,15,10,.4);transition:opacity .45s,transform .45s}
+.mg-intro.is-off{opacity:0;transform:translate(-50%,-46%)}
+.mg-intro h3{margin:0 0 10px;font-size:20px;font-weight:800;letter-spacing:-.01em}
+.mg-intro p{margin:0;font-size:15px}
+.mg-intro .mg-wide{min-width:4.5em}
+.mg-intro .mg-scroll{margin-top:10px;font-size:13px;color:rgba(255,251,233,.75)}
+.mg-intro .mg-touchrow{display:none}
+.mg-root.is-touch .mg-intro .mg-touchrow{display:block}
+.mg-root.is-touch .mg-intro .mg-keyrow{display:none}
+.mg-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100% - 32px));padding:20px 22px;
+  border-radius:18px;background:rgba(16,41,31,.86);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border:1px solid rgba(255,251,233,.2);box-shadow:0 18px 50px rgba(5,15,10,.45);pointer-events:auto;text-align:center}
+.mg-panel h3{margin:0 0 6px;font-size:22px;font-weight:800;letter-spacing:-.01em}
+.mg-panel p{margin:0 0 14px;color:rgba(255,251,233,.85)}
+.mg-panel .mg-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.mg-panel button,.mg-panel a{border:0;cursor:pointer;border-radius:999px;padding:9px 15px;background:rgba(255,251,233,.14);text-decoration:none;font-weight:700}
+.mg-panel .mg-primary{background:#ffd36a;color:#1d2a16}
+.mg-win{top:auto;bottom:16px;transform:translateX(-50%)}
+.mg-touch{position:absolute;left:0;right:0;bottom:0;height:0;pointer-events:none}
+.mg-touch-pad{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:12px;align-items:flex-end}
+.mg-touch-left{left:calc(12px + env(safe-area-inset-left,0px))}
+.mg-touch-right{right:calc(12px + env(safe-area-inset-right,0px))}
+.mg-tb{pointer-events:auto;touch-action:none;border:2px solid rgba(255,251,233,.55);background:rgba(16,41,31,.5);color:#fffbe9;
+  border-radius:50%;width:68px;height:68px;display:grid;place-items:center;padding:0;cursor:pointer;
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);box-shadow:0 6px 16px rgba(5,15,10,.3)}
+.mg-tb svg{width:34px;height:34px}
+.mg-tb.is-down{background:rgba(255,211,106,.55);transform:scale(.94)}
+.mg-tb-jump{width:84px;height:84px;background:rgba(165,72,44,.62)}
+.mg-tb-run{width:54px;height:54px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;grid-template-rows:auto auto;gap:0}
+.mg-tb-run svg{width:22px;height:22px}
+.mg-tb-run.is-on{background:rgba(255,211,106,.7);color:#1d2a16}
+.mg-focus-ring{position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 3px #ffd36a;opacity:0;transition:opacity .2s}
+.mg-host:focus-visible .mg-focus-ring{opacity:1}
+.mg-host{outline:none}
+/* the page's own top bar on touch layouts: the coin counter sits low, between the page's thumb buttons */
+.mg-root.coins-low .mg-top{top:auto;bottom:calc(.75rem + 11px + env(safe-area-inset-bottom,0px));left:50%;right:auto;transform:translateX(-50%)}
+.mg-root.coins-low .mg-coins{padding:4px 10px 4px 6px;font-size:12px;gap:5px}
+.mg-root.coins-low .mg-coins i{width:13px;height:13px}
+/* the level's own toolbar (test page) sits top-right: the chips go one row lower */
+.mg-root.has-toolbar .mg-goal{top:54px}.mg-root.has-toolbar .mg-hint{top:96px}
+@media (max-width:560px){.mg-bar .mg-label{display:none}.mg-btn{padding:8px 10px}.mg-help{font-size:12px;bottom:auto;top:56px}
+  .mg-intro{top:38%;padding:16px 18px 14px}.mg-intro h3{font-size:18px}.mg-intro p{font-size:14px}
+  .mg-root:not(.coins-low) .mg-goal{top:calc(var(--mg-top,0px) + 54px)}
+  .mg-root:not(.coins-low) .mg-hint{top:calc(var(--mg-top,0px) + 96px)}}
+@media (pointer:coarse){.mg-help .mg-keys{display:none}}
+@media (pointer:fine){.mg-help .mg-touchhelp{display:none}}
+@media (prefers-reduced-motion:reduce){.mg-help,.mg-intro,.mg-goal{transition:none}}
+
+/* screen-reader-only text */
+.mg-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mg-panel p.mg-keys-p{font-size:12.5px}
