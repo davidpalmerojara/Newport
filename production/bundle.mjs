@@ -6,6 +6,7 @@
 // index.html between the <!-- app --> markers: no hand-bumped ?v= strings.
 // Usage: node production/bundle.mjs [--dev] [--analyze]
 import { build } from 'esbuild';
+import { bundleOptions, entry as entrySource } from './bundle-config.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,27 +16,10 @@ const outdir = path.join(root, 'assets/app');
 const dev = process.argv.includes('--dev');
 
 await fs.rm(outdir, { recursive: true, force: true });
-const result = await build({
-  absWorkingDir: root,
-  entryPoints: { main: 'src/core/main.js' },
-  outdir,
-  bundle: true,
-  splitting: true,
-  format: 'esm',
-  target: ['es2022', 'chrome100', 'firefox110', 'safari15.4'],
-  minify: !dev,
-  sourcemap: dev ? 'linked' : false,
-  legalComments: 'none',
-  entryNames: '[name]-[hash]',
-  chunkNames: 'chunks/[name]-[hash]',
-  metafile: true,
-  logLevel: 'warning',
-  // The prebuilt level (assets/mara-demo/play.js) is imported by URL at runtime.
-  logOverride: { 'unsupported-dynamic-import': 'silent' },
-});
+const result = await build(bundleOptions({ root, outdir, dev }));
 
 const outputs = Object.entries(result.metafile.outputs);
-const [entryFile] = outputs.find(([, meta]) => meta.entryPoint === 'src/core/main.js');
+const [entryFile] = outputs.find(([, meta]) => meta.entryPoint === entrySource);
 const entry = path.relative(root, path.join(root, entryFile)).split(path.sep).join('/');
 const chunks = outputs.filter(([file]) => file.endsWith('.js')).map(([file, meta]) => ({
   file: path.relative(root, path.join(root, file)).split(path.sep).join('/'),
