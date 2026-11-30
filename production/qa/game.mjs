@@ -18,8 +18,13 @@ const player = page => page.evaluate(() => {
 const focusInfo = page => page.evaluate(() => { const a = document.activeElement; return `${a.tagName}${a.className ? '.' + String(a.className).split(' ')[0] : ''} "${(a.innerText || a.getAttribute('aria-label') || '').trim().slice(0, 30)}"`; });
 const stageState = page => page.evaluate(() => document.querySelector('[data-demo-stage]').dataset.state);
 
+// A failed step must not leave its level running (it would starve the next one of CPU).
+const open = new Set();
+async function closeAll() { for (const c of open) await c.close().catch(() => {}); open.clear(); }
 async function openLevel(ctxOpts = DESKTOP) {
+  await closeAll();
   const ctx = await browser.newContext(ctxOpts);
+  open.add(ctx);
   const page = await ctx.newPage();
   page.setDefaultTimeout(180000);
   const w = watch(page);
@@ -72,14 +77,14 @@ if (want('desktop')) await r.step('desktop keyboard play', async () => {
   // a paused game gives Space back to the page
   await page.evaluate(() => document.activeElement.blur());
   const yb = await page.evaluate(() => scrollY);
-  await page.keyboard.press('PageDown');
-  await page.waitForTimeout(600);
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(1200);
   const ya = await page.evaluate(() => scrollY);
   r.check(ya > yb, 'paused: the keyboard scrolls the page again', `${yb} → ${ya}`);
   await page.evaluate(v => scrollTo({ top: v, behavior: 'instant' }), yb);
   await settle(page, 1500);
   // resume
-  await page.click('[data-demo-start]');
+  await page.click('[data-demo-start]', { timeout: 20000 });
   s = await waitState(page, ['nivel.jugando'], 30000).catch(async () => (await adv(page)).state);
   r.check(s === 'nivel.jugando', '«Continuar la prueba» resumes', s);
   // focus loss (window blur) pauses
@@ -109,6 +114,22 @@ if (want('desktop')) await r.step('desktop keyboard play', async () => {
   await page.keyboard.press('KeyR');
   await page.waitForFunction(() => document.querySelector('[data-demo-stage]').__level._debug.game.player.x < 6, null, { timeout: 60000 }).catch(() => {});
   r.check((await player(page)).x < 6, 'R restarts', JSON.stringify(await player(page)));
+  // scroll past the level (the liana takes Mara) and come back: can the visitor play again?
+  await page.evaluate(() => document.querySelector('[data-demo-stage] canvas').blur());
+  const tr = await page.evaluate(() => Object.fromEntries(window.__adventure.ranges().map(([id, a, b]) => [id, [a, b]])));
+  await page.evaluate(v => scrollTo({ top: v, behavior: 'instant' }), Math.round((tr.liana[0] + tr.liana[1]) / 2));
+  await waitState(page, ['liana'], 60000).catch(() => {});
+  await settle(page, 1000);
+  await page.evaluate(v => scrollTo({ top: v, behavior: 'instant' }), tr.nivel[0] + 2);
+  const back = await waitState(page, ['nivel.pausa', 'nivel.listo', 'nivel.jugando'], 60000).catch(async () => (await adv(page)).state);
+  await settle(page, 1500);
+  let resumed = back === 'nivel.jugando';
+  if (!resumed) {
+    resumed = await page.click('[data-demo-start]', { timeout: 15000 }).then(() => waitState(page, ['nivel.jugando'], 30000)).then(() => true, () => false);
+  }
+  const why = await page.evaluate(() => { const b = document.querySelector('[data-demo-start]'); const r2 = b.getBoundingClientRect(); const top = document.elementFromPoint(r2.left + r2.width / 2, r2.top + r2.height / 2); return { stage: document.querySelector('[data-demo-stage]').dataset.state, status: document.querySelector('[data-demo-stage]').__level.status, display: getComputedStyle(b).display, covered: top && top !== b && !b.contains(top) ? top.className || top.tagName : null, rect: [Math.round(r2.top), Math.round(r2.height)] }; });
+  r.check(resumed, 'after scrolling on to the liana and back, the level can be played again', `${back}; ${JSON.stringify(why)}`);
+  if (!resumed) await shot(page, 'game-back-from-liana', { timeout: 120000 }).catch(() => {});
   // skip → liana
   await page.click('[data-demo-skip]');
   s = await waitState(page, ['nivel.saltado', 'liana'], 60000).catch(async () => (await adv(page)).state);
@@ -191,6 +212,7 @@ if (want('mobile')) await r.step('mobile touch controls', async () => {
   await ctx.close();
 });
 
+await closeAll();
 r.save();
 await browser.close();
 await srv.close();

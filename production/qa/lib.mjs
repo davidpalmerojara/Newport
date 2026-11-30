@@ -88,8 +88,23 @@ export async function serve({ root = path.join(repo, 'dist'), csp = true } = {})
 export const GL_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 export const NO_GL_ARGS = ['--disable-webgl', '--disable-3d-apis'];
 
-export function launch({ webgl = true, args = [] } = {}) {
-  return chromium.launch({ args: [...(webgl ? GL_ARGS : NO_GL_ARGS), '--enable-precise-memory-info', ...args] });
+// Every context a suite opens is tracked, so a step that fails half-way never leaves a level or a scene running
+// in the background (on SwiftShader it would starve the next step of CPU): recorder.step() closes them.
+const liveContexts = new Set();
+export async function launch({ webgl = true, args = [] } = {}) {
+  const browser = await chromium.launch({ args: [...(webgl ? GL_ARGS : NO_GL_ARGS), '--enable-precise-memory-info', ...args] });
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (...a) => {
+    const ctx = await newContext(...a);
+    liveContexts.add(ctx);
+    ctx.on('close', () => liveContexts.delete(ctx));
+    return ctx;
+  };
+  return browser;
+}
+export async function closeContexts() {
+  for (const ctx of [...liveContexts]) await ctx.close().catch(() => {});
+  liveContexts.clear();
 }
 
 export const DESKTOP = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 };
@@ -162,6 +177,7 @@ export function recorder(suite) {
     /** Run a block; an exception becomes a FAIL instead of aborting the suite. */
     async step(name, fn) {
       try { await fn(); } catch (error) { add('FAIL', name, String(error?.stack || error).split('\n').slice(0, 4).join(' | ')); }
+      finally { await closeContexts(); }
     },
     save(extra = {}) {
       // partial runs (--only …) do not overwrite the full run's results

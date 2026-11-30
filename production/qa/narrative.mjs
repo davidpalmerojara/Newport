@@ -77,7 +77,14 @@ async function scrollThrough(label, ctxOpts) {
   const gaps = [];
   for (let k = 1; k < list.length; k++) if (list[k][1][0] > list[k - 1][1][1]) gaps.push(`${list[k - 1][0]}→${list[k][0]}: ${list[k - 1][1][1]}–${list[k][1][0]} (${list[k][1][0] - list[k - 1][1][1]}px)`);
   r.check(gaps.length === 0, `${label}: beat ranges are contiguous (no scroll gap between beats)`, gaps.join(' ; '));
-  for (const g of gaps) {
+  // the page grows when the comparator mounts (ranges move): probe the gaps measured now, and again at the end
+  const probeGaps = async when => {
+    const fresh = Object.entries(await ranges(page));
+    const out = [];
+    for (let k = 1; k < fresh.length; k++) if (fresh[k][1][0] > fresh[k - 1][1][1]) out.push(`${fresh[k - 1][0]}→${fresh[k][0]}: ${fresh[k - 1][1][1]}–${fresh[k][1][0]} (${when})`);
+    return out;
+  };
+  for (const g of await probeGaps('at load')) {
     const [a, b] = g.match(/(\d+)–(\d+)/).slice(1).map(Number);
     const y = Math.round((a + b) / 2);
     await page.evaluate(v => scrollTo({ top: v, behavior: 'instant' }), y);
@@ -103,6 +110,15 @@ async function scrollThrough(label, ctxOpts) {
     await settle(page, 600);
     await pauseGame(page);
     await shot(page, `narr-${label}-down-${String(++i).padStart(2, '0')}-${id}`, { timeout: 120000 }).catch(e => r.warn(`${label}: screenshot ${id} failed`, String(e).slice(0, 120)));
+  }
+  for (const g of await probeGaps('after the comparator mounted')) {
+    const [a, b] = g.match(/(\d+)–(\d+)/).slice(1).map(Number);
+    const y = Math.round((a + b) / 2);
+    await page.evaluate(v => scrollTo({ top: v, behavior: 'instant' }), y);
+    await settle(page, 2500);
+    const s = await adv(page);
+    r.check(!/^hero/.test(s.state), `${label}: inside the gap ${g} (y=${y}) the story does not jump back to the hero`, `${s.state} / scene ${s.scene}`);
+    await shot(page, `narr-${label}-gap-late`, { timeout: 120000 }).catch(() => {});
   }
   r.check(downBad.length === 0, `${label}: scroll down — each beat reaches its state`, downBad.length ? downBad.join(' ; ') : downOk.join(' → '));
   const trail = await page.evaluate(() => window.__qa.states.map(s => s[1]));
@@ -395,7 +411,7 @@ if (want('nojs')) await r.step('no JavaScript', async () => {
   await page.click('#main-nav a[href="#contacto"]');
   await page.waitForTimeout(1500); // (scroll-behavior: smooth)
   const top = await page.evaluate(() => Math.round(document.getElementById('contacto').getBoundingClientRect().top));
-  r.check(top >= 0 && top < 200, 'no JS: anchors work natively', `top ${top}`);
+  r.check(top >= 0 && top < 450, 'no JS: anchors work natively (last section: as high as the page allows)', `top ${top}`);
   await ctx.close();
 });
 

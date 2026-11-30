@@ -140,7 +140,14 @@ async function keyboardWalk(label, ctxOpts, maxTabs = 90) {
   const problems = [];
   for (let i = 0; i < maxTabs; i++) {
     await page.keyboard.press('Tab');
-    await page.waitForTimeout(ctxOpts.reducedMotion ? 60 : 350);
+    // focus scrolls smoothly (scroll-behavior: smooth): wait until the page stops moving
+    let last = -1;
+    for (let k = 0; k < 30; k++) {
+      await page.waitForTimeout(ctxOpts.reducedMotion ? 60 : 150);
+      const y = await page.evaluate(() => scrollY);
+      if (y === last) break;
+      last = y;
+    }
     const f = await page.evaluate(() => {
       const el = document.activeElement;
       if (!el || el === document.body) return { tag: 'BODY' };

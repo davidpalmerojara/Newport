@@ -89,7 +89,8 @@ r.check(missing.length === 0, 'every local link / asset path in dist resolves in
 
 // assets that nothing in the shipped text references (candidates for dead weight); folders the runtime builds
 // paths for (game, app, tesela-compare) are excluded.
-const runtime = /^assets\/(app|game|tesela-compare|fonts|licenses|mara|models)\//;
+// (assets/projects and assets/tesela belong to the old paxl / picklet pages, whose script builds the paths)
+const runtime = /^assets\/(app|game|tesela-compare|fonts|licenses|mara|models|projects|tesela)\//;
 const unref = files.filter(f => f.startsWith('assets/') && !runtime.test(f) && !refs.has(f));
 const unrefBytes = unref.reduce((a, f) => a + fs.statSync(path.join(dist, f)).size, 0);
 if (unref.length) r.warn('dist assets not referenced by any shipped page/style/script', `${unref.length} files, ${(unrefBytes / 1048576).toFixed(2)} MB: ${unref.slice(0, 25).join(', ')}${unref.length > 25 ? ' …' : ''}`);
