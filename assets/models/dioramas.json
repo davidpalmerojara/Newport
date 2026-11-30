@@ -1,0 +1,129 @@
+{
+ "hero": {
+  "file": "assets/models/diorama-hero.glb",
+  "tris": 103797,
+  "bytes": 419068,
+  "origin": "centre of the walkable terrace at floor level; front faces +Z",
+  "extent": {
+   "x": [
+    -4.3,
+    4.3
+   ],
+   "z": [
+    -3.1,
+    3.1
+   ],
+   "keelDepth": 3.6
+  },
+  "anchors": {
+   "MARA_stairs": [
+    0.22,
+    0.525,
+    -0.7
+   ],
+   "MARA_terrace": [
+    0.15,
+    0,
+    1.5
+   ],
+   "LOOK_pillarL": [
+    -2.2,
+    0,
+    0.6
+   ],
+   "LOOK_pillarR": [
+    2.1,
+    0,
+    0.5
+   ],
+   "LOOK_temple": [
+    0.25,
+    0,
+    0.0
+   ],
+   "LEDGE_front": [
+    0.3,
+    0,
+    3.0
+   ]
+  },
+  "cameras": {
+   "desktop16x9": {
+    "position": [
+     6.0,
+     6.6,
+     18.5
+    ],
+    "target": [
+     -2.2,
+     1.0,
+     -0.2
+    ],
+    "forward": [
+     -0.387,
+     -0.264,
+     -0.883
+    ],
+    "fovVerticalDeg": 22.9,
+    "focalMm": 50.0,
+    "aspect": 1.7778
+   },
+   "mobile9x16": {
+    "position": [
+     5.0,
+     6.6,
+     22.5
+    ],
+    "target": [
+     0.3,
+     3.6,
+     0.3
+    ],
+    "forward": [
+     -0.205,
+     -0.131,
+     -0.97
+    ],
+    "fovVerticalDeg": 39.6,
+    "focalMm": 50.0,
+    "aspect": 0.5625
+   }
+  },
+  "light": {
+   "key": {
+    "type": "directional",
+    "color": "#ffd3a1",
+    "intensity": 3.2,
+    "from": [
+     -0.55,
+     0.62,
+     0.62
+    ]
+   },
+   "fill": {
+    "type": "hemisphere",
+    "sky": "#8fb6e8",
+    "ground": "#2a3a2c",
+    "intensity": 0.55
+   },
+   "rim": {
+    "type": "directional",
+    "color": "#9cc7ff",
+    "intensity": 1.1,
+    "from": [
+     0.7,
+     0.5,
+     -0.8
+    ]
+   }
+  },
+  "background": {
+   "top": "#0e1316",
+   "bottom": "#1b2226",
+   "glow": "#6b4a2a",
+   "fog": "#182025",
+   "fogNear": 18,
+   "fogFar": 60
+  }
+ }
+}
