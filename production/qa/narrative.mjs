@@ -376,7 +376,8 @@ if (want('toggle')) await r.step('«Ver sin animación» toggle', async () => {
   // go to #experiencia, switch off: content stays at the same section
   await page.click('#main-nav a[href="#experiencia"]');
   await waitState(page, ['taller'], 60000).catch(() => {});
-  await btn.click();
+  // (a DOM click: Playwright's click first scrolls the sticky header button into view, moving the page)
+  await btn.evaluate(el => el.click());
   await settle(page, 800);
   const off = await page.evaluate(() => ({ cls: document.documentElement.className, app: document.documentElement.dataset.app, pressed: document.querySelector('header .motion-toggle').getAttribute('aria-pressed'), stored: localStorage.getItem('dp-motion'), state: document.documentElement.dataset.adventure ?? null, top: Math.round(document.getElementById('experiencia').getBoundingClientRect().top), label: document.querySelector('header .motion-toggle').innerText.trim() }));
   r.check(off.cls.includes('motion-paused') && off.app === 'still' && off.pressed === 'true' && off.stored === 'paused' && !off.state, 'switching off: still frames, aria-pressed, stored', off);
@@ -388,7 +389,8 @@ if (want('toggle')) await r.step('«Ver sin animación» toggle', async () => {
   r.check(reloaded.cls.includes('motion-paused'), 'the choice survives a reload', reloaded);
   await page.evaluate(() => document.getElementById('contacto').scrollIntoView({ block: 'start', behavior: 'instant' }));
   await settle(page, 400);
-  await btn.click();
+  // (a DOM click: Playwright's click first scrolls the sticky header button into view, moving the page)
+  await btn.evaluate(el => el.click());
   const on = await waitState(page, EXPECT.cierre, 60000).catch(async () => (await adv(page)).state);
   r.check(EXPECT.cierre.includes(on), 'switching on at #contacto resumes the adventure at that section', on);
   const label = await btn.innerText();

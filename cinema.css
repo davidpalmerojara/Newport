@@ -1255,7 +1255,16 @@ html.adventure body {
 }
 
 /* No-JS: the full-game link inside the dark stage is readable (QA a11y). */
-.mara-demo-unavailable,
+.mara-demo-unavailable {
+  color: #101216;
+  background: #f3f0e9;
+}
+
 .mara-demo-unavailable span {
-  color: #f3f0e9;
+  color: inherit;
+}
+
+/* Comparator mode buttons on the paper: AA contrast (QA a11y). */
+.cinema-home .tc-seg-btn {
+  color: #3d4b44;
 }

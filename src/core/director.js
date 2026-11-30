@@ -318,6 +318,9 @@ export function createDirector({ timeline, scenes, ctx, states, quality }) {
       userMoved = true;
       anchor = { section: sectionId, el: element };
       graceUntil = performance.now() + 2500;
+      // Late layout (images, the comparator) can still nudge the page: hold the
+      // resting position a few times during the grace period.
+      for (const ms of [300, 900, 1800, 2400]) setTimeout(() => reanchor(), ms);
       const y = anchorY();
       exitCurrent(track, 0);
       active = null;
