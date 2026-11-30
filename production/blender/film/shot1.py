@@ -289,7 +289,7 @@ def build(volume=True, subdiv=True):
     # far islands of the poster, plus a sea of clouds under everything
     # far islands in the sky above and right of the island (never in the left text zone), placed in P01's view
     spots = []
-    for sx, sy, d, size in ((1.15, .42, 85, 1.2), (1.35, .33, 110, 1.6), (.98, .55, 130, 1.8)):
+    for sx, sy, d, size in ((1.0, .42, 85, 1.1), (.96, .26, 110, 1.4), (.88, .58, 130, 1.6)):
         p = screen_point(sx, sy, d)
         spots.append((p.x, p.y, p.z, size))
     far = P.distant_islands(spots, seed=2, palms=False)
@@ -476,14 +476,14 @@ def leaf_material():
     pb.inputs['Roughness'].default_value = .42
     pb.inputs['Specular IOR Level'].default_value = .45
     trc = n.new('ShaderNodeMix'); trc.data_type = 'RGBA'; trc.blend_type = 'MULTIPLY'; trc.inputs['Factor'].default_value = 1
-    l.new(lam, trc.inputs['A']); trc.inputs['B'].default_value = (*W.lin('#fff0b0'), 1)
+    l.new(lam, trc.inputs['A']); trc.inputs['B'].default_value = (*W.lin('#ffe27a'), 1)
     dark = n.new('ShaderNodeMix'); dark.data_type = 'RGBA'
     l.new(trc.outputs['Result'], dark.inputs['A']); dark.inputs['B'].default_value = (*W.lin('#1a3a14'), 1)
-    l.new(M('MULTIPLY', veins, .55), dark.inputs['Factor'])
+    l.new(M('MULTIPLY', veins, .32), dark.inputs['Factor'])
     tl = n.new('ShaderNodeBsdfTranslucent'); l.new(dark.outputs['Result'], tl.inputs['Color'])
-    body = n.new('ShaderNodeMixShader'); body.inputs[0].default_value = .55
+    body = n.new('ShaderNodeMixShader'); body.inputs[0].default_value = .68
     l.new(pb.outputs[0], body.inputs[1]); l.new(tl.outputs[0], body.inputs[2])
-    em = n.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = .12
+    em = n.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = .3
     l.new(dark.outputs['Result'], em.inputs['Color'])
     lit = n.new('ShaderNodeAddShader'); l.new(body.outputs[0], lit.inputs[0]); l.new(em.outputs[0], lit.inputs[1])
     tr = n.new('ShaderNodeBsdfTransparent')
@@ -570,7 +570,7 @@ def leaf_curtain(cam, frames=8):
     bl.rotation_euler = (0, 0, 0)
     bl.data.energy = 0
     bl.data.keyframe_insert('energy', frame=f0 - 1)
-    bl.data.energy = 1400
+    bl.data.energy = 3600
     bl.data.keyframe_insert('energy', frame=f0 + 2)
     bpy.context.scene.render.motion_blur_shutter = .6
 
@@ -686,7 +686,7 @@ def lighting(volume=False):
     key = W.sun('KEY', (-.55, -.47, .62), '#ffcf98', 3.2, angle=1.8)
     W.area('RIM', (6.0, 11.0, 5.5), (0, .5, 1.4), 7, '#ffb877', 2000)
     W.area('FILL', (12, -8, 5), (0, 0, 1.2), 12, '#9fb8dc', 700)
-    stairs = W.area('STAIRS_BOUNCE', (1.4, -2.6, 2.4), (.05, .4, 1.4), 1.2, '#ffd8aa', 55)
+    stairs = W.area('STAIRS_BOUNCE', (1.4, -2.6, 2.4), (.05, .4, 1.4), 1.2, '#ffc98c', 30)
     stairs.data.spread = math.radians(40)     # Mara's face light: linked to Mara only (main()), so no stone blows out
     keel = W.area('KEEL_BOUNCE', (.5, -3.0, -9.0), (0, -1.0, -2.5), 14, '#ffc48a', 0)   # warm bounce under the keel (P02)
     keel.data.energy = 0
@@ -855,7 +855,7 @@ def mara_film():
 T0 = Vector((.0, .3, 1.15))          # P01 aim (closer: Mara >= 12 % of the frame height at rest)
 AZ, PITCH, DIST = math.radians(25), math.radians(18), 16.8
 C0 = T0 + DIST * Vector((math.sin(AZ) * math.cos(PITCH), -math.cos(AZ) * math.cos(PITCH), math.sin(PITCH)))
-SHIFT_X = -.26                       # pushes the island into the right 58 %; the left third is the text zone
+SHIFT_X = -.30                       # pushes the island into the right 58 %; the left third is the text zone
 
 
 def camera_rig(focus):
