@@ -33,6 +33,9 @@ export const loadPhoto = once(async ctx => {
   ]);
   prop.visible = false;
   d.scene.add(prop);
+  // The viewfinder frame and HUD of storyboard 10 (window 3:2 at 200–1400 × 140–940 of 1600×1000).
+  const [frameSvg, hudSvg] = await Promise.all(['frame', 'hud'].map(name =>
+    loadImage(siteUrl(`assets/posters/viewfinder/viewfinder-${name}.svg`)).catch(() => null)));
   let screen = null;
   prop.getObjectByName('SCREEN')?.traverse(object => { if (!screen && object.isMesh) screen = object; });
   const texture = new THREE.CanvasTexture(photo);
@@ -41,7 +44,7 @@ export const loadPhoto = once(async ctx => {
   const spot = d.anchor('MARA_photo');
   const target = d.anchor('PHOTO_target');
   set = {
-    ...d, prop, screen, photo, spot, target,
+    ...d, prop, screen, photo, spot, target, frameSvg, hudSvg,
     yaw: Math.atan2(target.x - spot.x, target.z - spot.z),
   };
   visual().style.setProperty('--sky', skyCss(d.background));
@@ -194,14 +197,21 @@ export function project(ctx, p) {
     const grow = ease(between(k, .15, 1));
     const from = lcd ?? stage.fit(bounds, .2, PHOTO_ASPECT);
     const r = { x: mix(from.x, artwork.x, grow), y: mix(from.y, artwork.y, grow), w: mix(from.w, artwork.w, grow), h: mix(from.h, artwork.h, grow) };
-    const pad = Math.max(6, r.w * .06) * (1 - ease(between(k, .7, 1)));
-    if (pad > .5) {
-      stage.ctx.fillStyle = '#1c1a1f';
-      stage.ctx.beginPath();
-      stage.ctx.roundRect(r.x - pad, r.y - pad, r.w + 2 * pad, r.h + 2 * pad, pad * .8);
-      stage.ctx.fill();
+    const frameAlpha = 1 - ease(between(k, .78, 1));
+    const around = { x: r.x - r.w * 200 / 1200, y: r.y - r.h * 140 / 800, w: r.w * 1600 / 1200, h: r.h * 1000 / 800 };
+    if (!set.frameSvg) {
+      const pad = Math.max(6, r.w * .06) * frameAlpha;
+      if (pad > .5) {
+        stage.ctx.fillStyle = '#1c1a1f';
+        stage.ctx.beginPath();
+        stage.ctx.roundRect(r.x - pad, r.y - pad, r.w + 2 * pad, r.h + 2 * pad, pad * .8);
+        stage.ctx.fill();
+      }
     }
     stage.put(set.photo, r, ease(between(k, 0, .12)));
+    // The camera body around the photo (art SVGs), fading as the photo takes the frame.
+    if (set.frameSvg && frameAlpha > 0) stage.put(set.frameSvg, around, frameAlpha);
+    if (set.hudSvg && frameAlpha > 0) stage.put(set.hudSvg, around, frameAlpha * ease(between(k, .2, .45)));
   }
   const flash = Math.max(0, 1 - (performance.now() - flashAt) / 250);
   if (flash > 0 && p < FOTO_END + .05) {

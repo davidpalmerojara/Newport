@@ -110,6 +110,25 @@ export function loadDiorama(ctx, name) {
     const gltf = await loadGltf(entry.file);
     const scene = new THREE.Scene();
     scene.add(prepare(gltf.scene));
+    // The art's backdrop (distant islands, halo, moon): unlit and pre-fogged.
+    if (entry.backdrop?.file) {
+      try {
+        const backdrop = (await loadGltf(entry.backdrop.file)).scene;
+        backdrop.traverse(object => {
+          if (!object.isMesh) return;
+          for (const material of [].concat(object.material)) {
+            material.fog = false;
+            if (/^M_Halo/.test(material.name)) {
+              material.depthWrite = false;
+              material.transparent = true;
+            }
+          }
+        });
+        scene.add(backdrop);
+      } catch (error) {
+        console.warn(`[dioramas] ${name} backdrop unavailable`, error);
+      }
+    }
     scene.updateMatrixWorld(true);
     const anchor = key => {
       const node = scene.getObjectByName(key);
@@ -182,7 +201,12 @@ export async function loadProp(name) {
 
 /** CSS background of a slot = the diorama's sky gradient (as in the posters). */
 export function skyCss(bg) {
-  return `linear-gradient(${bg.top ?? '#101216'}, ${bg.horizon ?? bg.bottom ?? '#1b2226'} 62%, ${bg.bottom ?? '#1b2226'})`;
+  const sky = `linear-gradient(${bg.top ?? '#101216'}, ${bg.horizon ?? bg.bottom ?? '#1b2226'} 62%, ${bg.bottom ?? '#1b2226'})`;
+  const glow = bg.glow;
+  if (!glow || typeof glow !== 'object') return sky;
+  // Same glow as the posters (blend: screen on the element).
+  const halo = `radial-gradient(circle at ${glow.x * 100}% ${glow.yFromTop * 100}%, ${glow.color} 0, transparent ${glow.radiusOfHeight * 100}vh)`;
+  return `${halo}, ${sky}`;
 }
 
 export { THREE };

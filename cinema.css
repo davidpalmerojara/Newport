@@ -107,10 +107,9 @@
   max-width: none;
   margin: 0;
   transform: none;
-  /* The poster's warm halo behind the island, live too. */
-  background:
-    radial-gradient(ellipse 38% 46% at 68% 46%, color-mix(in srgb, var(--glow, #6b4a2a) 75%, transparent), transparent 70%),
-    var(--sky, transparent);
+  /* The poster's sky and warm glow (dioramas.json), live too. */
+  background: var(--sky, transparent);
+  background-blend-mode: screen;
 }
 
 .cinema-home .hero-art img {
@@ -1162,4 +1161,12 @@ html:is([data-adventure="liana"], [data-adventure^="tesela."], [data-adventure="
   .hero-projects a {
     padding: .45rem .7rem;
   }
+}
+
+/* Sky + glow layers blend like the posters. */
+.cinema-visual::before,
+.pantalla-visual::before,
+.experience-art,
+.cierre-visual {
+  background-blend-mode: screen;
 }
