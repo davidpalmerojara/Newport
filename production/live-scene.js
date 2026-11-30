@@ -60,18 +60,30 @@ function stoneFinish(material, glaze, chalk, isArch) {
   };
 }
 
-export async function openScene() {
-  const renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
-  try {
+/**
+ * The live diorama of the home page (ruins + Mara + camera prop + workspace).
+ * It draws into the SHARED renderer owned by src/core (one three.js, one WebGL
+ * context); callers copy `renderer.domElement` into their own 2D surfaces.
+ * Temporary adapter until src/mara (rig) and the art agent's scenes land.
+ */
+export async function openScene({ renderer, assetBase, quality = {} } = {}) {
+  const owned = !renderer;
+  renderer ??= new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
+  const base = assetBase ?? new URL('./', import.meta.url).href;
+  // The shared renderer may have been configured by another scene: restore ours.
+  function configure() {
     renderer.setClearColor(0, 0);
     renderer.toneMapping = AgXToneMapping;
     renderer.toneMappingExposure = 1.08;
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = quality.shadows !== false;
     renderer.shadowMap.type = PCFShadowMap;
+  }
+  try {
+    configure();
 
     const loader = new GLTFLoader();
     const [environment, character] = await Promise.all(['mara-ruins', 'mara-character'].map(name =>
-      loader.loadAsync(new URL(`./${name}.glb`, import.meta.url).href)));
+      loader.loadAsync(new URL(`${name}.glb`, base).href)));
     const scene = new Scene();
     environment.scene.updateMatrixWorld(true);
     const bedrock = [];
@@ -115,7 +127,7 @@ export async function openScene() {
     const key = new DirectionalLight(0xffd8ae, 2.40);
     key.position.set(-3.6, 9, 6);
     key.castShadow = true;
-    key.shadow.mapSize.setScalar(1024);
+    key.shadow.mapSize.setScalar(quality.shadowMapSize ?? 1024);
     Object.assign(key.shadow.camera, { left: -7, right: 7, top: 8, bottom: -6, far: 24 });
     key.shadow.camera.updateProjectionMatrix();
     key.shadow.normalBias = .035;
@@ -337,10 +349,12 @@ export async function openScene() {
       }
     }
 
-    return { draw, drawWorkspace, captureMosaic, traveler, lianaTraveler, framing: () => framing(camera), photoScreen: () => screen(camera), photoAspect, flashPosition, duration: maraDuration };
+    return { configure, draw, drawWorkspace, captureMosaic, traveler, lianaTraveler, framing: () => framing(camera), photoScreen: () => screen(camera), photoAspect, flashPosition, duration: maraDuration };
   } catch (error) {
-    renderer.dispose();
-    renderer.forceContextLoss();
+    if (owned) {
+      renderer.dispose();
+      renderer.forceContextLoss();
+    }
     throw error;
   }
 }

@@ -25,140 +25,6 @@
   height: 76px;
 }
 
-.opening-active,
-.opening-active body {
-  overflow: hidden;
-  overscroll-behavior: none;
-}
-
-.opening-loader {
-  position: fixed;
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  inset: 0;
-  margin: 0;
-  padding: 1.5rem;
-  border: 0;
-  color: #efeee9;
-  background: radial-gradient(ellipse at 50% 47%, #22262a, #101216 64%);
-}
-
-.opening-loader[open] {
-  display: grid;
-  place-items: center;
-}
-
-.opening-loader::backdrop {
-  background: #101216;
-}
-
-.opening-loader-content {
-  width: min(100%, 27rem);
-  text-align: center;
-}
-
-.opening-loader-content > img {
-  margin: 0 auto 1.25rem;
-}
-
-.opening-loader-content h2 {
-  font-size: clamp(1.7rem, 4.8vw, 2.8rem);
-  font-weight: 500;
-  letter-spacing: -.035em;
-}
-
-.opening-loader progress {
-  appearance: none;
-  display: block;
-  height: .375rem;
-  width: min(100%, 18rem);
-  margin: 1.2rem auto 1rem;
-  border: 0;
-  border-radius: 1rem;
-  overflow: hidden;
-  background: #43484c;
-}
-
-.opening-loader progress::-webkit-progress-bar {
-  background: #43484c;
-}
-
-.opening-loader progress::-webkit-progress-value {
-  background: #e9b976;
-}
-
-.opening-loader progress::-moz-progress-bar {
-  background: #e9b976;
-}
-
-.opening-loader [role='status'] {
-  min-height: 1.6em;
-  color: #bdc2c5;
-  font-size: .9rem;
-}
-
-.opening-loader .text-link {
-  color: #e9b976;
-  margin-top: .8rem;
-  min-height: 44px;
-}
-
-.project-menu {
-  position: relative;
-  margin: 0;
-}
-
-.project-menu > summary {
-  display: flex;
-  align-items: center;
-  gap: .55rem;
-  cursor: pointer;
-  padding: 0;
-  font: inherit;
-  list-style: none;
-  text-decoration: none;
-}
-
-.project-menu > summary::-webkit-details-marker {
-  display: none;
-}
-
-.project-menu > summary::after {
-  content: '';
-  width: .36rem;
-  height: .36rem;
-  border-right: 1px solid currentColor;
-  border-bottom: 1px solid currentColor;
-  transform: translateY(-.13rem) rotate(45deg);
-}
-
-.project-menu[open] > summary::after {
-  transform: translateY(.08rem) rotate(225deg);
-}
-
-.project-menu > summary:hover {
-  text-decoration: underline;
-}
-
-.project-menu-links {
-  position: absolute;
-  top: 100%;
-  left: -.65rem;
-  min-width: 10rem;
-  padding: .2rem;
-  background: #191c21;
-  border: 1px solid #efeee935;
-}
-
-.site-header nav .project-menu-links a {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: .5rem .65rem;
-}
-
 .cinema-home .languages button[aria-pressed="true"] {
   color: var(--gallery-bronze);
 }
@@ -283,6 +149,17 @@
   margin: 0;
 }
 
+/* The level stays pinned for a band of scroll while the visitor plays, so small
+   scrolls do not interrupt the game (the director pauses it past the band). */
+.adventure .nivel-track {
+  min-height: calc(100svh - 76px + 55svh);
+}
+
+.adventure .nivel-track > .mara-window {
+  position: sticky;
+  top: 76px;
+}
+
 .mara-window[data-demo-stage] {
   width: 100%;
   aspect-ratio: auto;
@@ -381,17 +258,19 @@
   gap: 1rem;
 }
 
-.mara-demo-keys p, .mara-demo-keys button {
+.mara-demo-keys p, .mara-demo-keys :is(button, a) {
   font-size: .825rem;
 }
 
-.mara-demo-keys button {
+.mara-demo-keys :is(button, a) {
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
   text-decoration: underline;
   text-underline-offset: .22em;
 }
 
-[data-demo-stage][data-state='playing'] .mara-demo-keys {
+[data-demo-stage]:is([data-state='playing'], [data-state='paused']) .mara-demo-keys {
   display: flex;
 }
 
@@ -518,34 +397,34 @@
   height: 100%;
 }
 
-.cinema-ready:not(.motion-paused) .cinema {
+.adventure .cinema {
   min-height: 240svh;
 }
 
-.cinema-ready:not(.motion-paused) .cinema-sticky {
+.adventure .cinema-sticky {
   position: sticky;
   top: 76px;
   min-height: calc(100svh - 76px);
   padding-block: 1rem;
 }
 
-.cinema-ready:not(.motion-paused) .cinema-visual {
+.adventure .cinema-visual {
   aspect-ratio: auto;
   height: min(64vw, calc(100svh - 116px), 780px);
 }
 
-.cinema-ready:not(.motion-paused) .cinema-stills {
+.adventure .cinema-stills {
   grid-template-columns: 1fr;
   justify-items: center;
 }
 
-.cinema-ready:not(.motion-paused) .cinema-stills img {
+.adventure .cinema-stills img {
   height: 100%;
   width: auto;
   object-fit: contain;
 }
 
-.cinema-ready:not(.motion-paused) .cinema-stills img + img,
+.adventure .cinema-stills img + img,
 .motion-paused .cinema-play {
   display: none;
 }
@@ -630,24 +509,6 @@
     background: var(--gallery);
   }
 
-  .project-menu > summary {
-    font-size: 1.2rem;
-    min-height: 3.1rem;
-  }
-
-  .project-menu-links {
-    position: static;
-    min-width: 0;
-    margin: 0 0 .35rem .25rem;
-    background: transparent;
-    border: 0;
-    border-left: 1px solid #efeee935;
-  }
-
-  .site-header nav .project-menu-links a {
-    font-size: 1.05rem;
-  }
-
   .cinema-home .hero {
     grid-template-columns: 1fr;
     min-height: auto;
@@ -690,7 +551,7 @@
   }
 
   .cinema-sticky,
-  .cinema-ready:not(.motion-paused) .cinema-sticky {
+  .adventure .cinema-sticky {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
     align-content: center;
@@ -707,15 +568,15 @@
     max-width: 34ch;
   }
 
-  .cinema-ready:not(.motion-paused) .cinema {
+  .adventure .cinema {
     min-height: 180svh;
   }
 
-  .cinema-ready:not(.motion-paused) .cinema-sticky {
+  .adventure .cinema-sticky {
     min-height: calc(100svh - 76px);
   }
 
-  .cinema-ready:not(.motion-paused) .cinema-visual {
+  .adventure .cinema-visual {
     height: min(96vw, 43svh);
   }
 
@@ -751,5 +612,41 @@ html.motion-paused .cinema-home .hero-art {
 @media (prefers-reduced-motion: reduce) and (min-width: 761px) {
   .cinema-home .hero-art {
     transform: translateY(-50%) !important;
+  }
+}
+
+/* «Ver sin animación» / «Ver con animación»: one toggle, two labels. */
+.motion-toggle .motion-off,
+.motion-paused .motion-toggle .motion-on {
+  display: none;
+}
+
+.motion-paused .motion-toggle .motion-off {
+  display: inline;
+}
+
+/* Contact stays one tap away on phones, where the menu is collapsed. */
+.contact-link {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .cinema-home .contact-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: .65rem .2rem;
+    font-size: .8125rem;
+  }
+
+  .mara-demo-keys {
+    flex-wrap: wrap;
+    gap: .1rem .8rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .cinema-home .brand span {
+    display: none;
   }
 }
