@@ -251,6 +251,7 @@ export class Mara {
     this.handOnHip = { x: 0, target: 0 };
     this.held = new Map();      // prop → { mode, side, sockets }
     this.carriers = new Set();
+    this.scarfStiff = opts.scarfStiff ?? 2.6;
     this.colliders = [];        // world capsules for the scarf / ponytail (scene-provided)
     this._propHome = new Group(); this._propHome.name = 'MaraProps';
     rig.model.add(this._propHome);
@@ -431,6 +432,7 @@ export class Mara {
   }
   _updateGame(dt) {
     const s = this.loco ?? { vx: 0, vy: 0, grounded: true };
+    for (const c of this.rig.chains) if (c.p._base) c.p.stiff = c.p._base;
     const P = this.rig.gamePose(dt, s);
     this._lookAt(P, dt);
     this.rig._applyPose(P);
@@ -742,16 +744,23 @@ export class Mara {
     const rig = this.rig, b = this.body;
     rig.acc.set(b.acc.x, b.acc.y);
     rig.extraColliders = null;
-    if (this.colliders.length) {
+    const cols = this._postureColliders ? [...this.colliders, ...this._postureColliders] : this.colliders;
+    if (cols.length) {
       const o = this.object3d.getWorldPosition(_v);
       rig.extraColliders = this._colWork ??= [];
       rig.extraColliders.length = 0;
       this._colPool ??= [];
-      this.colliders.forEach((c, i) => {
+      cols.forEach((c, i) => {
         const e = this._colPool[i] ??= { a: new Vector3(), b: new Vector3(), r: 0 };
         e.a.copy(c.a).sub(o); e.b.copy(c.b ?? c.a).sub(o); e.r = c.r;
         rig.extraColliders.push(e);
       });
+    }
+    // free mode moves at walking pace, not run-and-jump: firmer scarf so a leaning torso can't fold it through the body
+    for (const c of rig.chains) {
+      if (c.p.kind !== 'scarf') continue;
+      c.p._base ??= c.p.stiff;
+      c.p.stiff = c.p._base * this.scarfStiff;
     }
     rig._simulateChains(dt, b.vel.x, b.vel.y, b.vel.z, b.acc.z, false);
   }

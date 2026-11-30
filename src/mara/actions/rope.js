@@ -61,7 +61,7 @@ function ropeState(m, curve) {
 function hangRoot(m, R, out) {
   curveAt(R.curve, R.sB, out, R.len);
   out.addScaledVector(fwd(R.yaw, _v2), -CHEST_GAP * m.scale);
-  out.y -= GEOM.handHang * m.scale;
+  out.y -= (GEOM.handHang - 0.1) * m.scale;   // grip centre sits ~0.1 above the wrists: arms just short of locked
   return out;
 }
 
@@ -97,7 +97,7 @@ export function* grabLiana(m, opts = {}) {
   const yaw = dir.lengthSq() > 1e-6 ? Math.atan2(dir.x, dir.z) : b.yaw;
   const stand = at.clone().addScaledVector(fwd(yaw, new Vector3()), -T.standOff * s);
   stand.y = m.groundY(stand.x, stand.z, b.pos.y);
-  if (stand.distanceTo(b.pos) > 0.1 * s) yield* walkTo(m, { point: stand, face: yaw, speed: 0.8 });
+  if (stand.distanceTo(b.pos) > 0.1 * s) yield* walkTo(m, { point: stand, face: yaw, speed: opts.speed ?? 1.0 });
   else if (Math.abs(wrap(yaw - b.yaw)) > 0.15) yield* turnInPlace(m, yaw);
   const R = ropeState(m, curve);
   R.yaw = yaw;

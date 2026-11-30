@@ -26,6 +26,18 @@ function makeSeat(m, seatPoint, yaw, T) {
     from: new Vector3(), screen: null, typing: 0,
   };
   const hipsSeat = () => _v.copy(S.point).addScaledVector(UP, T.seatLift * m.scale);
+  // the scarf tails would otherwise be pushed straight out by the hips collider: softer springs while seated
+  // (gravity drapes them) and a capsule along the seat's back edge for them to rest on
+  const scarves = m.rig.chains.filter((c) => c.p.kind === 'scarf');
+  for (const c of scarves) c.p._stiff ??= c.p.stiff;
+  const l0 = left(yaw, new Vector3()), f0 = fwd(yaw, new Vector3());
+  const seatCol = {
+    a: seatPoint.clone().addScaledVector(l0, 0.16 * m.scale).addScaledVector(f0, -0.12 * m.scale).addScaledVector(UP, -0.02 * m.scale),
+    b: seatPoint.clone().addScaledVector(l0, -0.16 * m.scale).addScaledVector(f0, -0.12 * m.scale).addScaledVector(UP, -0.02 * m.scale),
+    r: 0.04 * m.scale,
+  };
+  m._postureColliders = [seatCol];
+  S.restoreScarf = () => { for (const c of scarves) c.p.stiff = c.p._stiff; m._postureColliders = null; };
   const L = m.layer('seat', {
     fade: 0.15, order: 3,
     pre: (P, w) => {
@@ -384,6 +396,7 @@ export function* standUp(m, opts = {}) {
   } finally {
     const L = m.getLayer('seat');
     if (L) { L.keep = false; L.off(0.25); }
+    S.restoreScarf();
     m._seat = null;
     m._hold = null;
   }
