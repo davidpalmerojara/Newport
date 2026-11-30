@@ -70,7 +70,7 @@ class Bake {
     twin.teleport(from.position, from.yaw ?? 0);
     this.bones = [];
     twin.model.traverse((o) => { if (o.isBone) this.bones.push(o); });
-    this.stride = 7 + this.bones.length * 4 + 8 + 1;
+    this.stride = 7 + this.bones.length * 4 + 8 + 2;
     twin.on('*', (d, e) => {
       this.events.push({ t: this.t, name: e, data: d });
       if (e === 'action:end' && !d.interrupted && this.i >= 0 && d.name === this.steps[this.i]?.[0]) this.next();
@@ -114,6 +114,7 @@ class Bake {
       f[k++] = _v.x; f[k++] = _v.y; f[k++] = _v.z; f[k++] = _q.x; f[k++] = _q.y; f[k++] = _q.z; f[k++] = _q.w;
     } else k += 7;
     f[k++] = m._lidF ?? -1;
+    f[k++] = m._rope && m._rope.hang > 0.5 && m._rope.gripW.L > 0.5 ? 1 : 0;   // hanging (for the idle sway)
     this.frames.push(f);
   }
 
@@ -129,6 +130,7 @@ class Bake {
       if (this.i < 0) this.next();
       if (this.hold != null && this.t >= this.hold) { this.hold = null; this.next(); if (this.done) break; }
       this.opts.tick?.(this.t);
+      m._seqT = this.t;          // rope providers read the sequence time
       m.update(STEP);
       this.steps_ = (this.steps_ ?? 0) + 1;
       this.t = this.steps_ * STEP;
@@ -183,8 +185,23 @@ function apply(m, bake, t) {
   }
   k += 8;
   const lid = A[k] >= 0 ? lerp(A[k], B[k] >= 0 ? B[k] : A[k], a) : null;
+  m._scrubHang = A[k + 1] > 0.5 && B[k + 1] > 0.5;
   return lid;
 }
+
+/** While the scroll rests on a hanging frame: a gentle pendulum about the hands and loose legs (additive). */
+function hangOverlay(m, w) {
+  if (w <= 0.001) return;
+  const t = m.t, rig = m.rig;
+  rig.swingG.rotation.set(0.03 * w * Math.sin(t * 1.1 + 0.8), 0, 0.04 * w * Math.sin(t * 1.55));
+  for (const [side, ph] of [['L', 0], ['R', 1.3]]) {
+    m.bones[`UpperLeg.${side}`].quaternion.multiply(_q.setFromAxisAngle(_X, 0.14 * w * Math.sin(t * 1.9 + ph)));
+    m.bones[`LowerLeg.${side}`].quaternion.multiply(_q.setFromAxisAngle(_X, 0.1 * w * Math.sin(t * 1.9 + ph + 0.9)));
+  }
+  m.bones.Head.quaternion.multiply(_q.setFromAxisAngle(_X, 0.05 * w * Math.sin(t * 0.7)));
+  m.object3d.updateMatrixWorld(true);
+}
+const _X = new Vector3(1, 0, 0);
 
 export function installScrub(proto) {
   /**
@@ -212,6 +229,11 @@ export function installScrub(proto) {
       this._scrubLast = { key: null, t: 0 };
     }
     const lid = apply(this, bake, tt);
+    const now = this.t;
+    const st = this._scrubIdle ??= { t: -1, since: now, w: 0, wall: now };
+    if (Math.abs(tt - st.t) > 1e-4) { st.t = tt; st.since = now; }
+    st.bake = bake; st.alive = opts.alive !== false;
+    this._scrubIdleStep(now);
     if (lid != null && opts.laptop) {
       const lap = opts.laptop, L = lap.getObjectByName('Lid');
       lap.userData._lid0 ??= L ? L.rotation.x : 0;
@@ -228,6 +250,20 @@ export function installScrub(proto) {
     this._scrubLast = { key, t: tt };
     this._scrubState = { key, t: tt };
     return { t: tt, duration: bake.duration, baked: bake.done ? bake.duration : bake.bakedT, events: crossed };
+  };
+
+  /** (internal) the hang idle while the scroll rests: re-pose the held frame + the sway, faded in after 0.3 s. */
+  proto._scrubIdleStep = function scrubIdleStep(now = this.t) {
+    const st = this._scrubIdle;
+    if (!st || !st.bake) return;
+    const dt = Math.min(0.1, Math.max(0, now - st.wall)); st.wall = now;
+    const still = st.alive && this._scrubHang && now - st.since > 0.3;
+    st.w = clamp(st.w + (still ? dt / 0.8 : -dt / 0.25), 0, 1);
+    if (st.w > 0.001) {
+      if (Math.abs(this._scrubPosedT - st.t) > 1e-6 || st.w > 0) apply(this, st.bake, st.t);
+      hangOverlay(this, st.w * st.w * (3 - 2 * st.w));
+    }
+    this._scrubPosedT = st.t;
   };
 
   /** Bake a sequence ahead of time in idle-friendly chunks. Resolves { duration, events }. */

@@ -31,6 +31,7 @@ export const ACTIONS = {
   grabLiana: rope.grabLiana,
   descendLiana: rope.descendLiana,
   letGoLand: rope.letGoLand,
+  hang: rope.hang,
   sitDown: desk.sitDown,
   type: desk.type,
   think: desk.think,
