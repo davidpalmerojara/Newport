@@ -77,7 +77,6 @@ function draw(ctx, p) {
   const { stage, project, chapter, visual, ceiling } = els();
   const { width, height, top } = stage.getBoundingClientRect();
   stage.dataset.exit = p.toFixed(3);
-  project.style.setProperty('--mara-descent', ease(between(p, .26, .55)));
   chapter.style.setProperty('--mara-descent', '1');
   const { overlay } = ctx.stage;
   overlay.show();
@@ -102,11 +101,13 @@ function draw(ctx, p) {
   const aspect = rect.w / rect.h;
   const end = cameraFor(set.entry, aspect < 1 ? 'mobile9x16' : 'desktop16x9', aspect);
   const grip = rope.curve.getPoint(rope.gripT);
-  const follow = mara ? mara.object3d.position.clone().add(new THREE.Vector3(0, 1, 0)) : grip;
+  const anchor = rope.curve.getPoint(0);
+  // Early on the view looks up the rope to the island it hangs from.
+  const follow = (mara ? mara.object3d.position.clone().add(new THREE.Vector3(0, 1, 0)) : grip).lerp(anchor, .45 * (1 - ease(between(p, .15, .6))));
   const away = end.position.clone().sub(end.userData.target).normalize();
   const u = ease(between(p, .05, 1));
   const target = follow.clone().lerp(end.userData.target, u);
-  const distance = mix(7, end.position.distanceTo(end.userData.target), u);
+  const distance = mix(10, end.position.distanceTo(end.userData.target), u);
   view.aspect = aspect;
   view.fov = end.fov;
   view.position.copy(target).addScaledVector(away, distance);

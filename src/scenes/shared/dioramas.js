@@ -110,6 +110,25 @@ export function loadDiorama(ctx, name) {
     const gltf = await loadGltf(entry.file);
     const scene = new THREE.Scene();
     scene.add(prepare(gltf.scene));
+    // The art's backdrop (distant islands, halo, moon): unlit and pre-fogged.
+    if (entry.backdrop?.file) {
+      try {
+        const backdrop = (await loadGltf(entry.backdrop.file)).scene;
+        backdrop.traverse(object => {
+          if (!object.isMesh) return;
+          for (const material of [].concat(object.material)) {
+            material.fog = false;
+            if (/^M_Halo/.test(material.name)) {
+              material.depthWrite = false;
+              material.transparent = true;
+            }
+          }
+        });
+        scene.add(backdrop);
+      } catch (error) {
+        console.warn(`[dioramas] ${name} backdrop unavailable`, error);
+      }
+    }
     scene.updateMatrixWorld(true);
     const anchor = key => {
       const node = scene.getObjectByName(key);
@@ -118,6 +137,7 @@ export function loadDiorama(ctx, name) {
     };
     lights(entry, scene, anchor, ctx.quality.settings);
     const bg = entry.background ?? {};
+    reflectSky(scene, bg);
     if (bg.fog) scene.fog = new THREE.Fog(bg.fog, bg.fogNear ?? 16, bg.fogFar ?? 60);
     const floor = [];
     gltf.scene.traverse(object => { if (object.isMesh && !/FOLIAGE|GLOW/i.test(object.name)) floor.push(object); });
@@ -131,6 +151,36 @@ export function loadDiorama(ctx, name) {
   })();
   dioramaCache.set(name, promise);
   return promise;
+}
+
+/**
+ * The pond is the subject of the photo: give M_Water the sky to reflect (an
+ * equirectangular gradient of the diorama's own background), on every tier.
+ */
+function reflectSky(scene, bg) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 256;
+  const g = canvas.getContext('2d');
+  const sky = g.createLinearGradient(0, 0, 0, 256);
+  sky.addColorStop(0, bg.top ?? '#2a2547');
+  sky.addColorStop(.48, bg.horizon ?? bg.bottom ?? '#a8789a');
+  sky.addColorStop(.52, bg.bottom ?? '#e59c78');
+  sky.addColorStop(1, bg.fog ?? bg.bottom ?? '#3a2e2a');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, 64, 256);
+  const env = new THREE.CanvasTexture(canvas);
+  env.mapping = THREE.EquirectangularReflectionMapping;
+  env.colorSpace = THREE.SRGBColorSpace;
+  scene.traverse(object => {
+    const material = object.material;
+    if (!object.isMesh || material?.name !== 'M_Water') return;
+    material.envMap = env;
+    material.envMapIntensity = 1.6;
+    material.metalness = .35;
+    material.roughness = .08;
+    material.needsUpdate = true;
+  });
 }
 
 /** A PerspectiveCamera from a dioramas.json camera, keeping its vertical FOV. */
@@ -151,7 +201,12 @@ export async function loadProp(name) {
 
 /** CSS background of a slot = the diorama's sky gradient (as in the posters). */
 export function skyCss(bg) {
-  return `linear-gradient(${bg.top ?? '#101216'}, ${bg.horizon ?? bg.bottom ?? '#1b2226'} 62%, ${bg.bottom ?? '#1b2226'})`;
+  const sky = `linear-gradient(${bg.top ?? '#101216'}, ${bg.horizon ?? bg.bottom ?? '#1b2226'} 62%, ${bg.bottom ?? '#1b2226'})`;
+  const glow = bg.glow;
+  if (!glow || typeof glow !== 'object') return sky;
+  // Same glow as the posters (blend: screen on the element).
+  const halo = `radial-gradient(circle at ${glow.x * 100}% ${glow.yFromTop * 100}%, ${glow.color} 0, transparent ${glow.radiusOfHeight * 100}vh)`;
+  return `${halo}, ${sky}`;
 }
 
 export { THREE };

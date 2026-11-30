@@ -165,8 +165,23 @@ function boot() {
     }),
   });
 
+  // Chapter indicator (also navigation): which part of the story we are in.
+  const chapters = document.querySelector('.chapters');
+  const CHAPTER = state => (/^(hero|caida)/.test(state) ? 'inicio'
+    : /^(nivel|liana)/.test(state) ? 'mara-vey'
+    : /^(tesela|visor|mosaico|comparador|pantalla)/.test(state) ? 'tesela'
+    : state === 'taller' ? 'experiencia' : 'contacto');
+  document.addEventListener('adventure:state', ({ detail }) => {
+    if (!chapters || !detail.state) return;
+    const current = CHAPTER(detail.state);
+    for (const link of chapters.querySelectorAll('a')) link.setAttribute('aria-current', String(link.dataset.chapter === current));
+  });
+  const syncChapters = () => { if (chapters) chapters.hidden = !root.classList.contains('adventure'); };
+  new MutationObserver(syncChapters).observe(root, { attributes: true, attributeFilter: ['class'] });
+
   const on = adventureWanted();
   applyAdventureClass(on);
+  syncChapters();
   root.dataset.app = on ? 'adventure' : 'still';
   if (!on) return;
   const deepLink = sectionFor(decodeURIComponent(location.hash.slice(1)));

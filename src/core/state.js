@@ -11,7 +11,7 @@
  */
 export const STATES = [
   'hero.intro', 'hero.explore', 'caida',
-  'nivel.listo', 'nivel.jugando', 'nivel.pausa', 'nivel.ganado', 'nivel.saltado',
+  'nivel.listo', 'nivel.jugando', 'nivel.pausa', 'nivel.ganado', 'nivel.saltado', 'nivel.ficha',
   'liana', 'tesela.llegada', 'tesela.foto', 'visor', 'mosaico', 'comparador',
   'pantalla', 'taller', 'taller.cerrar', 'cierre',
 ];

@@ -31,7 +31,8 @@ function bind(ctx) {
   stage.querySelector('[data-demo-skip]')?.addEventListener('click', () => {
     game?.skip();
     // Continue the story: the liana starts right after the level's band.
-    const track = ctx.director.timeline.byId('liana');
+    // Continue the story at the Mara Vey card, right after the level.
+    const track = ctx.director.timeline.byId('ficha');
     const range = track && ctx.director.timeline.range(track);
     if (range && ctx.director.running) scrollTo({ top: range[0] + 2, behavior: 'smooth' });
   });

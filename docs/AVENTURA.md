@@ -6,9 +6,9 @@ tocar nada y no cambian los contratos sin acordarlo.
 ## Punto de partida
 
 La versión importada ya tiene el héroe en three.js con los modelos reales de Mara Vey (`plates.js`,
-`production/live-scene.js`, `mara-shot.js`, `mara-walk.js`), un nivel jugable con el motor real (`mara-demo.js`,
+`production/live-scene.js`, `mara-shot.js`, `mara-walk.js`, hoy sustituidos por los dioramas de arte y `src/mara`), un nivel jugable con el motor real (`mara-demo.js`,
 `assets/mara-demo/`), una liana 2D (`mara-exit.js`), la foto y el visor, el mosaico (`mara-mosaic.js`), el decodificador
-real de Tesela y un diorama de trabajo (`production/mara-workspace.js`). Se evoluciona, no se reescribe:
+real de Tesela y un diorama de trabajo (`production/mara-workspace.js`, hoy `diorama-workspace.glb`). Se evoluciona, no se reescribe:
 HTML estático + módulos ES + esbuild. Sin React: no aporta nada aquí y el contenido profesional debe seguir en HTML
 indexable.
 

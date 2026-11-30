@@ -20,6 +20,10 @@ export const loadMara = once(async ctx => {
     seed: 3,
     castShadow: true,
   });
+  // A soft warm fill that travels with her: she reads in the night dioramas too.
+  const fill = new ctx.three.PointLight('#ffe2c4', 1.4, 3.2, 2);
+  fill.position.set(.35, 1.55, 1.1);
+  mara.object3d.add(fill);
   ctx.mara = mara;
   return mara;
 });
@@ -45,6 +49,14 @@ export function resetPosture(mara) {
 
 /** The scene id currently holding Mara (see takeMara). */
 export const maraHolder = () => holder;
+
+/** Rim/fill for night dioramas (src/mara setRim); null restores the defaults. */
+export const NIGHT_RIM = { color: '#ffd28a', intensity: 1.4, dir: [-1, .6, -1], fill: .35, fillColor: '#c8d4ff' };
+export function rimFor(mara, night) {
+  if (!mara?.setRim) return;
+  const Vector3 = mara.object3d.position.constructor;
+  mara.setRim(night ? { ...NIGHT_RIM, dir: new Vector3(...NIGHT_RIM.dir).normalize() } : null);
+}
 
 /** Feed the toon rim light with the camera and the scene's key light (call before rendering her). */
 let toonUniforms = null;

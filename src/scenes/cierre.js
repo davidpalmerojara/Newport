@@ -9,7 +9,7 @@
 import { between, ease, isMobile, mix } from '../core/util.js';
 import { bakeLeave, leaveDesk, workspaceReady } from './shared/desk.js';
 import { DIORAMA_MARA_SCALE, THREE, cameraFor, loadDiorama, skyCss, configureRenderer, renderDiorama } from './shared/dioramas.js';
-import { lightMara, takeMara } from './shared/mara.js';
+import { lightMara, rimFor, takeMara } from './shared/mara.js';
 
 const slot = () => document.querySelector('.cierre-visual');
 const view = new THREE.PerspectiveCamera(22.9, 16 / 9, .05, 120);
@@ -27,10 +27,14 @@ function closingBeat(ctx, t) {
     mara.object3d.scale.setScalar(DIORAMA_MARA_SCALE);
     closing.scene.add(mara.object3d);
     mara.setGround(closing.groundAt);
+    rimFor(mara, true);
   }
   const from = closing.anchor('MARA_arrive');
   const under = closing.anchor('MARA_under_arch');
-  const result = mara.scrub([['walkTo', { point: under, speed: .7 }], ['idle', { variants: [] }, 2]], t, { from: { position: from, yaw: Math.PI }, key: 'closing-arrive' });
+  // Under the arch she turns to the visitor and waves (if the rig has `wave`).
+  const visitor = under.clone().add(new ctx.three.Vector3(0, 1.5, 6));
+  const end = mara.actions?.wave ? [['wave', { target: visitor, side: 'R', waves: 3 }]] : [['turnTo', { yaw: 0 }], ['idle', { variants: [] }, 2]];
+  const result = mara.scrub([['walkTo', { point: under, speed: .7 }], ...end], t, { from: { position: from, yaw: Math.PI }, key: 'closing-arrive-wave' });
   if (result.duration) arriveDuration = result.duration;
 }
 
@@ -68,33 +72,36 @@ export default {
     const bounds = stage.prepare(node);
     const aspect = bounds.width / bounds.height;
     const inWorkspace = p < CUT;
-    let diorama;
-    if (inWorkspace) {
-      diorama = ws;
-      const t = between(p, .04, CUT) * leaveDuration;
-      if (mara) {
-        const duration = leaveDesk(ctx, ws, t);
-        if (duration) leaveDuration = duration;
-        else bakeLeave(ctx, ws);
-      }
-      const follow = mara ? mara.object3d.position.clone().setY(.9) : ws.exit;
-      frameCamera(ws.entry, aspect, follow, ease(between(p, .2, CUT)) * .6, .85);
-    } else {
-      diorama = closing;
-      if (mara) closingBeat(ctx, between(p, CUT + .03, .85) * arriveDuration);
-      const follow = (mara ? mara.object3d.position : closing.anchor('MARA_under_arch')).clone().setY(1.3);
-      frameCamera(closing.entry, aspect, follow, ease(between(p, CUT, 1)) * .45, .9);
-    }
-    node.style.setProperty('--sky', skyCss((inWorkspace ? ws : closing).background));
     const width = stage.renderWidth(bounds.width);
-    lightMara(ctx, view, diorama.entry.light?.moon?.from);
-    const frame = renderDiorama(ctx, diorama.scene, view, width, Math.round(width / aspect));
-    if (!frame) return false;
-    stage.canvas.dataset.scene = inWorkspace ? 'workspace-leave' : 'closing';
-    // A short dip through the night sky at the cut.
-    const dip = 1 - Math.min(1, Math.abs(p - CUT) / .035);
-    stage.put(frame, { x: 0, y: 0, w: bounds.width, h: bounds.height }, 1 - dip);
-    return true;
+    const height = Math.round(width / aspect);
+    const rect = { x: 0, y: 0, w: bounds.width, h: bounds.height };
+    // Mara: leaving the desk (workspace), then arriving under the arch (closing).
+    if (mara && inWorkspace) {
+      const duration = leaveDesk(ctx, ws, between(p, .04, CUT - .02) * leaveDuration);
+      if (duration) leaveDuration = duration;
+      else bakeLeave(ctx, ws);
+    } else if (mara) closingBeat(ctx, between(p, CUT + .03, .85) * arriveDuration);
+    // A continuous truck between the two islands (same night sky) instead of a cut.
+    const pan = ease(between(p, CUT - .07, CUT + .07));
+    const drawIsland = (diorama, follow, k, zoom, x) => {
+      frameCamera(diorama.entry, aspect, follow, k, zoom);
+      lightMara(ctx, view, diorama.entry.light?.moon?.from);
+      const frame = renderDiorama(ctx, diorama.scene, view, width, height);
+      if (frame) stage.put(frame, { ...rect, x });
+      return Boolean(frame);
+    };
+    let ok = true;
+    if (pan < 1) {
+      const follow = mara && inWorkspace ? mara.object3d.position.clone().setY(.9) : ws.exit.clone().setY(.9);
+      ok = drawIsland(ws, follow, ease(between(p, .2, CUT)) * .6, .85, -pan * bounds.width) && ok;
+    }
+    if (pan > 0) {
+      const follow = (mara && !inWorkspace ? mara.object3d.position : closing.anchor('MARA_arrive')).clone().setY(1.3);
+      ok = drawIsland(closing, follow, ease(between(p, CUT, 1)) * .45, .9, (1 - pan) * bounds.width) && ok;
+    }
+    node.style.setProperty('--sky', skyCss((pan < .5 ? ws : closing).background));
+    stage.canvas.dataset.scene = pan < .5 ? 'workspace-leave' : 'closing';
+    return ok;
   },
   get state() { return this.last !== undefined && this.last < .3 ? 'taller.cerrar' : 'cierre'; },
   exit() {},

@@ -7,7 +7,7 @@
  */
 import { between, ease, isMobile, whenIdle } from '../../core/util.js';
 import { once } from '../../core/loader.js';
-import { lightMara, takeMara } from './mara.js';
+import { lightMara, rimFor, takeMara } from './mara.js';
 import { DIORAMA_MARA_SCALE, cameraFor, configureRenderer, loadDiorama, renderDiorama, skyCss } from './dioramas.js';
 
 export const heroSlot = () => document.querySelector('.hero-art');
@@ -20,6 +20,7 @@ export const loadHero = once(async ctx => {
   const set = await loadDiorama(ctx, 'hero');
   hero.set = set;
   heroSlot().style.setProperty('--sky', skyCss(set.background));
+  heroSlot().style.setProperty('--glow', set.background.glow ?? '#6b4a2a');
   return set;
 });
 
@@ -32,6 +33,7 @@ export function holdMara(ctx) {
   hero.set.scene.add(mara.object3d);
   mara.object3d.visible = true;
   mara.setGround(hero.set.groundAt);
+  rimFor(mara, false);
   return true;
 }
 
@@ -54,9 +56,9 @@ export function paintHero(ctx, { force = false } = {}) {
   const frame = renderDiorama(ctx, set.scene, camera, width, Math.round(width / aspect));
   if (!frame) return false;
   stage.canvas.dataset.scene = 'live';
-  // Cross-fade from the poster (same camera) during the first .26 s of live frames.
+  // Cross-fade from the poster (same camera) over .6 s of live frames.
   hero.revealedAt ??= now;
-  const reveal = ease(between((now - hero.revealedAt) / 1000, 0, .26));
+  const reveal = ease(between((now - hero.revealedAt) / 1000, 0, .6));
   const rect = { x: 0, y: 0, w: bounds.width, h: bounds.height };
   const poster = slot.querySelector('img');
   if (reveal < 1 && poster?.complete && poster.naturalWidth) stage.put(poster, rect, 1 - reveal);

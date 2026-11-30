@@ -30,6 +30,7 @@ export default {
     const now = performance.now();
     const { stage } = ctx;
     const node = slot();
+    if (!node.clientWidth) return false; // the live workshop is shown by pantalla; no repeated still here
     if (stage.slot === node && now - paintedAt < Math.max(29, ctx.quality.paintInterval(isMobile()))) return true;
     paintedAt = now;
     const bounds = stage.prepare(node);
