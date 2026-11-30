@@ -17,6 +17,9 @@ export function bundleOptions({ root, outdir, dev = false }) {
     entryNames: '[name]-[hash]',
     chunkNames: 'chunks/[name]-[hash]',
     metafile: true,
+    // Resolve node_modules through symlinks as-is, so the output (and its hashes)
+    // does not depend on where the checkout or its node_modules live.
+    preserveSymlinks: true,
     logLevel: 'warning',
     // The prebuilt level (assets/mara-demo/play.js) is imported by URL at runtime.
     logOverride: { 'unsupported-dynamic-import': 'silent' },
