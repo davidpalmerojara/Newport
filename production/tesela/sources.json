@@ -1,0 +1,42 @@
+{
+  "$comment": "Lossless sources for the Tesela vs WebP comparator. Order = order in the comparator (first present = default). Entries with \"optional\": true are skipped while their file is missing. Re-run `node production/tesela/build-compare.mjs` after adding or replacing a file.",
+  "sources": [
+    {
+      "id": "mara-foto",
+      "optional": true,
+      "file": "production/tesela/sources/mara-foto.png",
+      "quality": 82,
+      "title": { "es": "La foto de Mara", "en": "Mara's photo" },
+      "alt": {
+        "es": "La plataforma de Tesela fotografiada por Mara, render de Blender",
+        "en": "The Tesela platform as photographed by Mara, Blender render"
+      },
+      "credit": "Render de Blender del propio portfolio (David Palmero Jara)",
+      "licence": "Obra propia del portfolio"
+    },
+    {
+      "id": "relieve",
+      "file": "assets/art/image-original.webp",
+      "quality": 82,
+      "title": { "es": "Relieve de Tesela", "en": "Tesela relief" },
+      "alt": {
+        "es": "Relieve de Tesela a partir de la escena de Mara Vey, renderizado en Blender",
+        "en": "Tesela relief from the Mara Vey scene, rendered in Blender"
+      },
+      "credit": "Render de Blender del propio portfolio (David Palmero Jara)",
+      "licence": "Obra propia del portfolio"
+    },
+    {
+      "id": "kodim23",
+      "file": "production/tesela/sources/kodim23.png",
+      "quality": 82,
+      "title": { "es": "Kodak 23 (loros)", "en": "Kodak 23 (parrots)" },
+      "alt": {
+        "es": "Dos loros de colores vivos, imagen 23 del conjunto de pruebas Kodak",
+        "en": "Two brightly coloured parrots, image 23 of the Kodak test set"
+      },
+      "credit": "Eastman Kodak, Kodak PhotoCD PCD0992 (kodim23). Copia: tesela/web/compare/sample.png",
+      "licence": "Imagen de prueba de Kodak muy usada en investigación de compresión. El README de Tesela la redistribuye (es la única imagen de prueba que redistribuye); la afirmación habitual de que Kodak la publicó para uso sin restricciones no se pudo comprobar desde este entorno."
+    }
+  ]
+}
