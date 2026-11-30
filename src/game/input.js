@@ -12,9 +12,10 @@ const KEYMAP = {
 const PREVENT = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 /**
- * @param {{isActive:()=>boolean, isEditable?:(el:Element)=>boolean, onCommand:(cmd:'pause'|'restart')=>void}} o
+ * @param {{isActive:()=>boolean, onCommand:(cmd:'pause'|'restart')=>void, onAction?:(action:string)=>void}} o
+ *   onAction: every press of an action, from any device (the level's first-input cue)
  */
-export function createInput({ isActive, onCommand }) {
+export function createInput({ isActive, onCommand, onAction }) {
   const state = Object.fromEntries(ACTIONS.map((a) => [a, false]));
   const edges = Object.fromEntries(ACTIONS.map((a) => [a, 0]));
   const sources = { key: {}, pad: {}, touch: {} };
@@ -22,7 +23,7 @@ export function createInput({ isActive, onCommand }) {
 
   function sync(a) {
     const v = !!(sources.key[a] || sources.pad[a] || sources.touch[a]);
-    if (v && !state[a]) edges[a]++;
+    if (v && !state[a]) { edges[a]++; onAction?.(a); }
     state[a] = v;
   }
   const typing = (el) => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
