@@ -25,6 +25,9 @@
 # a worker made from its own file), connect-src 'self' (fetches the .tsl files
 # and the .wasm) and blob: in img-src (the decoded image). Without them the
 # gallery shows its WebP fallbacks.
+#
+# blob: in connect-src: three.js GLTFLoader reads textures embedded in .glb
+# files (assets/models/diorama-tesela.glb) through a blob: URL it creates itself.
 
 # Always requested with ?v=…: bump the version in the HTML when they change.
 /styles.css

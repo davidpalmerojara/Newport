@@ -22,11 +22,11 @@ import { Vector3, LineCurve3, MathUtils } from 'three';
 import { Game } from './engine/game/game.js';
 import { EV } from './engine/game/events.js';
 import { FX } from './engine/fx/fx.js';
-import { setAssetBase } from './engine/art/modelUrl.js';
+import { setAssetBase, assetBase } from './engine/art/modelUrl.js';
 import { createView, pickTier } from './view.js';
 import { createInput } from './input.js';
 import { createTouch } from './touch.js';
-import { createUi, FULL_GAME_URL } from './ui.js';
+import { createUi, loadUiCss, FULL_GAME_URL } from './ui.js';
 import { wireJuice, createSfx } from './juice.js';
 import { makeHero } from './hero.js';
 import level from './level.js';
@@ -54,6 +54,7 @@ export async function mountGame(ctx = {}, opts = {}) {
   if (!container) throw new Error('mountGame: container is required');
   setAssetBase(opts.assetBase ?? '/assets/game/');
   const emit = (type, detail = {}) => { try { onEvent(type, detail); } catch (e) { console.error(e); } };
+  const css = loadUiCss(`${assetBase()}ui.css`);   // (a linked stylesheet: the production CSP forbids inline styles)
   const focusTarget = opts.focusTarget ?? container;
   const surface = ctx.renderer ? opts.surface ?? null : null;
   const s2d = surface?.getContext('2d', { alpha: false }) ?? null;
@@ -99,6 +100,7 @@ export async function mountGame(ctx = {}, opts = {}) {
   if (!ctx.mara) claimHero();   // (her own Mara on the test page: nobody else uses her)
 
   // ---------------------------------------------------------------- UI
+  await css;
   const ui = createUi(container, { lang, toolbar: opts.toolbar !== false, coinsLow: !!opts.coinsLow, onAction: (a) => {
     if (a === 'pause') api.pause();
     else if (a === 'resume') api.resume();

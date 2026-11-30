@@ -320,8 +320,10 @@ try {
       return { state: st.dataset.state, status: l?.status, x: g?.player.x, y: g?.player.y, claimed: g?.hero.claimed,
         scene: window.__adventure?.scene, adv: window.__adventure?.state, gl: window.__gl, mara: !!g?.hero.mara };
     });
-    const top = await page.evaluate(() => document.querySelector('[data-demo-stage]').getBoundingClientRect().top + scrollY - document.querySelector('.site-header').offsetHeight);
-    for (const f of [0.35, 0.7, 0.9]) { await page.evaluate((y) => scrollTo(0, y), top * f); await page.waitForTimeout(3000); }
+    // the story's own scroll ranges (src/core/beats.js): through the fall, then the start of the level's band
+    const tr = await page.evaluate(() => Object.fromEntries(window.__adventure.ranges().map(([id, a, b]) => [id, [a, b]])));
+    const top = tr.nivel[0] + 2;
+    for (const f of [0.35, 0.7, 0.9]) { await page.evaluate((y) => scrollTo(0, y), Math.round(tr.caida[0] + (tr.caida[1] - tr.caida[0]) * f)); await page.waitForTimeout(3000); }
     await shot(page, 'p1-caida');
     await page.evaluate((y) => scrollTo(0, y), top);
     await page.waitForFunction(() => document.querySelector('[data-demo-stage]').__level?.status === 'playing');

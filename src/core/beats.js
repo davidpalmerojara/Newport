@@ -53,7 +53,7 @@ const pantallaTravel = L => Math.max(1, L.pantallaH - L.pantallaStickyH);
 const pantallaStart = L => L.pantallaTop - .85 * L.V;
 const pantallaEnd = L => L.pantallaTop - L.H + pantallaTravel(L);
 const tallerStart = L => Math.min(Math.max(pantallaEnd(L), L.experienceTop - .75 * L.V), L.maxScroll - 4);
-const cierreStart = L => Math.min(L.contactTop - .6 * L.V, L.maxScroll - 2);
+const cierreStart = L => Math.min(L.contactTop - .3 * L.V, L.maxScroll - 2);
 const contactTravel = L => Math.max(1, L.contactH - L.contactStickyH);
 
 /** Projection sub-ranges: photograph [0, .40], viewfinder [.40, .77], mosaic [.77, 1]. */

@@ -36,7 +36,9 @@
       "aria-label",
       say("Navegación principal", "Main navigation"),
     );
-    query(".languages")?.setAttribute("aria-label", say("Idioma", "Language"));
+    all(".languages, .nav-languages").forEach(el => el.setAttribute("aria-label", say("Idioma", "Language")));
+    const staticCompare = query("#comparador .tc-static img");
+    if (staticCompare) staticCompare.alt = say("La plataforma de Tesela fotografiada por Mara, render de Blender (WebP)", "The Tesela platform photographed by Mara, Blender render (WebP)");
     query('[data-demo-control="left"]')?.setAttribute("aria-label", say("Izquierda", "Left"));
     query('[data-demo-control="right"]')?.setAttribute("aria-label", say("Derecha", "Right"));
     const game = query(".mara-player-frame iframe");

@@ -1,1 +1,0 @@
-import{kh as r}from"./chunk-SFDVSQPB.js";import"./chunk-VC46IEJQ.js";function l({onLost:t}={}){let e;try{e=new r({alpha:!0,antialias:!0,powerPreference:"low-power"})}catch{return null}return e.domElement.addEventListener("webglcontextlost",n=>{n.preventDefault(),t?.()}),e}export{l as createSharedRenderer};

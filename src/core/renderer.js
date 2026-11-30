@@ -5,10 +5,14 @@
  */
 import { WebGLRenderer } from 'three';
 
-export function createSharedRenderer({ onLost } = {}) {
+/** The context attributes of the one renderer (the page's WebGL probe uses them too). */
+export const CONTEXT_ATTRIBUTES = { alpha: true, antialias: true, powerPreference: 'low-power', depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false };
+
+/** `canvas` + `context`: the probe's, so the page never creates a second WebGL context. */
+export function createSharedRenderer({ onLost, canvas: probeCanvas, context } = {}) {
   let renderer;
   try {
-    renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
+    renderer = new WebGLRenderer({ ...CONTEXT_ATTRIBUTES, canvas: probeCanvas, context });
   } catch {
     return null;
   }

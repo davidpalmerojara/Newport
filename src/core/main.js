@@ -31,15 +31,16 @@ const SCENES = {
 const root = document.documentElement;
 
 let webgl;
-/** Can this browser create a WebGL context at all? (checked once, no three.js needed) */
+let probe = null; // { canvas, context } reused by the renderer: a single WebGL context
+/** Can this browser create the WebGL2 context three.js needs? (no three.js needed) */
 function webglAvailable() {
   if (webgl !== undefined) return webgl;
   try {
     const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    webgl = Boolean(gl);
-    // Release the probe at once: the page keeps a single WebGL context.
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    // Same attributes as src/core/renderer.js CONTEXT_ATTRIBUTES.
+    const context = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power', depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false });
+    webgl = Boolean(context);
+    if (context) probe = { canvas, context };
   } catch {
     webgl = false;
   }
@@ -79,7 +80,7 @@ function boot() {
       }
       rendererPromise ??= afterFirstPaint().then(() => Promise.all([import('three'), import('./renderer.js')])).then(([three, { createSharedRenderer }]) => {
         ctx.three = three;
-        const renderer = createSharedRenderer({ onLost: () => fallBack('webgl-context-lost') });
+        const renderer = createSharedRenderer({ onLost: () => fallBack('webgl-context-lost'), ...(probe ?? {}) });
         quality.probe(renderer?.getContext() ?? null);
         root.dataset.quality = quality.tier;
         if (!renderer || quality.tier === 'off') {
@@ -109,11 +110,12 @@ function boot() {
   function currentSection() {
     // At the very bottom the visitor is at the contact, whatever the layout.
     if (scrollY >= document.documentElement.scrollHeight - innerHeight - 4) return 'contacto';
-    // The section under the header line (what the visitor is reading).
-    const probe = (document.querySelector('.site-header')?.offsetHeight ?? 76) + 12;
+    // The section under a line just below the header and the anchor padding
+    // (what the visitor is reading, also right after an anchor jump).
+    const line = (document.querySelector('.site-header')?.offsetHeight ?? 76) + 140;
     for (const section of document.querySelectorAll('main > section[id]')) {
       const { top, bottom } = section.getBoundingClientRect();
-      if (top <= probe && bottom > probe) return section.id;
+      if (top <= line && bottom > line) return section.id;
     }
     return 'inicio';
   }
@@ -192,6 +194,14 @@ function boot() {
     import('../scenes/nivel.js').then(({ takeControl }) => takeControl(ctx));
   });
   if (startButton) startButton.hidden = false;
+  // Tabbing to «Tomar el control» brings the level to its resting place, fully in
+  // view under the header (QA: focus stop not covered), without moving focus.
+  startButton?.addEventListener('focus', () => {
+    if (!director.running) return;
+    const stage = document.querySelector('[data-demo-stage]');
+    const header = document.querySelector('.site-header').offsetHeight;
+    if (Math.abs(stage.getBoundingClientRect().top - header) > 4) director.jumpTo('mara-vey');
+  });
 
   // QA hook (read-only snapshot).
   Object.defineProperty(window, '__adventure', {

@@ -48,11 +48,11 @@ async function open(ctxOpts = {}, url = '', { waitHero = true, init = true } = {
 
 const EXPECT = {
   hero: ['hero.intro', 'hero.explore'], caida: ['caida'],
-  nivel: ['nivel.listo', 'nivel.jugando', 'nivel.pausa', 'nivel.ganado', 'nivel.saltado'],
+  nivel: ['nivel.listo', 'nivel.jugando', 'nivel.pausa', 'nivel.ganado', 'nivel.saltado'], ficha: ['nivel.ficha'],
   liana: ['liana'], 'tesela-foto': ['tesela.llegada', 'tesela.foto'], visor: ['visor'], mosaico: ['mosaico'],
   comparador: ['comparador'], pantalla: ['pantalla'], taller: ['taller'], cierre: ['taller.cerrar', 'cierre'],
 };
-const ORDER = ['hero.intro', 'hero.explore', 'caida', 'nivel.listo', 'nivel.jugando', 'nivel.pausa', 'nivel.ganado', 'nivel.saltado', 'liana', 'tesela.llegada', 'tesela.foto', 'visor', 'mosaico', 'comparador', 'pantalla', 'taller', 'taller.cerrar', 'cierre'];
+const ORDER = ['hero.intro', 'hero.explore', 'caida', 'nivel.listo', 'nivel.jugando', 'nivel.pausa', 'nivel.ganado', 'nivel.saltado', 'nivel.ficha', 'liana', 'tesela.llegada', 'tesela.foto', 'visor', 'mosaico', 'comparador', 'pantalla', 'taller', 'taller.cerrar', 'cierre'];
 const rank = s => ORDER.indexOf(s);
 const nivelStates = new Set(EXPECT.nivel);
 const pauseGame = async page => {
