@@ -44,27 +44,29 @@ const eye = (p, h = 1.5) => p.clone().setY((groundAt(p.x, p.z) || 0) + h);
 
 /** The shot-1 beats (diorama-hero world space). */
 function shots() {
-  const stairs = A('MARA_stairs'), terrace = A('MARA_terrace'), ledge = A('LEDGE_front');
-  const pL = A('LOOK_pillarL'), pR = A('LOOK_pillarR'), temple = A('LOOK_temple');
-  // landing spot: straight ahead off the step, first point that is clearly below the step
-  let land = null;
-  for (let d = 0.35; d < 1.6; d += 0.05) {
-    const p = new THREE.Vector3(stairs.x, 0, stairs.z + d);
-    const y = groundAt(p.x, p.z);
-    if (Number.isFinite(y) && y < stairs.y - 0.25) { land = p.setZ(stairs.z + d + 0.25); land.y = groundAt(land.x, land.z); break; }
-  }
-  land ??= new THREE.Vector3(stairs.x, 0, stairs.z + 0.9);
-  const walkEnd = new THREE.Vector3(stairs.x + 0.05, 0, Math.min(ledge.z - 1.15, land.z + 1.3));
+  const stairs = A('MARA_stairs'), ledge = A('LEDGE_front');
+  const pR = A('LOOK_pillarR');
+  // P01 (docs/DIRECCION.md): she starts low on the stairs, out of the arch's shadow, centred in the opening and turned
+  // 3/4 toward the camera (desktop16x9: from the front right), so she reads at rest from frame 0
+  const start = new THREE.Vector3(0.02, 0, -0.36);
+  start.y = groundAt(start.x, start.z);
+  const startYaw = 0.35;
+  // landing: off the tread, onto the terrace floor in front of it
+  const land = new THREE.Vector3(0.12, 0, 0.32);
+  land.y = groundAt(land.x, land.z);
+  // the walk ends where shot1-leap starts (kept from the first export so the hand-off still matches)
+  const walkEnd = new THREE.Vector3(0.27, 0, 1.35);
   walkEnd.y = groundAt(walkEnd.x, walkEnd.z);
+  const horizon = new THREE.Vector3(-3.5, 1.9, 14);
   return {
     'shot1-intro': {
-      from: { position: stairs, yaw: 0 },
+      from: { position: start, yaw: startYaw },
       steps: [
-        ['glance', { target: eye(pL, 1.7), hold: 0.55 }],
+        ['idle', { variants: [], shift: 0.35, look: horizon }, 2.0],
         ['jumpDown', { to: land }],
-        ['walkTo', { point: walkEnd, speed: 0.95, settle: false }],
-        ['lookAround', { points: [{ point: eye(pR, 2.3), hold: 0.8 }, { point: eye(ledge.clone().add(new THREE.Vector3(-1.2, 0, 3)), 0.9), hold: 0.75 }] }],
-        ['idle', { variants: [] }, 0.6],
+        ['walkTo', { point: walkEnd, speed: 0.95, settle: false, face: 0.038 }],
+        ['lookAround', { points: [{ point: eye(pR, 2.3), hold: 0.7 }, { point: eye(ledge.clone().add(new THREE.Vector3(-1.2, 0, 3)), 0.9), hold: 0.6 }] }],
+        ['idle', { variants: [] }, 0.4],
       ],
     },
     'shot1-leap': (end) => ({
@@ -163,9 +165,31 @@ window.exportShots = async () => {
 };
 window.probe = () => {
   const out = [];
-  for (const x of [0.22, 0, 0.5]) { const row = []; for (let z = -1.2; z <= 3.4; z += 0.2) row.push(`${z.toFixed(1)}:${groundAt(x, z).toFixed(2)}`); out.push(`x=${x} ` + row.join(' ')); }
+  for (const x of [-0.2, 0.0, 0.22, 0.45, 0.7]) { const row = []; for (let z = -1.3; z <= 0.1; z += 0.05) row.push(`${z.toFixed(2)}:${groundAt(x, z).toFixed(2)}`); out.push(`x=${x} ` + row.join(' ')); }
   out.push('stairs ' + A('MARA_stairs').toArray().map((v) => v.toFixed(3)) + ' terrace ' + A('MARA_terrace').toArray().map((v) => v.toFixed(3)) + ' ledge ' + A('LEDGE_front').toArray().map((v) => v.toFixed(3)));
   return out.join('\n');
+};
+/** Debug: Mara standing at candidate spots, seen from the P01 (desktop16x9) camera. */
+window.preview = (spots, W = 640, H = 360) => {
+  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  r.setSize(W, H, false); r.toneMapping = THREE.AgXToneMapping;
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(D.background.bottom);
+  scene.add(diorama.scene);
+  const key = new THREE.DirectionalLight(D.light.key.color, D.light.key.intensity); key.position.set(...D.light.key.from).multiplyScalar(10); scene.add(key);
+  scene.add(new THREE.HemisphereLight(D.light.fill.sky, D.light.fill.ground, 1.2));
+  scene.add(mara.object3d);
+  const cc = D.cameras.desktop16x9;
+  const cam = new THREE.PerspectiveCamera(cc.fovVerticalDeg, W / H, 0.1, 100); cam.position.set(...cc.position); cam.lookAt(...cc.target);
+  const c = document.createElement('canvas'); c.width = W * spots.length; c.height = H; const g = c.getContext('2d');
+  spots.forEach(([x, z, yaw], i) => {
+    mara.teleport(new THREE.Vector3(x, 0, z), yaw);
+    for (let k = 0; k < 30; k++) mara.update(1 / 30);
+    r.render(scene, cam);
+    g.drawImage(r.domElement, i * W, 0);
+    g.fillStyle = '#fff'; g.font = '14px monospace'; g.fillText(`${x},${z} y=${mara.position.y.toFixed(2)} yaw ${yaw}`, i * W + 6, 18);
+  });
+  scene.remove(mara.object3d);
+  return c.toDataURL('image/png');
 };
 window.__ready = true;
 </script>

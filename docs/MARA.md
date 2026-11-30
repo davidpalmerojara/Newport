@@ -117,7 +117,7 @@ under her ankles.
 
 | Action | Options | Events | Notes |
 | --- | --- | --- | --- |
-| `idle` | `duration`, `landmarks`, `variants` (forced order) | `idle:variant` | weight shift every 4.5–9 s (sometimes the unloaded foot shuffles); every 2–5 s one of: look at a landmark (turns toward it if > 90° behind), glance, scarf tug, push goggles, hand on belt (toggle), shoulder roll, look at the ground. Seated / hanging: that posture's idle |
+| `idle` | `duration`, `landmarks`, `variants` (forced order; `[]` = none), `shift` (s: first weight shift), `look` (Vector3: a held gaze, e.g. the horizon) | `idle:variant` | weight shift every 4.5–9 s (sometimes the unloaded foot shuffles); every 2–5 s one of: look at a landmark (turns toward it if > 90° behind), glance, scarf tug, push goggles, hand on belt (toggle), shoulder roll, look at the ground. Seated / hanging: that posture's idle |
 | `walkTo` | `point`, `speed` (1.15 m/s; > 1.6 = jog), `face` (yaw), `look`, `settle` (true), `through` (false: keep going, no stop) | `contact:footL/R`, `arrive` | step-turns first if the target is > 32° off |
 | `turnTo` | `yaw` or `point` | `contact:*` | stepped, the body turning on one continuous ease across all the steps (smooth when scrubbed) |
 | `lookAround` | `points: [{point, hold}]` | | 5 looks, slower head |
@@ -228,6 +228,12 @@ that switches curve at 2.5 s, bench `hangDescend`), `takeOutCamera` + `aimCamera
 - Typing reaches assume a desk about 0.74 m high and a seat about 0.46 m; much other layouts need `approach` and key
   positions that are within ~0.5 m of the shoulders.
 - Free mode assumes `object3d`'s parent is unrotated (positions are converted, yaw is not).
+
+## Offline clips for Blender
+`node production/mara/export-anim.mjs` bakes scripted sequences (the `shots()` table in
+`production/mara/export-anim.html`) through this pipeline on the hero diorama's real ground and writes skinned glTF to
+`assets/models/anim/` (30 fps, root motion on the `Mara` node at scale 0.967, every bone keyed incl. scarf / ponytail,
+the camera prop under `HandR` with a scale-0 key when hidden). Set the Blender scene to 30 fps before importing.
 
 ## Bench
 Serve the repo root (`python3 -m http.server 5610`) and open `/production/mara-bench.html?script=desk`
