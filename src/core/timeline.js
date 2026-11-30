@@ -18,23 +18,27 @@ export function createTimeline(tracks, measureLayout) {
     get layout() { return layout; },
     measure() {
       layout = measureLayout();
+      // Contiguous by construction: each beat starts where the previous one
+      // ends (a declared later start only stretches the previous beat).
       let previous = 0;
-      for (const track of tracks) {
-        const start = Math.max(previous, track.start(layout));
-        const end = Math.max(start, track.end(layout));
+      tracks.forEach((track, i) => {
+        const start = i === 0 ? Math.min(0, track.start(layout)) : previous;
+        const next = tracks[i + 1];
+        const declaredEnd = Math.max(track.end(layout), next ? next.start(layout) : -Infinity);
+        const end = Math.max(start, declaredEnd);
         ranges.set(track, [start, end]);
         previous = end;
-      }
+      });
       return layout;
     },
     range(track) { return ranges.get(track); },
     /** The beat containing document position y. */
     locate(y) {
+      // The last beat that has started (never falls back to the first one).
       let found = tracks[0];
       for (const track of tracks) {
-        const [start, end] = ranges.get(track);
-        if (y >= start && (y < end || track === tracks[tracks.length - 1])) found = track;
-        if (start > y) break;
+        if (ranges.get(track)[0] <= y) found = track;
+        else break;
       }
       return found;
     },

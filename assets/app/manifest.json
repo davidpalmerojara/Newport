@@ -1,5 +1,5 @@
 {
-  "entry": "assets/app/main-43A5BCTW.js",
+  "entry": "assets/app/main-BRLLFY6P.js",
   "preload": [
     "assets/app/chunks/chunk-I6BG4ATH.js",
     "assets/app/chunks/chunk-SQ76ZAML.js",
@@ -151,8 +151,8 @@
       ]
     },
     {
-      "file": "assets/app/main-43A5BCTW.js",
-      "bytes": 14183,
+      "file": "assets/app/main-BRLLFY6P.js",
+      "bytes": 14199,
       "imports": [
         "assets/app/chunks/chunk-I6BG4ATH.js",
         "assets/app/chunks/chunk-SQ76ZAML.js",

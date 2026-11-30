@@ -10,7 +10,8 @@
     "test": "node production/verify-codec.mjs",
     "qa": "node production/qa/run.mjs",
     "qa:quick": "node production/qa/run.mjs build seo a11y comparator",
-    "qa:static": "node --test tests/*.test.mjs"
+    "qa:static": "node --test tests/*.test.mjs",
+    "check:narrative": "node production/check-narrative.mjs"
   },
   "devDependencies": {
     "axe-core": "4.11.0",
