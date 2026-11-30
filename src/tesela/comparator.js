@@ -40,6 +40,8 @@ const STR = {
   showTesela: ['Ver Tesela', 'Show Tesela'],
   decoding: ['Decodificando el .tsl en tu navegador…', 'Decoding the .tsl in your browser…'],
   decodedLive: ['decodificado en tu navegador · {ms}', 'decoded in your browser · {ms}'],
+  decodedAgain: ['{ms} · la primera vez, {first}', '{ms} · first time, {first}'],
+  redecode: ['Decodificar otra vez', 'Decode again'],
   decodedLiveTitle: [
     'Tiempo de tsl_decode en un worker. La primera vez, además: descargar el decodificador {fetch} y compilarlo {compile}.',
     'tsl_decode time in a worker. The first time, also: downloading the decoder {fetch} and compiling it {compile}.',
@@ -91,9 +93,11 @@ const STR = {
     'Metrics measured with Tesela’s own code (tsl_metrics) against the lossless source. The WebP was decoded with {webpdec} to measure it.',
   ],
   caveat: [
-    'Es una sola imagen. En conjuntos completos, a igual SSIMULACRA2, Tesela ocupa de media frente a WebP: {rows} (BD-rate, README de Tesela).',
-    'This is a single image. On full test sets, at equal SSIMULACRA2, Tesela’s average size versus WebP is: {rows} (BD-rate, Tesela README).',
+    'Es una sola imagen. En conjuntos completos, a igual SSIMULACRA2, Tesela ocupa de media frente a WebP {rows} (BD-rate, README de Tesela).',
+    'This is a single image. On full test sets, at equal SSIMULACRA2, Tesela’s average size versus WebP is {rows} (BD-rate, Tesela README).',
   ],
+  caveatRow: ['{p} en {set}', '{p} on {set}'],
+  and: [' y ', ' and '],
   readme: ['Resultados en el README de Tesela', 'Results in the Tesela README'],
   tool: ['Comparador completo', 'Full comparator'],
   github: ['Código en GitHub', 'Code on GitHub'],
@@ -116,6 +120,10 @@ const STR = {
   ownError: ['No se pudo codificar: {e}', 'Could not encode: {e}'],
   ownTitle: ['Tu imagen', 'Your image'],
   browserWebp: ['WebP del navegador (canvas.toBlob)', 'Browser WebP (canvas.toBlob)'],
+  ownMeasured: [
+    'Métricas medidas aquí con el código de Tesela (tsl_metrics) contra tu imagen tal como la decodifica tu navegador (sin transparencia, sobre blanco).',
+    'Metrics measured here with Tesela’s code (tsl_metrics) against your image as your browser decodes it (no transparency, on white).',
+  ],
   ownRule: [
     'Calidades probadas: 0,00 a 1,00 en pasos de 0,05; archivos reales, medidos aquí con tsl_metrics.',
     'Qualities tried: 0.00 to 1.00 in steps of 0.05; real files, measured here with tsl_metrics.',
@@ -268,6 +276,8 @@ export async function mountComparator(el, options = {}) {
   const zoomBar = h('div', { class: 'tc-zoom', role: 'group' }, zoomOut, zoomOutput, zoomIn, zoomReset);
   const toggleBtn = h('button', { type: 'button', class: 'tc-flip', onclick: () => flip() });
   const live = h('p', { class: 'tc-live', role: 'status' });
+  const redecodeBtn = h('button', { type: 'button', class: 'tc-redecode', hidden: true, onclick: () => redecode() });
+  const liveBar = h('div', { class: 'tc-livebar' }, live, redecodeBtn);
   const helpId = `${id}-help`;
   const help = h('p', { class: 'tc-sr', id: helpId });
   const stage = h(
@@ -282,7 +292,7 @@ export async function mountComparator(el, options = {}) {
     toggleBtn,
     zoomBar,
   );
-  const frame = h('div', { class: 'tc-frame' }, stage, live, help);
+  const frame = h('div', { class: 'tc-frame' }, stage, liveBar, help);
   const toolbar = h('div', { class: 'tc-toolbar' }, imageGroup, modeGroup, viewGroup);
   const headline = h('p', { class: 'tc-headline' });
   const subline = h('p', { class: 'tc-subline' });
@@ -413,6 +423,24 @@ export async function mountComparator(el, options = {}) {
     if (current() === img) showTesela();
     return d.promise;
   }
+  // Decodes the current .tsl again (same file, warm decoder) and shows the new time next to the first one.
+  async function redecode() {
+    const img = current();
+    const d = state.decoded.get(img.id);
+    if (!d || d.status !== 'live' || img.custom) return;
+    redecodeBtn.disabled = true;
+    try {
+      const out = await decodeClient.call({ type: 'decode', wasm: res(M.tesela.decoder.file), url: res(img.tesela.file) });
+      d.firstMs ??= d.decodeMs;
+      d.decodeMs = out.decodeMs;
+      emit('redecode', { ms: out.decodeMs });
+    } catch (err) {
+      console.warn('[tesela-compare] decode again failed:', err);
+    } finally {
+      redecodeBtn.disabled = false;
+      renderText();
+    }
+  }
   function rgbaToCanvas(rgba, w, h) {
     const c = document.createElement('canvas');
     c.width = w;
@@ -496,13 +524,16 @@ export async function mountComparator(el, options = {}) {
     busy.querySelector('.tc-busy-text').textContent = status === 'waiting' ? t('waiting') : status === 'error' ? t('error') : t('decoding');
     busy.hidden = !(status === 'loading' || status === 'waiting' || status === 'error');
     if (status === 'live') {
-      live.textContent = t('decodedLive', { ms: ms(d.decodeMs) });
+      const shown = d.firstMs != null ? t('decodedAgain', { ms: ms(d.decodeMs), first: ms(d.firstMs) }) : ms(d.decodeMs);
+      live.textContent = t('decodedLive', { ms: shown });
       live.title = d.fetchWasmMs != null ? t('decodedLiveTitle', { fetch: ms(d.fetchWasmMs), compile: ms(d.compileMs) }) : '';
     } else if (status === 'fallback') {
       live.textContent = t('fallback');
       live.title = '';
     } else live.textContent = status === 'error' ? t('error') : '';
     live.setAttribute('data-status', status);
+    redecodeBtn.hidden = status !== 'live' || !!img.custom;
+    redecodeBtn.textContent = t('redecode');
     applySplit();
 
     // facts
@@ -538,7 +569,7 @@ export async function mountComparator(el, options = {}) {
       h('dt', {}, t('psnr')),
       h('dd', {}, t('psnrHelp')),
     );
-    measured.textContent = isOwn ? t('ownRule') : t('measured', { webpdec: `libwebp ${M.webp.libwebp}` });
+    measured.textContent = isOwn ? t('ownMeasured') : t('measured', { webpdec: `libwebp ${M.webp.libwebp}` });
     // downloads
     const dl = [];
     const link = (href, text, name) => h('a', { href, download: name || true }, text);
@@ -553,9 +584,10 @@ export async function mountComparator(el, options = {}) {
     downloads.replaceChildren(h('span', { class: 'tc-dl-label' }, `${t('downloads')}:`), ...dl.flatMap((a, i) => (i ? [' · ', a] : [a])));
     if (!isOwn && img.credit) downloads.append(h('span', { class: 'tc-credit' }, `${t('credit')}: ${img.credit}.`));
     // caveat with README figures
-    const rows = M.readme.rows
-      .map((r) => `${r.set.split(' / ')[lang() === 'en' ? 1 : 0] || r.set} ${signed(r.tesela, 1)}`)
-      .join(', ');
+    const parts = M.readme.rows.map((r) =>
+      t('caveatRow', { p: signed(r.tesela, 1), set: r.set.split(' / ')[lang() === 'en' ? 1 : 0] || r.set }),
+    );
+    const rows = parts.length > 1 ? `${parts.slice(0, -1).join(', ')}${t('and')}${parts.at(-1)}` : parts.join('');
     caveat.replaceChildren(t('caveat', { rows }), ' ', h('a', { href: M.readme.url, target: '_blank', rel: 'noreferrer' }, t('readme')));
     links.replaceChildren(
       h('a', { class: 'tc-link', href: M.links.tool, target: '_blank', rel: 'noreferrer' }, t('tool')),
@@ -577,7 +609,7 @@ export async function mountComparator(el, options = {}) {
     return h(
       'section',
       { class: `tc-card tc-card-${kind}`, 'aria-label': name },
-      h('h3', { class: 'tc-card-name' }, name),
+      h('p', { class: 'tc-card-name' }, name),
       h('p', { class: 'tc-card-size' }, h('strong', {}, kb(F.bytes)), h('span', {}, bytes(F.bytes))),
       h('dl', { class: 'tc-card-rows' }, rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', { 'data-k': k }, v)])),
       rule ? h('p', { class: 'tc-card-rule' }, h('span', {}, `${t('ruleLabel')}: `), rule) : null,
@@ -619,7 +651,11 @@ export async function mountComparator(el, options = {}) {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     if (e.target.closest('button, .tc-zoom')) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    stage.setPointerCapture?.(e.pointerId);
+    try {
+      stage.setPointerCapture(e.pointerId);
+    } catch {
+      /* synthetic or already-released pointer: keep going without capture */
+    }
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       gesture = { type: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: state.zoom };
@@ -731,7 +767,7 @@ export async function mountComparator(el, options = {}) {
   function setStageRatio() {
     const img = current();
     stage.style.aspectRatio = `${img.width} / ${img.height}`;
-    stage.style.setProperty('--tc-ratio', String(img.width / img.height));
+    el.style.setProperty('--tc-ratio', String(img.width / img.height));
   }
 
   // ------------------------------------------------------------ «Codifica tu imagen»
@@ -751,10 +787,7 @@ export async function mountComparator(el, options = {}) {
       const open = body.hidden;
       body.hidden = !open;
       openBtn.setAttribute('aria-expanded', String(open));
-      if (open && options.prefetchEncoder !== false) {
-        // Warm up: fetching starts only after an explicit click.
-        encodeClient ||= createWorkerClient(options.workerUrl || res('tesela-worker.js'));
-      }
+      // Nothing is downloaded until a file is chosen: the 925 KB encoder is fetched by run().
     });
     fileInput.addEventListener('change', () => fileInput.files[0] && run(fileInput.files[0]));
     drop.addEventListener('dragover', (e) => {

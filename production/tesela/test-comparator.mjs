@@ -86,6 +86,9 @@ try {
     const live = await page.locator('.tc-live').textContent();
     assert.match(live, /^decodificado en tu navegador · \d+(,\d)? ms$/);
     step(`live chip: «${live}»`);
+    await page.getByRole('button', { name: 'Decodificar otra vez' }).click();
+    await page.waitForFunction(() => /la primera vez/.test(document.querySelector('.tc-live').textContent));
+    step(`decode again (warm): «${await page.locator('.tc-live').textContent()}»`);
     await page.screenshot({ path: path.join(shots, 'desktop-equal-size.png'), fullPage: true });
 
     // mouse drag on the divider
@@ -168,13 +171,13 @@ try {
       assert.equal(await canvasSha(page), img2.tesela.decodedSha256);
       await page.getByRole('button', { name: 'Mismo tamaño' }).click();
       assert.deepEqual(await labels(page), expectedLabels(img2, 'equalSize'));
-      step(`image ${img2.id}: labels and decoded pixels match the manifest`);
+      step(`image ${img2.id}: labels and decoded pixels match the manifest; second decode: «${await page.locator(".tc-live").textContent()}»`);
       await page.locator('.tc-layer-webp img').evaluate((i) => i.decode());
       await page.screenshot({ path: path.join(shots, `desktop-${img2.id}.png`) });
     }
     // language switch at runtime
     await page.evaluate(() => (document.documentElement.lang = 'en'));
-    await page.waitForFunction(() => document.querySelector('[data-mode="equalSize"]').textContent === 'Same size');
+    await page.waitForFunction(() => document.querySelector('.tc-modes [data-mode="equalSize"]').textContent === 'Same size');
     assert.match(await page.locator('.tc-live').textContent(), /^decoded in your browser · /);
     step('runtime language switch to English');
     await page.close();
@@ -210,7 +213,7 @@ try {
     assert.equal((await page.evaluate(() => window.cmp.state)).showing, 'tesela');
     await page.screenshot({ path: path.join(shots, 'mobile-toggle.png') });
     // pinch via synthetic pointer events (two touches)
-    await page.evaluate(({ x, y, w, h }) => {
+    await page.evaluate(({ x, y, width: w, height: h }) => {
       const s = document.querySelector('.tc-stage');
       const ev = (type, id, px, py) => s.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: px, clientY: py, bubbles: true, isPrimary: id === 1 }));
       const cx = x + w / 2;

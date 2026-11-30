@@ -14,8 +14,12 @@
   display: grid;
   gap: 1.4rem;
   min-width: 0;
+  /* One column for toolbar, image and facts: as wide as the image can be without exceeding 74vh. */
+  width: 100%;
+  max-width: max(18rem, calc(74vh * var(--tc-ratio, 1.25)));
   color: var(--tc-ink);
   font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
 }
 .tc *,
 .tc *::before,
@@ -99,8 +103,6 @@
 .tc-stage {
   position: relative;
   width: 100%;
-  max-width: calc(80vh * var(--tc-ratio, 1.25));
-  margin-inline: auto;
   overflow: hidden;
   border-radius: 6px;
   background:
@@ -364,13 +366,35 @@
 .tc-flip[hidden] {
   display: none;
 }
+.tc-livebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin: 0.6rem 0 0;
+}
+.tc-redecode {
+  min-height: 36px;
+  padding: 0.3rem 0;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: var(--tc-copper);
+  text-underline-offset: 3px;
+}
+.tc-redecode[hidden] {
+  display: none;
+}
+.tc-redecode:disabled {
+  opacity: 0.5;
+}
 .tc-live {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   min-height: 1.5rem;
-  margin: 0.7rem auto 0;
-  max-width: calc(80vh * var(--tc-ratio, 1.25));
+  margin: 0;
   font-size: 0.8125rem;
   line-height: 1.4;
   color: var(--tc-muted);
@@ -715,6 +739,7 @@
 
 /* ---------- tesela.html: section around the comparator and its no-JS fallback */
 .case-compare {
+  padding-top: clamp(2.5rem, 6vw, 5rem);
   display: grid;
   gap: clamp(1.25rem, 2.5vw, 2rem);
   max-width: 1180px;

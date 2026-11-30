@@ -75,8 +75,8 @@ const bdRate = [
   { set: 'CLIC 2020', images: '41 fotos de 2,2 MP / 41 photos, 2.2 MP', tesela: -39.3, avif: -29.6, jxl: -22.2 },
   { set: 'Kodak', images: '24 fotos de 768×512 / 24 photos, 768×512', tesela: -33.3, avif: -26.3, jxl: -12.1 },
   { set: 'DIV2K', images: '50 fotos de 2,7 MP / 50 photos, 2.7 MP', tesela: -38.9, avif: -34.4, jxl: -20.3 },
-  { set: 'Capturas de pantalla / Screenshots', images: '9', tesela: -61.0, avif: -54.3, jxl: -36.0 },
-  { set: 'Ilustraciones / Illustrations', images: '6', tesela: -64.2, avif: -56.0, jxl: 9.5 },
+  { set: 'capturas de pantalla / screenshots', images: '9', tesela: -61.0, avif: -54.3, jxl: -36.0 },
+  { set: 'ilustraciones / illustrations', images: '6', tesela: -64.2, avif: -56.0, jxl: 9.5 },
 ];
 for (const row of bdRate) {
   for (const v of [row.tesela, row.avif, row.jxl]) {
