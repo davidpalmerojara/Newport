@@ -708,6 +708,16 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
   margin: 0;
 }
 
+/* The workspace poster (same camera as the end of the pull-back) shows when the
+   live canvas has moved on to the experience slot. */
+.pantalla-visual > picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 /* The workspace sky fades in behind the screen as the camera pulls back. */
 .pantalla-visual::before {
   content: '';
