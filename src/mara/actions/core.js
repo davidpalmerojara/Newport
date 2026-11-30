@@ -233,7 +233,8 @@ export function* lookAround(m, opts = {}) {
 
 // ---------------------------------------------------------------------------- idle (variant scheduler)
 /**
- * idle { duration?, landmarks?, variants?: ['landmark','glance','scarf','goggles','hip','shoulders','ground'] (forced order) } — stands, breathes, shifts her weight every few seconds and, with intent, picks
+ * idle { duration?, landmarks?, variants?: ['landmark','glance','scarf','goggles','hip','shoulders','ground'] (forced order),
+ *        shift? (s: first weight shift), look? (Vector3 held gaze, e.g. the horizon) } — stands, breathes, shifts her weight every few seconds and, with intent, picks
  * something to do: look at one of the scene's landmarks (turning toward it if it is behind her), glance, fix the
  * scarf, push the goggles up, rest a hand on the belt, roll the shoulders. Never the same variant twice in a row.
  */
@@ -249,7 +250,9 @@ export function* idle(m, opts = {}) {
     return;
   }
   const marks = opts.landmarks ? opts.landmarks.map((l) => (l.isVector3 ? { position: l, weight: 1 } : l)) : null;
-  let t = 0, nextShift = lerp(1.5, 3.5, R()), nextVariant = opts.auto ? lerp(2.5, 4, R()) : lerp(1.0, 2.0, R());
+  let t = 0, nextShift = opts.shift ?? lerp(1.5, 3.5, R()), nextVariant = opts.auto ? lerp(2.5, 4, R()) : lerp(1.0, 2.0, R());
+  if (opts.look) { m.look.speed = 0.7; m.look.action = opts.look.clone(); }   // a held gaze (e.g. the horizon)
+  if (Array.isArray(opts.variants) && opts.variants.length === 0) nextVariant = Infinity;   // variants: [] = none
   let variant = null, last = null, lastMark = null;
   b.gait.kT = 0;
   let seq = 0;
@@ -317,6 +320,7 @@ export function* idle(m, opts = {}) {
   } finally {
     variant?.return();
     m.look.action = null;
+    m.look.speed = 1;
     b.support = 0;
   }
 }
