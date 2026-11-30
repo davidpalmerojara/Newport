@@ -9,7 +9,8 @@ export const T_CORE = {
   walk: { speed: 1.15, accel: 0.55, stopDist: 0.5, stepHeight: 0.085 },
   turn: { chunk: 1.25, lead: 0.38, trail: 0.32, height: 0.06, anticipation: 0.16 },
   settle: { dur: 0.32, height: 0.05, tol: 0.035 },
-  jump: { anticipation: 0.34, push: 0.15, hop: 1.35, contactGap: 0.085, absorb: 0.16, recover: 0.5 },
+  jump: { anticipation: 0.34, push: 0.15, hop: 1.35, contactGap: 0.085, absorb: 0.15, recover: 0.3 },
+  fall: { speed: 2.4, hop: 2.1, air: 1.1, spread: 0.55 },
   land: { absorb: 0.18, recover: 0.55 },
 };
 
@@ -99,8 +100,9 @@ export function* walkTo(m, opts = {}) {
     const side0 = new Vector3();
     const start = b.pos.clone();
     const vMax = T.speed * s;
-    let L = (0.34 + 0.22 * T.speed) * s;                 // step length
+    let L = (T.speed > 1.6 ? 0.62 + 0.07 * (T.speed - 1.6) : 0.3 + 0.2 * T.speed) * s;   // step length (a jog shortens it)
     if (S < 2 * L) L = Math.max(0.22 * s, S / 2);         // short hops: two short steps, not a lunge
+    const through = !!opts.through;                       // run through the point (no stop): e.g. a take-off
     const acc = vMax / T.accel;
     const stopDist = T.stopDist * s * (T.speed / 1.15);
     const dec = (vMax * vMax) / (2 * stopDist);
@@ -116,7 +118,7 @@ export function* walkTo(m, opts = {}) {
     for (;;) {
       const dt = yield;
       const remaining = S - dist;
-      const vT = Math.min(vMax, Math.sqrt(2 * dec * Math.max(0, remaining)));
+      const vT = through ? vMax : Math.min(vMax, Math.sqrt(2 * dec * Math.max(0, remaining)));
       v = v < vT ? Math.min(vT, v + acc * dt) : vT;
       const ds = Math.min(v * dt, remaining);
       dist += ds;
@@ -129,6 +131,7 @@ export function* walkTo(m, opts = {}) {
       phase += ds / L;
       b.gait.w = Math.PI * phase + wOff;
       b.gait.kT = clamp(v / (0.75 * vMax), 0, 1);
+      b.gait.run = clamp((v / s - 1.6) / 1.2, 0, 1);
       // eyes a few metres ahead along the path, a little down; the last metre goes to what she walks to
       if (lookUser) lookAhead.copy(lookUser);
       else eyePoint(m, dir, 3.2, -0.25, lookAhead);
@@ -151,7 +154,8 @@ export function* walkTo(m, opts = {}) {
       }
       // heel of the planted back foot peels off before it swings
       const back = b.foot(side);
-      if (!back.swing) back.heelRise = 0.6 * sstep(0.45, 1, phase - Math.floor(phase)) * clamp(v / vMax, 0, 1);
+      if (!back.swing) back.heelRise = 0.72 * sstep(0.3, 1, phase - Math.floor(phase)) * clamp(v / (0.6 * vMax), 0, 1);
+      if (through && dist >= S) { m._runV = v; return; }
       if (dist >= S && !b.swinging()) break;
     }
     for (const f of b.feet) f.heelRise = 0;
@@ -160,12 +164,12 @@ export function* walkTo(m, opts = {}) {
     yield* settleFeet(m, { yaw: b.yaw });
     // arrival: weight settles, a breath
     m.look.action = opts.face != null ? null : eyePoint(m, dir, 4, -0.1, new Vector3());
-    yield* arrivalSettle(m);
+    if (opts.settle !== false) yield* arrivalSettle(m);
     if (opts.face != null) yield* turnInPlace(m, opts.face);
   } finally {
     for (const f of b.feet) f.heelRise = 0;
-    b.gait.kT = 0;
-    m.look.action = null;
+    b.gait.kT = 0; b.gait.run = 0;
+    if (!opts.through) m.look.action = null;
   }
 }
 const _p = new Vector3();
@@ -420,10 +424,10 @@ export function* jumpDown(m, opts = {}) {
       // pelvis: down for the crouch / absorb, forward with the drive
       T2.hips(0, -0.1 * c - absorbA * ab + 0.03 * d, 0.02 * d - 0.02 * c);
       T2.s('Hips', 0.18 * c + 0.12 * ab, 0, 0);
-      T2.s('Spine', 0.28 * c - 0.06 * d + 0.05 * a + 0.2 * ab, 0, 0);
+      T2.s('Spine', 0.28 * c - 0.06 * d + 0.05 * a + 0.15 * ab, 0, 0);
       T2.s('Chest', 0.1 * c - 0.08 * d - 0.04 * a + 0.06 * ab, 0, 0);
       T2.s('Neck', -0.05 * c + 0.06 * a - 0.05 * ab);
-      T2.s('Head', -0.12 * c + 0.03 * d + 0.12 * a - 0.12 * ab);
+      T2.s('Head', -0.12 * c + 0.03 * d + 0.12 * a - 0.08 * ab);
       for (const side of ['L', 'R']) {
         const sg = side === lead ? 1 : 0.85;
         // arms: back in the crouch, swing forward-up on the drive, open for balance in the air, forward on contact
@@ -514,10 +518,10 @@ export function* jumpDown(m, opts = {}) {
   } finally {
     b.rootLocked = false;
     for (const f of b.feet) { if (f.free) { f.free = false; f.lift = 0; } f.heelRise = 0; }
-    L.off(0.3);
+    L.off(0.22);
     m.look.action = null;
   }
-  yield* settleFeet(m, { yaw: heading });
+  yield* settleFeet(m, { yaw: heading, dur: 0.26 });
 }
 
 /** land { impact 0..1 } — absorb a landing in place (e.g. after the game drop hands her to the scene). */
@@ -541,3 +545,120 @@ export function* land(m, opts = {}) {
   try { while (t < T.absorb + T.recover) t += yield; } finally { L.off(0.2); }
   yield* settleFeet(m);
 }
+
+// ---------------------------------------------------------------------------- fall / dive
+/**
+ * fall (alias dive) { edge: Vector3 (take-off point on the ledge), speed (jog, 2.4 m/s), hop (m/s up, 2.1),
+ * air (seconds of flight to play, 1.1), land: false }
+ * Jogs to the edge without stopping, springs off the lead foot, opens up in the air (arms spread, chest arched, eyes
+ * down) and gathers into a ready-to-land shape (legs under her, arms up for balance). The flight is ballistic
+ * (g = 9.81·scale); the action ends after `air` s, still airborne — hand her to the game (setLocomotion) or call
+ * `land`. With `land: true` and ground below, she lands like jumpDown. Events: 'takeoff', ('contact:*', 'land').
+ */
+export function* fall(m, opts = {}) {
+  const b = m.body, s = m.scale, T = { ...T_CORE.fall, ...opts };
+  const edge = opts.edge.clone();
+  edge.y = m.groundY(edge.x, edge.z, edge.y);
+  const heading = Math.atan2(edge.x - b.pos.x, edge.z - b.pos.z);
+  // 1. jog to the edge without stopping
+  yield* walkTo(m, { point: edge, speed: T.speed, through: true, accel: 0.7 });
+  const v = (m._runV ?? T.speed * s);
+  const dir = fwd(heading, new Vector3());
+  const g = 9.81 * s, vy0 = T.hop * s;
+  const p0 = b.pos.clone();
+  const k = { push: 0, spread: 0, ready: 0 };
+  let ft = 0;
+  const L = m.layer('fall', {
+    fade: 0.12, order: 6,
+    pre: (P, w) => {
+      const T2 = m.T.zero();
+      const pu = k.push, sp = k.spread, rd = k.ready;
+      T2.hips(0, 0, 0);
+      T2.s('Hips', -0.1 * sp + 0.05 * rd);
+      T2.s('Spine', 0.1 * pu - 0.18 * sp + 0.06 * rd);
+      T2.s('Chest', -0.06 * pu - 0.12 * sp + 0.02 * rd);
+      T2.s('Neck', 0.1 * sp + 0.05 * rd);
+      T2.s('Head', -0.05 * pu + 0.22 * sp + 0.15 * rd);
+      for (const side of ['L', 'R']) {
+        const sg = side === 'L' ? 1 : 0.9;
+        T2.s(`Shoulder.${side}`, 0, 0, 0.1 * sp + 0.12 * rd);
+        // drive: arms swing forward-up; spread: wide and a little back; ready: up and forward for balance
+        T2.s(`UpperArm.${side}`, -1.1 * pu * sg + 0.25 * sp - 0.45 * rd, 0.2, -0.4 * pu + 1.15 * sp * sg + 1.7 * rd);
+        T2.s(`LowerArm.${side}`, 0.5 * pu + 0.25 * sp + 0.45 * rd, 0.25, 0);
+        T2.s(`Hand.${side}`, -0.25 * sp - 0.2 * rd, 0, 0.1);
+      }
+      blendPose(P, T2, w, MASK.upper);
+    },
+  });
+  // feet: from where the run left them to the air shapes (character space: x left, y up, z forward)
+  const lead = b.lastSide === 'L' ? 'R' : 'L';      // the foot that pushes is the planted one; the other leads
+  const shapes = {
+    spread: { [lead]: [0.12, 0.42, 0.2], [other(lead)]: [-0.1, 0.3, -0.32] },
+    ready: { L: [0.13, 0.2, 0.08], R: [-0.13, 0.15, -0.02] },
+  };
+  const rel = (side, out) => {
+    const sp = shapes.spread[side] ?? shapes.spread[other(side)], rd = shapes.ready[side];
+    const a = clamp(k.spread * (1 - k.ready), 0, 1), c = k.ready;
+    const x = sp[0] * a + rd[0] * c, y = sp[1] * a + rd[1] * c, z = sp[2] * a + rd[2] * c;
+    const l = left(heading, _p), f = fwd(heading, _q3);
+    const norm = Math.max(1e-3, a + c);
+    return out.copy(b.pos).addScaledVector(l, (x / norm) * s).addScaledVector(f, (z / norm) * s).add(_ups.set(0, ((y / norm) + GEOM.ankle) * s, 0));
+  };
+  const _ups = new Vector3();
+  const from = b.feet.map((f) => m.bones[`Foot.${f.side}`].getWorldPosition(new Vector3()).sub(p0));
+  const stepFlight = (dt, canLand) => {
+    ft += dt;
+    b.pos.copy(p0).addScaledVector(dir, v * ft);
+    b.pos.y = p0.y + vy0 * ft - 0.5 * g * ft * ft;
+    k.push = 1 - sstep(0, 0.22, ft);
+    k.spread = sstep(0.05, 0.35, ft);
+    k.ready = sstep(T.air * T.spread, T.air, ft);
+    // eyes down ahead, on where she will come down
+    m.look.action?.copy(b.pos).addScaledVector(dir, 2.2 * s).setY(b.pos.y - 2.5 * s);
+    const blend = sstep(0, 0.3, ft);
+    b.feet.forEach((f, i) => {
+      const target = rel(f.side, _v4);
+      const start = _v5.copy(p0).add(from[i]).addScaledVector(dir, v * ft);
+      start.y = Math.max(start.y, b.pos.y + from[i].y);
+      f.ankleAt.lerpVectors(start, target, blend);
+    });
+    if (!canLand || ft < 0.2) return false;
+    const gy = m.groundY(b.pos.x, b.pos.z, -Infinity);
+    if (b.pos.y > gy) return false;
+    b.pos.y = gy;
+    return true;
+  };
+  function* touchDown() {
+    for (const f of b.feet) {
+      f.ankleAt = null; f.free = false;
+      b.stancePoint(f.side, heading, b.pos, f.pos); f.yaw = b.stanceYaw(f.side, heading); f.landT = 0; f.landPitch = -0.06; f.lift = 0;
+    }
+    b.groundS = b.pos.y;
+    b.rootLocked = false;
+    m.look.action = null;
+    L.keep = false; L.off(0.15);
+    m._hold = null;
+    yield* land(m, { impact: 0.9 });
+  }
+  m._emit('takeoff', {});
+  b.rootLocked = true;
+  b.feet.forEach((f, i) => { f.free = true; f.swing = null; f.heelRise = 0; f.ankleAt = new Vector3().copy(p0).add(from[i]); });
+  m.look.action = new Vector3();
+  let landed = false;
+  for (;;) {
+    const dt = yield;
+    if (stepFlight(dt, !!opts.land)) { landed = true; break; }
+    if (!opts.land && ft >= T.air) break;
+    if (ft > 6) break;
+  }
+  if (landed) { yield* touchDown(); return; }
+  // the action ends airborne (the game or a scrubbed beat takes over); if nobody does, she keeps falling and lands
+  L.keep = true;
+  m._hold = function* airborne() {
+    for (;;) {
+      const dt = yield;
+      if (stepFlight(dt, true) || ft > 8) { yield* touchDown(); return; }
+    }
+  };
+}
+const _v4 = new Vector3(), _v5 = new Vector3();

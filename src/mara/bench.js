@@ -142,6 +142,13 @@ const SCRIPTS = {
     ],
   },
   // game mode: a fake side-scroller player drives setLocomotion (same inputs as the game's HeroRig), then free mode
+  deskEnd: {
+    at: [P(DESK.x, 0, -0.15), Math.PI], steps: [
+      ['sitDown', { seat: SEAT_POINT, yaw: Math.PI, instant: true }], ['closeLaptop', { laptop }], ['standUp', {}], ['walkTo', { point: P(1.0, 0, 0.9), speed: 1.0 }],
+    ],
+  },
+  fall: { at: [P(-3.2, 0.5, 0.0), Math.PI / 2], steps: [['fall', { edge: P(-1.65, 0.5, 0.0), land: true }], ['idle', {}, 0.8]] },
+  fallAir: { at: [P(-3.2, 0.5, 0.0), Math.PI / 2], steps: [['fall', { edge: P(-1.65, 0.5, 0.0), air: 0.6 }], ['idle', {}, 1.5]] },
   game: { at: [P(-1, 0, 2), Math.PI / 2], steps: [['__game', {}, 4.2], ['walkTo', { point: P(1.6, 0, 1.2) }], ['idle', {}, 0.8]] },
   sit: { at: [P(DESK.x, 0, -0.15), Math.PI], steps: [['sitDown', { seat: SEAT_POINT, yaw: Math.PI }], ['idle', {}, 0.1], ['standUp', {}], ['idle', {}, 0.6]] },
 };
@@ -367,6 +374,54 @@ window.bench = {
     window.__recording = false;
     const m = { ...metrics, prevAnk: undefined, duration: +simT.toFixed(2) };
     return { png: canvas.toDataURL('image/png'), metrics: m };
+  },
+  /**
+   * Scrub a script with mara.scrub at the given times (any order: forward, backward, jumps) and render a sheet.
+   * Returns { png, duration, ms: average ms per scrub call (after the bake) }.
+   */
+  async scrubSheet(script, { times, views: vs = ['front', 'side'], tile = 240, cols = 12, h = 0.95, d = 4.0 } = {}) {
+    window.__recording = true;
+    await build(script);
+    const sc = SCRIPTS[script];
+    const steps = sc.steps.map(([n, o, hold]) => { const oo = { ...o }; if (typeof oo.keys === 'function') oo.keys = oo.keys(); return [n, oo, hold]; });
+    const sopts = { from: { position: sc.at[0], yaw: sc.at[1] }, key: script, laptop, tick: (t) => rope.update(t) };
+    const full = await mara.bake(steps, sopts);
+    const c = new THREE.PerspectiveCamera(30, 1, 0.05, 80);
+    const canvas = document.createElement('canvas');
+    const tl = times ?? Array.from({ length: 24 }, (_, i) => (full.duration * i) / 23);
+    const imgs = [];
+    let ms = 0;
+    for (const t of tl) {
+      rope.update(t);
+      const t0 = performance.now();
+      mara.scrub(steps, t, sopts);
+      ms += performance.now() - t0;
+      mara.update(1 / 60);
+      const row = [];
+      for (const v of vs) {
+        placeCam(c, v, { h, d });
+        renderer.setSize(tile, tile, false);
+        updateSharedUniforms(c, sun.position.clone().normalize(), t);
+        renderer.render(scene, c);
+        const img = document.createElement('canvas'); img.width = tile; img.height = tile;
+        img.getContext('2d').drawImage(renderer.domElement, 0, 0);
+        row.push(img);
+      }
+      imgs.push({ t, row });
+    }
+    const rows = Math.ceil(imgs.length / cols);
+    canvas.width = cols * tile; canvas.height = rows * vs.length * tile;
+    const g = canvas.getContext('2d');
+    g.fillStyle = '#222'; g.fillRect(0, 0, canvas.width, canvas.height);
+    imgs.forEach((f, i) => f.row.forEach((img, vi) => {
+      const x = (i % cols) * tile, y = (Math.floor(i / cols) * vs.length + vi) * tile;
+      g.drawImage(img, x, y);
+      g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x, y, tile, 16);
+      g.fillStyle = '#fff'; g.font = '11px monospace'; g.fillText(`scrub ${f.t.toFixed(2)} ${vs[vi]}`, x + 4, y + 12);
+    }));
+    renderer.setSize(W(), H());
+    window.__recording = false;
+    return { png: canvas.toDataURL('image/png'), duration: full.duration, events: full.events.filter((e) => e.name !== 'action:start').map((e) => `${e.t.toFixed(2)} ${e.name}`), ms: ms / tl.length };
   },
   /** Run a script headless and return metrics only. */
   async run(script, T = 60) {

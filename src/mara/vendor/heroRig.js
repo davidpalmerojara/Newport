@@ -1,7 +1,7 @@
 // Vendored from plataformgame (Mara Vey) — src/actors/heroRig.js @ 9d73d6c.
 // Trimmed copy for davidpalmero.dev; the game repo is not modified. Changes vs. origin:
 //  - imports: `three` from the package, GLTFLoader/SkeletonUtils from three/addons, no packed-asset/modelUrl/loadProgress;
-//    loadHero({ url }) loads hero.glb from a URL (default /assets/mara/hero.glb).
+//    loadHero({ url }) loads hero.glb from a URL (default /assets/mara/hero.glb); heroFromGltf(gltf) clones one more.
 //  - update(dt, s) is split: gamePose(dt, s) (state machine → Pose, yaw spring, squash) is followed by _applyPose (FK +
 //    arm IK) and _simulateChains (springs), so src/mara can insert its action / look-at / IK layers between them.
 //    update(dt, s) still runs both, unchanged in behaviour.
@@ -140,7 +140,16 @@ export async function loadHero(opts = {}) {
     gltf = await _gltfP.get(url);
   }
   const model = SkeletonUtils.clone(gltf.scene);
-  return new HeroRig(model, opts);
+  const rig = new HeroRig(model, opts);
+  rig.gltf = gltf;
+  return rig;
+}
+
+/** Another rig from an already-loaded GLTF (no fetch). */
+export function heroFromGltf(gltf, opts = {}) {
+  const rig = new HeroRig(SkeletonUtils.clone(gltf.scene), opts);
+  rig.gltf = gltf;
+  return rig;
 }
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
