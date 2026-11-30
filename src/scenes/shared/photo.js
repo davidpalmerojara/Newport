@@ -169,11 +169,16 @@ export function project(ctx, p) {
   const baking = poseMara(ctx, between(p, 0, FOTO_END * .92) * shootDuration);
   if (p >= VISOR_END) {
     // The photo, then its tiles (adaptive blocks; an illustration, not the codec).
+    visual().style.setProperty('--vf-alpha', '0');
     mosaic ??= sampleMosaic(set.photo, PHOTO_ASPECT);
-    const split = between(p, VISOR_END + .04, .99);
+    // Tiles split, hold, then settle back into the photo: the same image the
+    // comparator shows right below (the chapter fades to its paper in CSS).
+    const split = between(p, VISOR_END + .03, .9);
+    const settle = ease(between(p, .93, 1));
     if (split > 0) drawMosaic(stage.ctx, mosaic, artwork, split);
     else stage.put(mosaic.frame, artwork);
-    canvas.dataset.scene = split === 1 ? 'mosaic' : split > 0 ? 'tiles' : 'photo';
+    if (settle > 0) stage.put(mosaic.frame, artwork, settle);
+    canvas.dataset.scene = settle > 0 ? 'settle' : split === 1 ? 'mosaic' : split > 0 ? 'tiles' : 'photo';
     return baking;
   }
   const aspect = bounds.width / bounds.height;
@@ -187,6 +192,7 @@ export function project(ctx, p) {
   const rect = { x: 0, y: 0, w: bounds.width, h: bounds.height };
   canvas.dataset.scene = p < FOTO_END ? 'live' : 'camera';
   if (p < FOTO_END) {
+    visual().style.setProperty('--vf-alpha', '0');
     stage.put(frame, rect);
   } else {
     // Visor: the scene dims, the photo sits exactly on the camera's screen, then
@@ -211,7 +217,12 @@ export function project(ctx, p) {
     stage.put(set.photo, r, ease(between(k, 0, .12)));
     // The camera body around the photo (art SVGs), fading as the photo takes the frame.
     if (set.frameSvg && frameAlpha > 0) stage.put(set.frameSvg, around, frameAlpha);
-    if (set.hudSvg && frameAlpha > 0) stage.put(set.hudSvg, around, frameAlpha * ease(between(k, .2, .45)));
+    const hud = frameAlpha * ease(between(k, .2, .45));
+    if (set.hudSvg && hud > 0) stage.put(set.hudSvg, around, hud);
+    const style = visual().style;
+    style.setProperty('--vf-x', `${(r.x + 10).toFixed(1)}px`);
+    style.setProperty('--vf-y', `${(r.y + r.h - 30).toFixed(1)}px`);
+    style.setProperty('--vf-alpha', hud.toFixed(3));
   }
   const flash = Math.max(0, 1 - (performance.now() - flashAt) / 250);
   if (flash > 0 && p < FOTO_END + .05) {

@@ -161,7 +161,7 @@
 /* The level stays pinned for a band of scroll while the visitor plays, so small
    scrolls do not interrupt the game (the director pauses it past the band). */
 .adventure .nivel-track {
-  min-height: calc(100svh - 76px + 100svh);
+  min-height: calc(100svh - 76px + 80svh);
 }
 
 /* overflow: hidden would make the section a scroll container and break sticky. */
@@ -413,7 +413,20 @@
 }
 
 .adventure .cinema {
-  min-height: 260svh;
+  position: relative;
+  min-height: 210svh;
+}
+
+/* Mosaic → comparator: the dark chapter fades to the comparator's paper. */
+.adventure .cinema::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 40svh;
+  background: linear-gradient(transparent, var(--paper));
+  pointer-events: none;
 }
 
 .adventure .cinema-sticky {
@@ -582,7 +595,7 @@
   }
 
   .adventure .cinema {
-    min-height: 240svh;
+    min-height: 200svh;
   }
 
   .adventure .cinema-sticky {
@@ -979,7 +992,7 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
 
 .adventure .liana-track {
   display: block;
-  height: 100svh;
+  height: 60svh;
   background: var(--gallery);
 }
 
@@ -1169,4 +1182,19 @@ html:is([data-adventure="liana"], [data-adventure^="tesela."], [data-adventure="
 .experience-art,
 .cierre-visual {
   background-blend-mode: screen;
+}
+
+/* Viewfinder HUD text (decorative; the frame and HUD art are drawn on canvas). */
+.viewfinder-text {
+  position: absolute;
+  z-index: 2;
+  left: var(--vf-x, 0);
+  top: var(--vf-y, 0);
+  opacity: var(--vf-alpha, 0);
+  padding: .2rem .45rem;
+  color: #f3efe6;
+  font: 600 .78rem/1 'DM Mono', ui-monospace, monospace;
+  letter-spacing: .06em;
+  text-shadow: 0 1px 2px #0009;
+  pointer-events: none;
 }

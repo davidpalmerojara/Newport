@@ -96,7 +96,8 @@ export const TRACKS = [
     // The comparator's image → tiles → a screen → Mara's laptop (artistic effect).
     id: 'pantalla', scene: 'pantalla', section: 'pantalla',
     start: pantallaStart, end: pantallaEnd,
-    progress: (y, L) => between(y, L.pantallaTop - L.H, pantallaEnd(L)),
+    // From the moment the section enters (the comparator is still on screen: FLIP).
+    progress: (y, L) => between(y, L.pantallaTop - L.V, pantallaEnd(L)),
     rest: L => L.pantallaTop - L.H + 1, state: 'pantalla',
   },
   {

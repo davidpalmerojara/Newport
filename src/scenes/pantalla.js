@@ -112,13 +112,35 @@ export default {
     const from = stage.fit(bounds, .86, surface.imageAspect);
     stage.canvas.dataset.scene = 'pantalla';
     // The sky of the workspace fades in behind the screen as it lights up.
-    node.style.setProperty('--sky-opacity', ease(between(p, .42, .6)).toFixed(3));
-    node.closest('.pantalla').toggleAttribute('data-night', p > .52);
-    if (p < .5) {
-      drawTiles(stage.ctx, surface, from, to, between(p, 0, .5));
+    node.style.setProperty('--sky-opacity', ease(between(p, .48, .64)).toFixed(3));
+    node.closest('.pantalla').toggleAttribute('data-night', p > .58);
+    // FLIP: the comparator's image flies from its frame (still on screen) to
+    // where the tiles start, drawn on the fixed overlay so it can leave the slot.
+    const flip = between(p, 0, .2);
+    const { overlay } = ctx.stage;
+    if (flip < 1) {
+      const header = document.querySelector('.site-header').offsetHeight;
+      const source = document.querySelector('#comparador .tc-stage') ?? document.querySelector('#comparador');
+      const a = source.getBoundingClientRect();
+      const b = node.getBoundingClientRect();
+      const fromRect = stage.fit({ width: a.width, height: a.height }, 1, surface.imageAspect);
+      const start = { x: a.left + fromRect.x, y: a.top - header + fromRect.y, w: fromRect.w, h: fromRect.h };
+      const end = { x: b.left + from.x, y: b.top - header + from.y, w: from.w, h: from.h };
+      const k = ease(flip);
+      overlay.show();
+      overlay.prepare(innerWidth, innerHeight - header, 1.5);
+      const r = { x: mix(start.x, end.x, k), y: mix(start.y, end.y, k), w: mix(start.w, end.w, k), h: mix(start.h, end.h, k) };
+      overlay.ctx.globalAlpha = Math.min(1, flip * 8);
+      overlay.ctx.drawImage(surface.image, r.x, r.y, r.w, r.h);
+      overlay.ctx.globalAlpha = 1;
+      return true;
+    }
+    overlay.hide();
+    if (p < .55) {
+      drawTiles(stage.ctx, surface, from, to, between(p, .2, .55));
       return Boolean(ctx.mara);
     }
-    placeCamera(bounds.width / bounds.height, between(p, .5, .97));
+    placeCamera(bounds.width / bounds.height, between(p, .55, .97));
     const width = stage.renderWidth(bounds.width);
     lightMara(ctx, view, ws.entry.light?.moon?.from);
     const frame = renderDiorama(ctx, ws.scene, view, width, Math.round(width * bounds.height / bounds.width));
@@ -126,6 +148,6 @@ export default {
     return true;
   },
   get state() { return 'pantalla'; },
-  exit() {},
+  exit(ctx) { ctx.stage.overlay.hide(); },
   dispose() {},
 };
