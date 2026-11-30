@@ -7,7 +7,7 @@
       "file": "production/tesela/sources/mara-foto.png",
       "quality": 82,
       "title": { "es": "La foto de Mara", "en": "Mara's photo" },
-      "short": { "es": "Foto de Mara", "en": "Mara's photo" },
+      "short": { "es": "Foto", "en": "Photo" },
       "alt": {
         "es": "La plataforma de Tesela fotografiada por Mara, render de Blender",
         "en": "The Tesela platform as photographed by Mara, Blender render"

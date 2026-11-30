@@ -21,7 +21,7 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Core } from './tesela-core.mjs';
-import { updatePage } from './static-fallback.mjs';
+import { updateAll } from './static-fallback.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
@@ -278,5 +278,5 @@ const manifest = {
   images,
 };
 fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
-updatePage(manifest); // tesela.html no-JS fallback = the default (first) image
+updateAll(manifest); // no-JS fallback in tesela.html and index.html = the default (first) image
 console.log(`Wrote ${rel(manifestPath)} (${images.length} images, Tesela ${commit.slice(0, 7)}, libwebp ${webpInfo.libwebp}).`);

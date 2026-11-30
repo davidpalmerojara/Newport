@@ -8,7 +8,7 @@ Propietario: agente Tesela (rama `am-tesela`). Contrato en `docs/AVENTURA.md`: t
 | Ruta | Qué es |
 | --- | --- |
 | `production/tesela/sources.json` | Lista de fuentes sin pérdida (orden = orden en el comparador; la primera presente es la de por defecto). |
-| `production/tesela/sources/` | Fuentes PNG que no están en `assets/` (`kodim23.png`; aquí irá `mara-foto.png`). |
+| `production/tesela/sources/` | Fuentes PNG que no están en `assets/` (`mara-foto.png`, `kodim23.png`). |
 | `production/tesela/build-compare.mjs` | Codifica, busca las WebP, mide y escribe el manifiesto y los archivos (~1,5 min por imagen de 0,8 MP). |
 | `production/tesela/webp_tool.py` | libwebp a través de Pillow: lee la fuente (rechaza lo que no sea PNG o WebP sin pérdida), barre las calidades, decodifica. |
 | `production/tesela/static-fallback.mjs` | Escribe en `tesela.html` el bloque sin JavaScript (entre `<!-- tesela-compare:static -->`) con la imagen por defecto. |
@@ -55,17 +55,27 @@ Propietario: agente Tesela (rama `am-tesela`). Contrato en `docs/AVENTURA.md`: t
 - «Codifica tu imagen» compara con la WebP del navegador (`canvas.toBlob`), no con libwebp método 6, y lo dice.
 - `npm test` vuelve a decodificar y medir todo; cualquier diferencia con el manifiesto falla.
 
-## Añadir la foto de Mara
+## La foto de Mara (imagen por defecto)
 
-1. Guardar el render **sin pérdida** como `production/tesela/sources/mara-foto.png` (o cambiar `file` en
-   `sources.json` para apuntar a un WebP sin pérdida). Ya hay una entrada `mara-foto` opcional y la primera de la lista,
-   así que pasa a ser la imagen por defecto.
-2. Ejecutar `node production/tesela/build-compare.mjs` (o `… build-compare.mjs mara-foto` para rehacer solo esa;
-   las demás se conservan del manifiesto anterior). También reescribe el bloque sin JavaScript de `tesela.html`.
-3. `npm test` y `node production/tesela/test-comparator.mjs`; revisar las capturas y hacer commit de
-   `assets/tesela-compare/`, `production/tesela/sources/mara-foto.png` y `tesela.html`.
+`production/tesela/sources/mara-foto.png` (1500×1000, sRGB, sin pérdida) es el render de la cámara de Mara:
 
-Si el render no es 5:4 no hay que tocar nada: el escenario toma la proporción del manifiesto.
+```sh
+ARTE_SCRATCH=<carpeta temporal> /opt/bpy5/bin/python production/blender/aventura/build_tesela.py -- --photo
+# deja <carpeta>/tesela-photo.png y regenera assets/posters/tesela-photo.webp (la foto de la historia)
+```
+
+El PNG se copia a `production/tesela/sources/mara-foto.png` (solo píxeles y el perfil sRGB; sin metadatos de Blender)
+y se ejecuta `node production/tesela/build-compare.mjs mara-foto` (las demás imágenes se conservan del manifiesto).
+El script de Blender también reescribe `assets/models/diorama-tesela.glb` y `dioramas.json`: no se tocan (`git checkout`).
+
+**La foto de la historia y la del comparador son la misma imagen.** Cycles no da exactamente el mismo ruido en cada
+render, así que `assets/posters/tesela-photo.webp` debe salir del mismo PNG que la fuente del comparador. `npm test` lo
+comprueba: mismas dimensiones y la WebP de la historia contra la fuente sin pérdida con PSNR ≥ 34 dB y SSIMULACRA2 ≥ 70
+(hoy 36,73 dB y 71,11; el cartel de un render anterior daba 52 en SSIMULACRA2 y falla). Si arte vuelve a renderizar,
+hay que repetir los dos pasos con el mismo PNG.
+
+El bloque sin JavaScript de `tesela.html` y el de `#comparador` en `index.html` (con `loading="lazy"`) los escribe
+`static-fallback.mjs` desde la primera imagen del manifiesto.
 
 ## Componente
 
