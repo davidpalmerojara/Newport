@@ -91,6 +91,7 @@ export class GameCamera {
     this.t = 0;
     this.bands = { top: 0, bottom: 0 };
     this.feetF = FEET;
+    this.hMin = H_MIN;   // (portfolio) minimum visible width; the page narrows it for portrait phones (src/game/index.js)
     // render interpolation: the pose after the previous and the latest fixed step (update() runs at the sim rate)
     this.pose0 = { p: new THREE.Vector3(), l: new THREE.Vector3(), r: 0 };
     this.pose1 = { p: new THREE.Vector3(), l: new THREE.Vector3(), r: 0 };
@@ -114,7 +115,7 @@ export class GameCamera {
     this.feetF = bottom > 0 ? Math.max(FEET, bottom + 0.08) : FEET;
     const vExt = bottom > 0 ? Math.max(V_EXTENT, HEAD_CLEAR / Math.max(0.4, 1 - top - this.feetF)) : V_EXTENT;
     const dV = vExt / (2 * TAN);
-    const dH = H_MIN / (2 * TAN * a);
+    const dH = this.hMin / (2 * TAN * a);
     this.dist0 = Math.min(DIST_MAX, Math.max(dV, dH));
     this.applyZoom();
     this.cam.updateProjectionMatrix();

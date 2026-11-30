@@ -35,13 +35,15 @@ export { FULL_GAME_URL };
 const FIXED = 1 / 120;
 const DROP_H = 9;           // start({fromDrop}): she enters this many tiles above the start, falling
 const MARA_H = 1.76;        // her height (m = tiles) for the frame helpers
+const PORTRAIT_W = 7.6;     // portrait screens: tiles of width the camera keeps (the game's 11.5 made her ~40 px tall)
+const INTRO_MS = 6000;      // the first-play card stays until the first input or this long
 
 /**
  * @param {object} ctx  { three?, renderer?, scene?, camera?, director?, mara?, quality?, reducedMotion? } (docs/AVENTURA.md)
  * @param {{container:HTMLElement, onEvent?:(type:string, detail?:object)=>void, assetBase?:string, lang?:'es'|'en',
  *          surface?:HTMLCanvasElement, maxDpr?:number, focusTarget?:HTMLElement, keyboard?:boolean, touch?:boolean,
  *          toolbar?:boolean, panels?:boolean, help?:boolean, loop?:'own'|'external', driveMara?:boolean,
- *          onClaimMara?:()=>void, preserveDrawingBuffer?:boolean}} opts
+ *          onClaimMara?:()=>void, intro?:boolean, introMs?:number, coinsLow?:boolean, preserveDrawingBuffer?:boolean}} opts
  *   surface: 2D canvas the frames are copied to (shared renderer). focusTarget: what gets the focus when play starts
  *   (default container). touch / toolbar / panels (pause + win) / help: the level's own UI pieces (default all on).
  *   driveMara: the level calls mara.update(dt) itself while it holds her (default true). onClaimMara: told whenever the
@@ -77,6 +79,7 @@ export async function mountGame(ctx = {}, opts = {}) {
   const input = createInput({
     isActive: () => status === 'playing' && focusInside(),
     onCommand: (cmd) => (cmd === 'pause' ? api.pause() : api.restart()),
+    onAction: () => firstInput(),
   });
   const fx = new FX();
   const sfx = createSfx();
@@ -96,7 +99,7 @@ export async function mountGame(ctx = {}, opts = {}) {
   if (!ctx.mara) claimHero();   // (her own Mara on the test page: nobody else uses her)
 
   // ---------------------------------------------------------------- UI
-  const ui = createUi(container, { lang, toolbar: opts.toolbar !== false, onAction: (a) => {
+  const ui = createUi(container, { lang, toolbar: opts.toolbar !== false, coinsLow: !!opts.coinsLow, onAction: (a) => {
     if (a === 'pause') api.pause();
     else if (a === 'resume') api.resume();
     else if (a === 'restart') api.restart();
@@ -109,12 +112,39 @@ export async function mountGame(ctx = {}, opts = {}) {
   const touch = createTouch(ui.root, { input, t: ui.t });
   const touchOn = opts.touch !== false;
   let touchSeen = touchOn && matchMedia('(pointer: coarse)').matches;
+  ui.setTouch(matchMedia('(pointer: coarse)').matches);
+  // the page's language switch (portfolio.js): re-render every string
+  const onLang = (e) => { const l = e.detail?.lang; if (l) { ui.setLang(l); container.setAttribute('aria-label', ui.t('region')); } };
+  document.addEventListener('portfolio-language', onLang);
+
+  // ---------------------------------------------------------------- first-play intro → goal chip
+  const intro = opts.intro !== false;
+  let introShown = false, introOn = false, introTimer = 0;
+  function showIntro() {
+    if (!intro) return;
+    if (introShown) { ui.showGoal(true); return; }
+    introShown = introOn = true;
+    const ms = opts.introMs ?? INTRO_MS;
+    ui.showIntro(true, ms + 1000);
+    introTimer = setTimeout(introDone, ms);
+  }
+  function introDone() {
+    clearTimeout(introTimer);
+    if (introOn) { introOn = false; ui.showIntro(false); }
+    if (status === 'playing' && intro) ui.showGoal(true);
+  }
+  function firstInput() {
+    if (introOn) introDone();
+    if (status === 'playing' && !game.cutscene) ui.setTouch(input.lastDevice === 'touch' || matchMedia('(pointer: coarse)').matches);
+  }
 
   // ---------------------------------------------------------------- size + camera framing
   let lastW = 0, lastH = 0, needsRender = true;
   function resize() {
     const r = container.getBoundingClientRect();
     const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    // portrait phones: closer camera so Mara reads (≥ ~90 px on a 390 × 844 phone); the look-ahead keeps the next jump
+    game.camera.hMin = h > w * 1.15 ? PORTRAIT_W : 11.5;
     if (!ctx.renderer) {
       if (w !== lastW || h !== lastH) { lastW = w; lastH = h; R.resize(w, h); }
       game.resize(w, h);
@@ -178,6 +208,7 @@ export async function mountGame(ctx = {}, opts = {}) {
       const p = game.player;
       ui.setCoins(game.stats.coinsLevel, game.coinCount);
       ui.setHint(status === 'playing' && p.liana ? 'rope' : '');
+      if (status === 'playing') ui.setGoalDistance(level.anchors.goal.x - p.x);
       ui.tick(dt);
     }
     if (live || needsRender) {
@@ -205,7 +236,7 @@ export async function mountGame(ctx = {}, opts = {}) {
   game.events.on(EV.LEVEL_CLEAR, (d) => {
     if (status !== 'playing') return;
     status = 'won'; wonSent = true;
-    input.release(); touch.show(false); ui.showHelp(false); ui.setHint('');
+    input.release(); touch.show(false); ui.showHelp(false); ui.setHint(''); ui.showGoal(false); ui.showIntro(false);
     if (panels) ui.showWin(true, { coins: d.coins, total: d.coinsTotal });
     emit('won', { ...d, anchors: anchors() });
   });
@@ -392,13 +423,15 @@ export async function mountGame(ctx = {}, opts = {}) {
       } else { p.y = p.py = s.y; p.vy = 0; p.grounded = true; game.camera.snap(p, game.level); }
       acc = 0;
       enterPlay();
-      if (help) ui.showHelp(true);
+      if (help && !intro) ui.showHelp(true);   // (the intro card says it first; the pause panel keeps the keys)
+      showIntro();
       emit('started', { fromDrop });
     },
     pause({ reason = 'user' } = {}) {
       if (status !== 'playing') return;
       status = 'paused';
-      input.release(); touch.show(false); ui.setHint('');
+      input.release(); touch.show(false); ui.setHint(''); ui.showGoal(false);
+      if (introOn) { introOn = false; clearTimeout(introTimer); ui.showIntro(false); }
       if (panels) ui.showPause(true);
       needsRender = true;
       emit('paused', { reason });
@@ -406,6 +439,7 @@ export async function mountGame(ctx = {}, opts = {}) {
     resume() {
       if (status !== 'paused' || taken) return;
       enterPlay();
+      if (intro) ui.showGoal(true);
       emit('resumed');
     },
     restart() {
@@ -416,13 +450,15 @@ export async function mountGame(ctx = {}, opts = {}) {
       dropping = false; game.cutscene = false; wonSent = false;
       acc = 0;
       enterPlay();
-      if (help) ui.showHelp(true);
+      if (help && !intro) ui.showHelp(true);
+      showIntro();
       emit('restarted');
     },
     skip() {
       if (status === 'disposed' || status === 'loading') return;
       if (taken) taken.restore(false);
-      input.release(); touch.show(false); ui.showPause(false); ui.showHelp(false); ui.setHint('');
+      input.release(); touch.show(false); ui.showPause(false); ui.showHelp(false); ui.setHint(''); ui.showGoal(false);
+      if (introOn) { introOn = false; clearTimeout(introTimer); ui.showIntro(false); }
       started = true; dropping = false; game.cutscene = false;
       claimHero(); game.hideHero = false;
       game.finishAtEdge();
@@ -442,6 +478,8 @@ export async function mountGame(ctx = {}, opts = {}) {
       container.removeEventListener('focusout', onFocusOut);
       container.removeEventListener('pointerdown', onPointer);
       removeEventListener('keydown', onKeyPaused);
+      document.removeEventListener('portfolio-language', onLang);
+      clearTimeout(introTimer);
       R.renderer.domElement.removeEventListener('webglcontextlost', onLost);
       touch.dispose(); ui.dispose();
       sfx.on = false;
@@ -455,6 +493,8 @@ export async function mountGame(ctx = {}, opts = {}) {
       return {
         game, input, R, tier, wonSent,
         onStep(fn) { stepHook = fn; },
+        /** QA screenshots: show the intro card without its timer (v false: back to normal). */
+        holdIntro(v) { clearTimeout(introTimer); ui.showIntro(v, 1e9); if (v) ui.showGoal(false); },
         /** Put her at (x, y) and redraw one frame there (QA screenshots of each part of the level). */
         place(x, y) {
           const p = game.player;

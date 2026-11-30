@@ -24,7 +24,7 @@ try { playwright = require('playwright'); } catch { playwright = require('/opt/n
 const { chromium, devices } = playwright;
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
-const shots = process.env.GAME_SHOTS || '/tmp/claude-0/-home-user-rollercoastergame/8946d022-efb6-5bc6-b911-4e854715e542/scratchpad/game-shots';
+const shots = process.env.GAME_SHOTS || '/tmp/claude-0/-home-user/8946d022-efb6-5bc6-b911-4e854715e542/scratchpad/game-shots';
 fs.mkdirSync(shots, { recursive: true });
 const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
 
@@ -58,6 +58,14 @@ async function open(page, query = '') {
   await page.waitForFunction(() => window.__events?.some((e) => e.type === 'ready'), null, { timeout: 120000 });
   return { errors, requests };
 }
+/** The first-play card and the goal chip, as the visitor sees them (DOM state, not timing). */
+const overlay = (page) => page.evaluate(() => {
+  const vis = (el) => !!el && !el.hidden && !el.classList.contains('is-off') && getComputedStyle(el).display !== 'none';
+  const root = document.querySelector('.mg-root'), intro = root.querySelector('.mg-intro');
+  return { intro: vis(intro), goal: vis(root.querySelector('.mg-goal')), touch: root.classList.contains('is-touch'),
+    keyRow: vis(intro.querySelector('.mg-keyrow')), touchRow: vis(intro.querySelector('.mg-touchrow')),
+    text: intro.textContent.replace(/\s+/g, ' ').trim(), goalText: root.querySelector('.mg-goal').textContent.replace(/\s+/g, ' ').trim() };
+});
 async function shot(page, name) {
   // headless SwiftShader draws a few frames per second: freeze the level's loop for a still frame, then go on
   await page.evaluate(() => { window.__game?._debug.freeze(true); window.__game?._debug.flush(); });
@@ -134,7 +142,7 @@ try {
   if (!only || only === 'desktop') {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
-    const { errors, requests } = await open(page, '?q=low');
+    const { errors, requests } = await open(page, '?q=low&introms=600000');
     await page.waitForFunction(() => window.__game._debug.R.renderer.info.render.frame >= 2, null, { timeout: 120000 });
     await shot(page, 'd0-ready');
     const assetReqs = requests.filter((u) => u.includes('/assets/'));
@@ -149,6 +157,19 @@ try {
     const s0 = await st(page);
     assert.ok(Math.abs(s0.x - 4.5) < 0.6 && Math.abs(s0.y - 3) < 0.05, `landed at ${s0.x},${s0.y}`);
     ok('fromDrop lands on the start', `x ${s0.x.toFixed(2)} y ${s0.y.toFixed(2)}`);
+    // the first-play card: on until the first input, then the goal chip; she does not move by herself
+    await page.waitForTimeout(600);
+    let o = await overlay(page);
+    assert.ok(o.intro && o.keyRow && !o.touchRow && !o.goal, `intro card (keyboard variant) on landing: ${JSON.stringify(o)}`);
+    assert.match(o.text, /Este nivel se juega.*mover.*saltar.*sigue bajando/);
+    assert.ok(Math.abs((await st(page)).x - s0.x) < 0.01, 'no movement before the first input');
+    await shot(page, 'o-d1-intro');
+    await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowRight', key: 'ArrowRight' })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowRight', key: 'ArrowRight' })); });
+    await page.waitForTimeout(700);
+    o = await overlay(page);
+    assert.ok(!o.intro && o.goal, `first input: card gone, goal chip shown: ${JSON.stringify(o)}`);
+    assert.match(o.goalText, /Llega al tótem del sol.*m/);
+    ok('onboarding: intro card until the first input, then the goal chip', o.goalText);
     const runP = scriptedRun(page);
     runP.catch(() => {});   // (a failure below must not be masked by this one's rejection when the browser closes)
     for (const [x, name] of [[23.5, 'd3-gap'], [49.5, 'd5-liana'], [73, 'd6a-pillars'], [86.5, 'd6b-liana2'], [100, 'd6c-stair'], [114, 'd6d-stones']]) {
@@ -237,11 +258,20 @@ try {
   if (!only || only === 'mobile') {
     const ctx = await browser.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1 });
     const page = await ctx.newPage();
-    const { errors } = await open(page, '');
+    const { errors } = await open(page, '?introms=600000');
     await page.tap('#start');
     await page.waitForFunction(() => window.__game._debug.game.player.grounded && window.__game.status === 'playing');
     await page.waitForTimeout(300);
     assert.ok(await page.locator('.mg-tb-jump').isVisible(), 'touch overlay visible');
+    const o = await overlay(page);
+    assert.ok(o.intro && o.touch && o.touchRow && !o.keyRow, `touch variant of the intro card: ${JSON.stringify(o)}`);
+    const maraPx = await page.evaluate(() => Math.round(window.__game.departureFrame().height * document.getElementById('stage').clientHeight));
+    assert.ok(maraPx >= 90, `Mara is ${maraPx} px tall in portrait`);
+    await page.evaluate(() => window.__game._debug.holdIntro(true));
+    await page.waitForTimeout(600);
+    await shot(page, 'o-m1-intro');
+    await page.evaluate(() => window.__game._debug.holdIntro(false));
+    ok('mobile: touch variant of the intro card; portrait camera', `Mara ${maraPx} px tall`);
     await shot(page, 'm1-touch');
     const box = async (sel) => page.locator(sel).boundingBox();
     const right = await box('.mg-tb[data-act="right"]'), jump = await box('.mg-tb[data-act="jump"]');
@@ -298,6 +328,8 @@ try {
     let s = await L();
     assert.equal(s.gl, 1, 'one WebGL context on the page');
     assert.ok(s.claimed && s.mara, 'the level drives the shared Mara');
+    const o = await overlay(page);
+    assert.ok(o.intro || o.goal, `the page shows the intro card (or, after it, the goal chip): ${JSON.stringify(o)}`);
     assert.ok(Math.abs(s.x - 4.5) < 0.1 && Math.abs(s.y - 3) < 0.05, `she starts where the fall lands her: ${s.x}, ${s.y}`);
     ok('page: the fall lands on the level start, the level plays with the shared renderer and Mara', `1 WebGL context, ${s.adv}`);
     await page.focus('[data-demo-stage] canvas');

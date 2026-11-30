@@ -45,6 +45,7 @@ async function mountPageGame(ctx, { container: stage, onEvent }) {
       keyboard: false, // src/core/input.js owns the keyboard: see `owner` below
       touch: false, // the stage's own [data-demo-control] buttons
       touchBand: matchMedia('(pointer: coarse)').matches,
+      coinsLow: true, // touch layouts: the stage's key bar sits on top, the coin counter goes low between the buttons
       toolbar: false,
       panels: false,
       help: false,
@@ -64,6 +65,7 @@ async function mountPageGame(ctx, { container: stage, onEvent }) {
     switch (type) {
       case 'started': case 'resumed': case 'restarted':
         stage.dataset.state = 'playing';
+        clearTopBar();
         complete.hidden = true;
         canvas.tabIndex = 0;
         ctx.input.claim(owner);
@@ -121,6 +123,15 @@ async function mountPageGame(ctx, { container: stage, onEvent }) {
       else pumping = false;
     });
   }
+
+  // the level's chips (goal, rope hint) sit under the stage's key bar when that bar is at the top (touch layouts)
+  function clearTopBar() {
+    const bar = stage.querySelector('.mara-demo-keys');
+    const r = bar?.getBoundingClientRect(), top = stage.getBoundingClientRect().top;
+    const below = r && r.height && r.top - top < stage.clientHeight / 3 ? Math.round(r.bottom - top) : 0;
+    stage.style.setProperty('--mg-top', `${below}px`);
+  }
+  addEventListener('resize', clearTopBar);
 
   canvas.addEventListener('pointerdown', () => {
     if (level.playing) canvas.focus({ preventScroll: true });
