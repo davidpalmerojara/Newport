@@ -1,0 +1,1 @@
+import{a as e}from"./chunk-O2DXNRUK.js";var a=e(async()=>{let t=document.querySelector("#comparador");if(!t)return null;let{mountComparator:o}=await import("./comparator-RGY7Y5FI.js");return o(t,{manifestUrl:"assets/tesela-compare/manifest.json",lazy:!0})});export{a};

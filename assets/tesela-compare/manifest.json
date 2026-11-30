@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated": "2026-11-30T12:26:27.394Z",
+  "generated": "2026-11-30T13:01:32.432Z",
   "generator": "production/tesela/build-compare.mjs",
   "paths": "Relative to this manifest.",
   "tesela": {
@@ -90,6 +90,107 @@
     "github": "https://github.com/davidpalmerojara/tesela"
   },
   "images": [
+    {
+      "id": "mara-foto",
+      "title": {
+        "es": "La foto de Mara",
+        "en": "Mara's photo"
+      },
+      "short": {
+        "es": "Foto",
+        "en": "Photo"
+      },
+      "alt": {
+        "es": "La plataforma de Tesela fotografiada por Mara, render de Blender",
+        "en": "The Tesela platform as photographed by Mara, Blender render"
+      },
+      "credit": "Render de Blender del propio portfolio (David Palmero Jara)",
+      "licence": "Obra propia del portfolio",
+      "width": 1500,
+      "height": 1000,
+      "source": {
+        "file": "production/tesela/sources/mara-foto.png",
+        "kind": "png",
+        "bytes": 1451565,
+        "sha256": "e7880d698184abdd8a95e07eff7a1298dcba55a27aa7fe6ed104988f5374d6ae",
+        "rgbaSha256": "229ca704b48308245c4a2b2d52f17932d22ea4c240b839875bf9fb0dbd2a3350"
+      },
+      "original": {
+        "file": "mara-foto/original.webp",
+        "bytes": 1104504,
+        "note": "Copia sin pérdida de la fuente; solo para descargar, nunca se compara su tamaño."
+      },
+      "tesela": {
+        "file": "mara-foto/tesela-q82.tsl",
+        "bytes": 66743,
+        "sha256": "2e196713753b0b5f996fdcddb358e8f8e9d69d7d6e150afffc7b2b97a5009078",
+        "quality": 82,
+        "effort": 4,
+        "tune": "balanced",
+        "formatVersion": 2,
+        "chroma": "4:4:4",
+        "tile": 1024,
+        "tools": 1,
+        "encodeMsBuild": 36071,
+        "decodedSha256": "a4707a4e10094add0c6027e29e90b82784cd51056081640b8e4c92e363b2686c",
+        "metrics": {
+          "ssimulacra2": 80.4230674093216,
+          "psnr": 40.6664955484002,
+          "psnr_y": 42.46005183952601,
+          "ssim_y": 0.9891966074089605
+        },
+        "fallback": {
+          "file": "mara-foto/tesela-q82.decoded.webp",
+          "bytes": 714882,
+          "note": "WebP sin pérdida, píxel a píxel igual a la decodificación de Tesela. Solo se usa si WebAssembly falla."
+        }
+      },
+      "modes": {
+        "equalSize": {
+          "webp": {
+            "file": "mara-foto/webp-q67.webp",
+            "bytes": 65880,
+            "sha256": "ad2c128d0b8e29db8a2920ed5c3cc415b755aea76b7d000af7bdccdb47ff33b8",
+            "quality": 67,
+            "method": 6,
+            "metrics": {
+              "ssimulacra2": 69.39137943319095,
+              "psnr": 36.2249720584279,
+              "psnr_y": 40.31392177300705,
+              "ssim_y": 0.983062455311846
+            }
+          },
+          "webpVsTeselaBytesPct": -1.3,
+          "nextLarger": {
+            "quality": 68,
+            "bytes": 67184,
+            "metrics": {
+              "ssimulacra2": 69.77156558719945,
+              "psnr": 36.38959503457967,
+              "psnr_y": 40.55483198696113,
+              "ssim_y": 0.9837802661420402
+            }
+          }
+        },
+        "equalQuality": {
+          "webp": {
+            "file": "mara-foto/webp-q88.webp",
+            "bytes": 125452,
+            "sha256": "23ea5003e2080ea11a182ac73ba62bbecc32308bd1de9ddc03d0db935272ff02",
+            "quality": 88,
+            "method": 6,
+            "metrics": {
+              "ssimulacra2": 80.71353770777172,
+              "psnr": 39.74856698687845,
+              "psnr_y": 45.518930278983945,
+              "ssim_y": 0.9923471127484026
+            }
+          },
+          "webpVsTeselaBytesPct": 88
+        }
+      },
+      "sweep": "mara-foto/webp-sweep.json"
+    },
     {
       "id": "relieve",
       "title": {

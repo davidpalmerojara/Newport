@@ -12,7 +12,7 @@ const END = '<!-- /tesela-compare:static -->';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const es2 = (n) => n.toFixed(2).replace('.', ',');
 
-export function staticFallback(manifest, base = 'assets/tesela-compare/') {
+export function staticFallback(manifest, { base = 'assets/tesela-compare/', lazy = false } = {}) {
   const img = manifest.images[0];
   const T = img.tesela;
   const W = img.modes.equalSize.webp;
@@ -22,7 +22,7 @@ export function staticFallback(manifest, base = 'assets/tesela-compare/') {
 ${pad}<figure class="tc-static">
 ${pad}  <img
 ${pad}    src="${base}${W.file}"
-${pad}    width="${img.width}"
+${lazy ? `${pad}    loading="lazy"\n` : ''}${pad}    width="${img.width}"
 ${pad}    height="${img.height}"
 ${pad}    alt="${esc(img.alt.es)} (WebP)"
 ${pad}  />
@@ -55,24 +55,32 @@ ${pad}</figure>
 ${pad}${END}`;
 }
 
-export function updatePage(manifest, { check = false, file = path.join(root, 'tesela.html') } = {}) {
+export function updatePage(manifest, { check = false, file = path.join(root, 'tesela.html'), lazy = false } = {}) {
   const html = fs.readFileSync(file, 'utf8');
   const a = html.indexOf(START);
   const b = html.indexOf(END);
   if (a < 0 || b < a) throw new Error(`${path.basename(file)} has no ${START} … ${END} block`);
-  const next = html.slice(0, a) + staticFallback(manifest) + html.slice(b + END.length);
+  const next = html.slice(0, a) + staticFallback(manifest, { lazy }) + html.slice(b + END.length);
   if (check) return next === html;
   fs.writeFileSync(file, next);
   return true;
 }
 
+/** tesela.html, plus the home page's #comparador block (below the fold: lazy image) when it has the markers. */
+export function updateAll(manifest, { check = false } = {}) {
+  let ok = updatePage(manifest, { check });
+  const index = path.join(root, 'index.html');
+  if (fs.existsSync(index) && fs.readFileSync(index, 'utf8').includes(START)) ok = updatePage(manifest, { check, file: index, lazy: true }) && ok;
+  return ok;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'assets/tesela-compare/manifest.json'), 'utf8'));
   const check = process.argv.includes('--check');
-  const ok = updatePage(manifest, { check });
+  const ok = updateAll(manifest, { check });
   if (check && !ok) {
-    console.error('tesela.html static fallback is stale: run node production/tesela/static-fallback.mjs');
+    console.error('The static comparator fallback (tesela.html / index.html) is stale: run node production/tesela/static-fallback.mjs');
     process.exit(1);
   }
-  console.log(check ? 'tesela.html static fallback matches the manifest.' : 'Updated the static fallback in tesela.html.');
+  console.log(check ? 'Static comparator fallbacks match the manifest.' : 'Updated the static comparator fallback in tesela.html and index.html.');
 }

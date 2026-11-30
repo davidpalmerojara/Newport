@@ -125,8 +125,8 @@ const STR = {
   credit: ['Imagen', 'Image'],
   ownOpen: ['Codifica tu imagen', 'Encode your image'],
   ownIntro: [
-    'Se procesa en tu navegador; no se sube nada. Máximo 2 MP (las mayores se reducen). Tesela codifica en un solo hilo: unos 3–6 s por megapíxel. La WebP la hace el codificador de tu navegador (canvas.toBlob), no libwebp con método 6, así que la comparación es orientativa.',
-    'Processed in your browser; nothing is uploaded. Up to 2 MP (larger images are scaled down). Tesela encodes on one thread: about 3–6 s per megapixel. The WebP comes from your browser’s encoder (canvas.toBlob), not libwebp method 6, so the comparison is indicative.',
+    'Se procesa en tu navegador; no se sube nada. Máximo 2 MP (las mayores se reducen). Tesela codifica en un solo hilo: unos 3–6 s por megapíxel en fotos, bastante más en imágenes sintéticas (render o capturas). La WebP la hace el codificador de tu navegador (canvas.toBlob), no libwebp con método 6, así que la comparación es orientativa.',
+    'Processed in your browser; nothing is uploaded. Up to 2 MP (larger images are scaled down). Tesela encodes on one thread: about 3–6 s per megapixel for photos, considerably more for synthetic images (renders, screenshots). The WebP comes from your browser’s encoder (canvas.toBlob), not libwebp method 6, so the comparison is indicative.',
   ],
   ownPick: ['Elegir imagen', 'Choose image'],
   ownDrop: ['o suéltala aquí', 'or drop it here'],
