@@ -2,7 +2,7 @@
   "name": "david-palmero-portfolio",
   "private": true,
   "scripts": {
-    "dev": "node production/bundle.mjs && python .claude/serve.py 5500",
+    "dev": "node production/bundle.mjs && python3 .claude/serve.py 5500",
     "bundle": "node production/bundle.mjs",
     "build": "node production/bundle.mjs && node production/build.mjs",
     "check": "node --check portfolio.js && node production/check.mjs",
