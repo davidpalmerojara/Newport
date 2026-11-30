@@ -47,6 +47,7 @@ const ok = (name, detail = '') => { const s = `PASS ${name}${detail ? ` — ${de
 
 async function open(page, query = '') {
   const errors = [], requests = [];
+  page.setDefaultTimeout(600000);   // (headless SwiftShader draws the level at a few frames per second)
   page.on('pageerror', (e) => errors.push(`pageerror ${e.message}`));
   page.on('crash', () => console.log('PAGE CRASHED'));
   page.on('close', () => console.log('page closed'));
@@ -148,14 +149,14 @@ try {
     const runP = scriptedRun(page);
     runP.catch(() => {});   // (a failure below must not be masked by this one's rejection when the browser closes)
     for (const [x, name] of [[23.5, 'd3-gap'], [49.5, 'd5-liana']]) {
-      await page.waitForFunction((x) => window.__game._debug.game.player.x >= x || window.__game.status !== 'playing', x, { timeout: 120000 })
+      await page.waitForFunction((x) => window.__game._debug.game.player.x >= x || window.__game.status !== 'playing', x, { timeout: 900000 })
         .catch(async (e) => { throw new Error(`never reached x ${x}: ${JSON.stringify(await st(page))}`); });
       if ((await st(page)).status === 'playing') await shot(page, name);
     }
     const run = await runP;
     fs.writeFileSync(path.join(shots, 'run-path.json'), JSON.stringify(run.samples));
     assert.deepEqual(run.problems, [], 'path problems');
-    await page.waitForFunction(() => window.__game.status === 'won', null, { timeout: 60000 });
+    await page.waitForFunction(() => window.__game.status === 'won', null, { timeout: 900000 });
     const end = await st(page);
     ok('scripted run to the goal', `${run.clearT.toFixed(1)} s of game time to the totem, ${end.coins} coins, ${end.falls} falls, `
       + `${run.steps} steps checked (max ${run.maxStep.toFixed(3)} tile/step), no tunnelling / stuck spot`);

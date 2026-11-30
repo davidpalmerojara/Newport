@@ -187,7 +187,8 @@ export async function mountGame(ctx = {}, opts = {}) {
     touch.show(touchSeen);
     resize();
     ui.showPause(false); ui.showWin(false);
-    if (!focusInside()) container.focus({ preventScroll: true });
+    // (always: the button that got here may sit in a panel that has just been hidden, which drops the focus)
+    container.focus({ preventScroll: true });
   }
 
   const api = {
