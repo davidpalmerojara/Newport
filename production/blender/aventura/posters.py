@@ -80,9 +80,31 @@ def distant_islands(spots, seed=2, palms=True):
             W.assign(o, W.M('foliage' if k == 'cap' else 'stone'))
             obs.append(o)
         if palms and rnd.random() < .75:
-            W.import_glb('palm_tree', loc + Vector((rnd.uniform(-.4, .4) * hx, 0, 0)), rnd.uniform(0, 6),
-                         rnd.uniform(.3, .42))
+            _, ms = W.import_glb('palm_tree', loc + Vector((rnd.uniform(-.4, .4) * hx, 0, 0)), rnd.uniform(0, 6),
+                                 rnd.uniform(.3, .42))
+            obs += ms
     return obs
+
+
+def backdrop(name, spots, seed, cam, fog, key, ambient=.45, gain=1.0, extra=()):
+    """Create the poster's distant islands (kept for the posters) and export the same islands, pre-fogged and
+    unlit, as assets/models/<name>-backdrop.glb so the live scene matches the poster."""
+    obs = distant_islands(spots, seed=seed)
+    bpy.context.view_layer.update()
+    bd = W.prefog_copy(obs, cam.location, key, *fog, ambient=ambient, gain=gain)
+    objs = [bd] + list(extra)
+    root = W.empty(f'{name}_backdrop')
+    for o in objs:
+        o.parent = root
+    size = W.export_glb(W.OUT_MODELS / f'{name}-backdrop.glb', [root] + objs, simplify=.004)
+    tris = W.tri_count(objs)
+    for o in objs:
+        bpy.data.objects.remove(o, do_unlink=True)
+    bpy.data.objects.remove(root, do_unlink=True)
+    print(f'[backdrop] {name}-backdrop.glb {tris} tris {size / 1024:.0f} KB')
+    return {'file': f'assets/models/{name}-backdrop.glb', 'tris': tris, 'bytes': size,
+            'note': 'unlit (KHR_materials_unlit), colours already include the poster fog: render with '
+                    'material.fog = false; M_Halo is alpha-blended (depthWrite false)'}
 
 
 def moon(cam, through, dist=90, radius=3.2, lift=(0, 0, 0)):

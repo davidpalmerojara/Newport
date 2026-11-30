@@ -106,6 +106,16 @@ W.write_manifest('closing', {
                    'fogNear': 16, 'fogFar': 60},
 })
 
+
+# ---------------------------------------------------------------- backdrop: the poster's far islands, exported
+import posters as P  # noqa: E402
+BD = P.backdrop('closing', [(-28, 44, 2, 2.2), (30, 50, -4, 2.6)], 12, cam_d, ('#18213a', 16, .04, .8), (.15, .95, .35),
+                ambient=0.45, extra=W.moon_and_halo(cam_d.location, (0, AY, 2.25)))
+W.update_manifest('closing', backdrop=BD)
+W.update_manifest('closing', light={
+    'fill': {'type': 'hemisphere', 'sky': '#5a6fa8', 'ground': '#141820', 'intensity': .75},
+    'front': {'type': 'directional', 'color': '#7f93cc', 'intensity': 1.1, 'from': W.to_three((-.65, -.6, .45))}})
+
 if '--posters' not in ARGS:
     sys.exit(0)
 
@@ -117,6 +127,5 @@ for i, p in enumerate(fire):
 W.mara((-.3, AY - .45, .035), math.radians(-8), dict(W.POSES['wave']))
 P.closing_lighting()
 W.point('LANTERN_LIGHT', tuple(LANT), '#ffb867', 120, .05)
-P.distant_islands([(-28, 44, 2, 2.2), (30, 50, -4, 2.6)], seed=12)
 P.render_posters('closing', cam_d, cam_m, draft=DRAFT,
                  extra=lambda tag: P.moon(cam_d if tag == '16x9' else cam_m, (0, AY, 2.25)))

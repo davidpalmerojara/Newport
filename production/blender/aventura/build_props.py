@@ -16,7 +16,7 @@ import world as W  # noqa: E402
 from world import K  # noqa: E402
 
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-KEEP = {'SCREEN', 'LAMP_BULB', 'ROPE', 'LEAVES', 'LEAF'}
+KEEP = {'SCREEN', 'LAMP_BULB', 'ROPE', 'LEAVES', 'LEAF', 'STRAP'}
 
 
 def merge_children(parent):

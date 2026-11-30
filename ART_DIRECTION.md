@@ -111,6 +111,8 @@ Vocabulario cerrado. El nombre del material viaja en el glTF; integración decid
 | `M_Keys` | teclas y marco de la pantalla | roughness .6 |
 | `M_Glow` | glifos jade del juego | emisivo `#3dffc8`, sin bloom fuerte |
 | `M_Water` | estanque reflectante | base `#0d5a63`, roughness .06; reflejo real (Reflector) en alta calidad, mapa de entorno en baja |
+| `M_WaterBaked` | el estanque de Tesela con su reflejo horneado (arco + cielo) en `emissiveTexture` | tal cual lo carga `GLTFLoader`, en todos los niveles; en alto se puede añadir un `Reflector` |
+| `M_Backdrop`, `M_Moon`, `M_Halo` | fondos de islas lejanas y luna, sin luz, con la niebla del cartel ya horneada | `fog = false`; el halo con `depthWrite = false` |
 | `M_LampGlow` | bombilla y farol | emisivo cálido; acompañarlo de una `PointLight` |
 | `M_Screen` | pantalla del portátil y de la cámara (UV 0..1) | se sustituye por `CanvasTexture`/`VideoTexture` |
 | `M_Lens` | cristal del objetivo | negro azulado, roughness .05 |
@@ -203,6 +205,9 @@ Cámaras exactas (posición, objetivo, FOV vertical) por escena y relación de a
   | Total antes de ver el héroe vivo | — | ≤ 1,2 MB (cartel + diorama del héroe + Mara) |
 
   Los valores medidos de cada archivo están en `docs/ASSETS.md`.
+- **Cartel = escena en vivo.** Lo que se ve en el cartel y no es la isla (islas lejanas, luna) se exporta como fondo
+  (`*-backdrop.glb`) con la misma posición, y el resplandor del cielo va en `background.glow` para CSS. El relevo de
+  cartel a 3D no debe cambiar nada salvo que Mara empieza a moverse.
 - **Calidad adaptable:** en móvil o GPU modesta, sin agua reflectante (mapa de entorno), sombras 1024, sin islas lejanas,
   `devicePixelRatio` máx. 1,5.
 - **Accesibilidad:** contraste AA del texto sobre los carteles (los huecos para titular son de valor uniforme); el 3D es

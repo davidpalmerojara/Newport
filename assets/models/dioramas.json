@@ -2,7 +2,7 @@
  "hero": {
   "file": "assets/models/diorama-hero.glb",
   "tris": 103797,
-  "bytes": 419452,
+  "bytes": 419072,
   "origin": "centre of the walkable terrace at floor level; front faces +Z",
   "extent": {
    "x": [
@@ -120,16 +120,29 @@
   "background": {
    "top": "#0e1316",
    "bottom": "#1b2226",
-   "glow": "#6b4a2a",
+   "glow": {
+    "color": "#5a3f26",
+    "x": 0.66,
+    "yFromTop": 0.42,
+    "radiusOfHeight": 0.55,
+    "falloff": "(1 - d/r)^2.2, d measured in viewport heights",
+    "blend": "screen"
+   },
    "fog": "#182025",
    "fogNear": 18,
    "fogFar": 60
+  },
+  "backdrop": {
+   "file": "assets/models/hero-backdrop.glb",
+   "tris": 28360,
+   "bytes": 9772,
+   "note": "unlit (KHR_materials_unlit), colours already include the poster fog: render with material.fog = false; M_Halo is alpha-blended (depthWrite false)"
   }
  },
  "tesela": {
   "file": "assets/models/diorama-tesela.glb",
-  "tris": 93664,
-  "bytes": 777736,
+  "tris": 105760,
+  "bytes": 746616,
   "origin": "centre of the walkable top at floor level; front faces +Z",
   "extent": {
    "x": [
@@ -271,17 +284,31 @@
    "horizon": "#a8789a",
    "fog": "#b98597",
    "fogNear": 16,
-   "fogFar": 70
+   "fogFar": 70,
+   "glow": {
+    "color": "#ffd2a6",
+    "x": 0.22,
+    "yFromTop": 0.6,
+    "radiusOfHeight": 0.6,
+    "falloff": "(1 - d/r)^2.2, d measured in viewport heights",
+    "blend": "screen"
+   }
   },
   "materials": {
    "M_Glaze": "glazed ceramic: roughness .3, add clearcoat 1 / clearcoatRoughness .1 if using MeshPhysicalMaterial",
-   "M_Water": "replace with a reflective water (Reflector or env-mapped glossy); base #0d5a63"
+   "M_WaterBaked": "WATER mesh: the reflection is baked into its emissiveTexture (512x256 JPEG, from the desktop camera). Use it as loaded on every tier; on high tier a Reflector may replace it."
+  },
+  "backdrop": {
+   "file": "assets/models/tesela-backdrop.glb",
+   "tris": 24330,
+   "bytes": 7964,
+   "note": "unlit (KHR_materials_unlit), colours already include the poster fog: render with material.fog = false; M_Halo is alpha-blended (depthWrite false)"
   }
  },
  "workspace": {
   "file": "assets/models/diorama-workspace.glb",
   "tris": 64425,
-  "bytes": 293160,
+  "bytes": 292864,
   "origin": "centre of the walkable top at floor level; front faces +Z",
   "extent": {
    "x": [
@@ -411,9 +438,9 @@
    },
    "fill": {
     "type": "hemisphere",
-    "sky": "#4a5f8f",
-    "ground": "#1c1a1a",
-    "intensity": 0.5
+    "sky": "#5a6fa8",
+    "ground": "#2a2420",
+    "intensity": 0.9
    },
    "moon": {
     "type": "directional",
@@ -424,6 +451,26 @@
      0.6,
      -0.7
     ]
+   },
+   "front": {
+    "type": "directional",
+    "color": "#8fa2d8",
+    "intensity": 1.0,
+    "from": [
+     -0.6,
+     0.45,
+     0.7
+    ]
+   },
+   "warm": {
+    "type": "directional",
+    "color": "#ffb877",
+    "intensity": 0.55,
+    "from": [
+     0,
+     0.45,
+     0.9
+    ]
    }
   },
   "background": {
@@ -432,13 +479,27 @@
    "horizon": "#5b5e83",
    "fog": "#26304a",
    "fogNear": 14,
-   "fogFar": 55
+   "fogFar": 55,
+   "glow": {
+    "color": "#7a6aa0",
+    "x": 0.75,
+    "yFromTop": 0.38,
+    "radiusOfHeight": 0.5,
+    "falloff": "(1 - d/r)^2.2, d measured in viewport heights",
+    "blend": "screen"
+   }
+  },
+  "backdrop": {
+   "file": "assets/models/workspace-backdrop.glb",
+   "tris": 20272,
+   "bytes": 9024,
+   "note": "unlit (KHR_materials_unlit), colours already include the poster fog: render with material.fog = false; M_Halo is alpha-blended (depthWrite false)"
   }
  },
  "closing": {
   "file": "assets/models/diorama-closing.glb",
   "tris": 52380,
-  "bytes": 200504,
+  "bytes": 201124,
   "origin": "centre of the walkable top at floor level; front faces +Z",
   "extent": {
    "x": [
@@ -588,7 +649,17 @@
     "type": "hemisphere",
     "sky": "#5a6fa8",
     "ground": "#141820",
-    "intensity": 0.45
+    "intensity": 0.75
+   },
+   "front": {
+    "type": "directional",
+    "color": "#7f93cc",
+    "intensity": 1.1,
+    "from": [
+     -0.65,
+     0.45,
+     0.6
+    ]
    }
   },
   "background": {
@@ -599,6 +670,12 @@
    "fog": "#18213a",
    "fogNear": 16,
    "fogFar": 60
+  },
+  "backdrop": {
+   "file": "assets/models/closing-backdrop.glb",
+   "tris": 17034,
+   "bytes": 10820,
+   "note": "unlit (KHR_materials_unlit), colours already include the poster fog: render with material.fog = false; M_Halo is alpha-blended (depthWrite false)"
   }
  }
 }
