@@ -414,7 +414,7 @@
 
 .adventure .cinema {
   position: relative;
-  min-height: 210svh;
+  min-height: 200svh;
 }
 
 /* Mosaic → comparator: the dark chapter fades to the comparator's paper. */
@@ -704,7 +704,7 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
 
 .adventure .pantalla {
   display: block;
-  height: 150svh;
+  height: 130svh;
   color: var(--ink);
   background: linear-gradient(var(--paper), #e4e7df 38%);
 }
@@ -800,7 +800,7 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
 }
 
 .adventure .contact {
-  min-height: 180svh;
+  min-height: 160svh;
 }
 
 .adventure .contact-sticky {
@@ -820,7 +820,7 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
 
 @media (max-width: 760px) {
   .adventure .pantalla {
-    height: 140svh;
+    height: 120svh;
   }
 
   .pantalla-note {
