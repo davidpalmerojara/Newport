@@ -220,21 +220,21 @@ def f07():
     imp('liana', (-2.55, -.9, 3.5))
     hand_z = 3.5 - 7.5 * .42
     mara((-2.55 + .05, -.9 + .03, hand_z - 2.06), .4, 'hang')
-    cam((3.2, -10.5, -.8), (-1.4, -.4, -2.8), 24)
+    cam((4.6, -13.5, 1.0), (-1.7, -.5, -.9), 22)
 
 
 def f08():
     P.tesela_lighting()
     imp('diorama-tesela')
-    imp('liana', (-2.55, -.9, 7.4))
+    imp('liana', (-2.55, -.9, 9.5))   # LIANA_anchor: tied to the root of the floating fragment above
     mara((-2.3, -1.05, 0), .9, 'stand', Head=(W.V(0, -.2, 1), .5))
-    cam((2.2, -9.0, 2.6), (-1.4, -.1, 1.6), 40)
+    cam((3.4, -12.5, 3.6), (-1.5, -.2, 4.2), 30)
 
 
 def _photo_scene():
     P.tesela_lighting()
     imp('diorama-tesela')
-    face = math.atan2(1.05, 3.5)
+    face = math.atan2(1.05, -3.5)
     root, arm = mara((-1.05, -2.35, .025), face, 'aim')
     head = W.bone_world(arm, 'Head', 'head')
     tgt = Vector((0, 1.15, 1.35))
@@ -247,7 +247,7 @@ def _photo_scene():
 
 def f09():
     c, parts, head, fwd = _photo_scene()
-    cam(tuple(head + Vector((1.3, -2.3, -.05))), tuple((head + Vector((0, 1.15, 1.2))) / 2), 35)
+    cam(tuple(head + Vector((.95, -1.55, .22))), tuple(head + (Vector((0, 1.15, 1.2)) - head) * .5 + Vector((0, 0, -.25))), 35)
 
 
 def f10():

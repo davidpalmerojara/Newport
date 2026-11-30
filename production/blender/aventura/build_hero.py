@@ -116,6 +116,14 @@ W.write_manifest('hero', {
     'light': LIGHT, 'background': BG,
 })
 
+
+# ---------------------------------------------------------------- backdrop: the poster's far islands, exported
+import posters as P  # noqa: E402
+BD = P.backdrop('hero', [(-34, 52, -2, 2.2), (24, 34, -4, 2.0), (36, 60, 7, 3.0), (-8, 70, -9, 2.6)], 2, cam_d, ('#172025', 21, .045, .8), (-.55, -.62, .62),
+                ambient=0.45, extra=())
+W.update_manifest('hero', backdrop=BD)
+W.update_manifest('hero', background={'glow': W.glow_record(*('#5a3f26', (.66, .58), .55))})
+
 if '--posters' not in ARGS:
     sys.exit(0)
 
@@ -126,5 +134,4 @@ mroot, arm = W.mara((.3, stairs[1], stairs[2]), -.25, dict(W.POSES['stand'], **{
                                                          'UpperArm.R': W.V(-.25, -.1, -1),
                                                          'LowerArm.R': W.V(-.05, -.5, -.8)}))
 P.hero_lighting()
-P.distant_islands([(-34, 52, -2, 2.2), (24, 34, -4, 2.0), (36, 60, 7, 3.0), (-8, 70, -9, 2.6)], seed=2)
 P.render_posters('hero', cam_d, cam_m, draft=DRAFT)

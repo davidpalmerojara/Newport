@@ -181,7 +181,26 @@ def tuft_area(r):
 tuf = W.tufts('tufts', 55, tuft_area, seed=9)
 roots = W.hanging_roots('roots', 8, HX, HY, seed=3, z0=-.7)
 
-new = [isl['keel'], isl['wall'], isl['cap'], plinth, curbob, tuf, roots, mossob, padob]
+# ---------------------------------------------------------------- overhead fragment: what the liana hangs from
+# A small island floats above LIANA_anchor; a thick root reaches down from its keel and the liana is tied there.
+ANCHOR = Vector((-2.55, -.9, 9.5))
+FOFF = ANCHOR + Vector((.35, .15, 1.62))
+frag = W.island('frag', 1.55, 1.15, depth=1.65, seed=33, wall=.36, courses=1, block=.7)
+frag_roots = W.hanging_roots('fragroots', 6, 1.55, 1.15, seed=12, depth=(.5, 1.3), z0=-.4)
+frag_tuf = W.tufts('fragtufts', 14, lambda r: (lambda x, y: (x, y) if max(abs(x) / 1.55, abs(y) / 1.15) < .85 else None)(
+    r.uniform(-1.5, 1.5), r.uniform(-1.1, 1.1)), seed=33)
+for o in list(frag.values()) + [frag_roots, frag_tuf]:
+    o.location += FOFF
+tie_root = K.tube('tie_root', [FOFF + Vector((-.15, -.05, -1.05)), FOFF + Vector((-.32, -.12, -1.4)),
+                               ANCHOR + Vector((.02, 0, .12)), ANCHOR + Vector((0, 0, -.04))],
+                  [.11, .085, .06, .05], sides=8, tag='bark', pv=.3)
+knot = K.ico('tie_knot', .07, loc=tuple(ANCHOR + Vector((0, 0, .02))), sub=1, tag='rope', scale=(1, 1, 1.3))
+W.import_glb('palm_tree', tuple(FOFF + Vector((.3, .2, 0))), 2.2, .34)
+W.import_glb('fern', tuple(FOFF + Vector((-.6, -.3, 0))), .5, .4)
+W.import_glb('fern', tuple(FOFF + Vector((.7, -.45, 0))), 2.5, .35)
+frag_objs = list(frag.values()) + [frag_roots, frag_tuf, tie_root, knot]
+
+new = [isl['keel'], isl['wall'], isl['cap'], plinth, curbob, tuf, roots, mossob, padob] + frag_objs
 ctx = K.Ctx(height=1.5, grime=.5, seed=9.0, depth=3.4)
 for o in new:
     K.paint(o, ctx, W.RULES_X)
@@ -190,10 +209,12 @@ K.bake_ao(new + painted[:-1], dist=.7, samples=6 if DRAFT else 14, ground=False)
 for o in new + painted[:-1]:
     K.finalize(o, ctx, ao_strength=.65)
 W.assign(water, W.M('water'))
-for o in (isl['keel'], isl['wall'], plinth, curbob, bed, basin):
+for o in (isl['keel'], isl['wall'], plinth, curbob, bed, basin, frag['keel'], frag['wall']):
     W.assign(o, W.M('stone'))
-for o in (isl['cap'], tuf, roots, mossob, padob):
+for o in (isl['cap'], tuf, roots, mossob, padob, frag['cap'], frag_roots, frag_tuf):
     W.assign(o, W.M('foliage'))
+for o in (tie_root, knot):
+    W.assign(o, W.M('wood'))
 W.assign(arch, W.M('glaze'))
 W.assign(paving, W.M('stone'))
 
@@ -211,13 +232,99 @@ cam_photo = W.camera_t('CAM_photo', tuple(eye), tuple(TARGET + Vector((0, 0, -.0
 cam_d = W.camera_t('CAM_desktop', (5.6, -15.8, 5.6), (-1.9, .2, .9), 50)
 cam_m = W.camera_t('CAM_mobile', (4.4, -17.5, 5.4), (.1, -.2, 3.0), 50)
 
+# ---------------------------------------------------------------- baked reflection for the pool (low tier)
+WZ = .17
+
+
+def bake_reflection(cam, size=(512, 256)):
+    """Planar reflection of the scene as seen from `cam`, projected into the water quad's UV space.
+    Render from the camera mirrored under the water plane (things below the plane hidden, a world whose
+    sky is a direction gradient), then sample that render at every texel's projection."""
+    from bpy_extras.object_utils import world_to_camera_view
+    import numpy as np
+    sc = bpy.context.scene
+    keep = (sc.camera, sc.world, sc.render.resolution_x, sc.render.resolution_y)
+    hide = [o for o in sc.objects if o.type == 'MESH' and
+            (o in (water, padob, isl['keel'], isl['wall'], isl['cap'], plinth, curbob, bed, basin, paving, tuf, roots)
+             or max((o.matrix_world @ Vector(c)).z for c in o.bound_box) < WZ + .02)]
+    for o in hide:
+        o.hide_render = True
+    mc = cam.location.copy()
+    mc.z = 2 * WZ - mc.z
+    mirror = W.camera('CAM_mirror', tuple(mc), (PX, PY, WZ), 105)
+    w = bpy.data.worlds.new('ReflectSky')
+    w.use_nodes = True
+    n, l = w.node_tree.nodes, w.node_tree.links
+    tc = n.new('ShaderNodeTexCoord'); sep = n.new('ShaderNodeSeparateXYZ'); ramp = n.new('ShaderNodeValToRGB')
+    l.new(tc.outputs['Generated'], sep.inputs[0])
+    ramp.color_ramp.elements[0].position = .5
+    ramp.color_ramp.elements[0].color = (*W.lin('#e59c78'), 1)
+    ramp.color_ramp.elements[1].color = (*W.lin('#2a2547'), 1)
+    e = ramp.color_ramp.elements.new(.62); e.color = (*W.lin('#a8789a'), 1)
+    l.new(sep.outputs['Z'], ramp.inputs[0])
+    l.new(ramp.outputs[0], n['Background'].inputs['Color'])
+    sc.world = w
+    W.frame(mirror, 1200, 1200, 'HORIZONTAL')
+    png = W.SCRATCH / 'tesela-reflect-src.png'
+    W.render(png, samples=8 if DRAFT else 24)
+    for o in hide:
+        o.hide_render = False
+    sc.camera, sc.world = keep[0], keep[1]
+    sc.render.resolution_x, sc.render.resolution_y = keep[2], keep[3]
+    src = bpy.data.images.load(str(png))
+    sw, sh = src.size
+    px = np.array(src.pixels[:]).reshape(sh, sw, 4)
+    tw, th = size
+    out = np.zeros((th, tw, 4))
+    deep = np.array(W.lin('#0b4650'))
+    for j in range(th):
+        for i in range(tw):
+            P = Vector((PX - hw + 2 * hw * (i + .5) / tw, PY - hd + 2 * hd * (j + .5) / th, WZ))
+            v = world_to_camera_view(sc, mirror, P)
+            x = min(sw - 1, max(0, int(v.x * sw)))
+            y = min(sh - 1, max(0, int(v.y * sh)))
+            refl = px[y, x, :3]
+            # Fresnel-ish: the far half of the pool (grazing view) reflects more than the near half
+            k = .45 + .3 * (j / th)
+            out[j, i, :3] = deep * (1 - k) + refl * k
+            out[j, i, 3] = 1
+    img = bpy.data.images.new('pool_reflection', tw, th)
+    img.pixels = out.ravel()
+    img.filepath_raw = str(W.SCRATCH / 'pool_reflection.png')
+    img.file_format = 'PNG'
+    img.save()
+    bpy.data.objects.remove(mirror, do_unlink=True)
+    return img
+
+
+refl_img = bake_reflection(cam_d)
+uvl = water.data.uv_layers.new(name='UVMap')
+for li, loop in enumerate(water.data.loops):
+    co = water.data.vertices[loop.vertex_index].co
+    uvl.data[li].uv = ((co.x - (PX - hw)) / (2 * hw), (co.y - (PY - hd)) / (2 * hd))
+baked = bpy.data.materials.new('M_WaterBaked')
+baked.use_nodes = True
+bn = baked.node_tree.nodes
+bsdf = bn['Principled BSDF']
+tex = bn.new('ShaderNodeTexImage')
+tex.image = refl_img
+bsdf.inputs['Base Color'].default_value = (*W.lin('#06262c'), 1)
+bsdf.inputs['Roughness'].default_value = .08
+baked.node_tree.links.new(tex.outputs['Color'], bsdf.inputs['Emission Color'])
+bsdf.inputs['Emission Strength'].default_value = 1.0
+render_water = water.data.materials[0]
+W.assign(water, baked)
+
 geo = [o for o in bpy.context.scene.objects if o.type == 'MESH']
 tris = W.tri_count(geo)
 merged = W.merge_by_material(geo)
+if 'M_WaterBaked' in merged:
+    merged['M_WaterBaked'].name = 'WATER'
 root = W.empty('diorama_tesela')
 for o in list(merged.values()) + anc_obs:
     o.parent = root
 size = W.export_glb(W.OUT_MODELS / 'diorama-tesela.glb', [root, *merged.values(), *anc_obs], simplify=.0012)
+W.assign(merged['M_WaterBaked'], render_water)  # posters keep the real Cycles reflection
 print(f'[tesela] {tris} tris, {size / 1024:.0f} KB')
 W.write_manifest('tesela', {
     'file': 'assets/models/diorama-tesela.glb', 'tris': tris, 'bytes': size,
@@ -233,9 +340,19 @@ W.write_manifest('tesela', {
     'background': {'top': '#2a2547', 'bottom': '#e59c78', 'horizon': '#a8789a', 'fog': '#b98597', 'fogNear': 16,
                    'fogFar': 70},
     'materials': {'M_Glaze': 'glazed ceramic: roughness .3, add clearcoat 1 / clearcoatRoughness .1 if using '
-                             'MeshPhysicalMaterial', 'M_Water': 'replace with a reflective water (Reflector or '
-                             'env-mapped glossy); base #0d5a63'},
+                             'MeshPhysicalMaterial',
+                  'M_WaterBaked': 'WATER mesh: the reflection is baked into its emissiveTexture (512x256 JPEG, '
+                                  'from the desktop camera). Use it as loaded on every tier; on high tier a '
+                                  'Reflector may replace it.'},
 })
+
+
+# ---------------------------------------------------------------- backdrop: the poster's far islands, exported
+import posters as P  # noqa: E402
+BD = P.backdrop('tesela', [(-34, 50, -6, 2.3), (26, 40, -5, 2.0), (40, 70, 9, 3.2)], 5, cam_d, ('#b98597', 16, .03, .7), (-.75, -.35, .45),
+                ambient=0.5, extra=())
+W.update_manifest('tesela', backdrop=BD)
+W.update_manifest('tesela', background={'glow': W.glow_record(*('#ffd2a6', (.22, .4), .6))})
 
 if '--posters' not in ARGS and '--photo' not in ARGS:
     sys.exit(0)
@@ -254,7 +371,6 @@ mid = (hr + hl) / 2
 cam_root.location = head + fwd * .17 + Vector((0, 0, .02))
 cam_root.rotation_euler = (0, 0, math.atan2(fwd.x, -fwd.y))
 P.tesela_lighting()
-P.distant_islands([(-34, 50, -6, 2.3), (26, 40, -5, 2.0), (40, 70, 9, 3.2)], seed=5)
 hidden = [m_root, cam_root] + list(m_root.children_recursive) + list(cam_root.children_recursive)
 if '--photo' in ARGS:
     for o in hidden:

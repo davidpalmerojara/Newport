@@ -898,6 +898,9 @@ GLTF_MATS = {
 }
 
 
+UNLIT = {'M_Backdrop', 'M_Moon', 'M_Halo'}
+
+
 def _patch_materials(glb_path):
     import json
     import struct
@@ -906,6 +909,15 @@ def _patch_materials(glb_path):
     j = json.loads(d[20:20 + jl])
     rest = d[20 + jl:]
     for m in j.get('materials', []):
+        if m.get('name', '').split('.')[0] in UNLIT:
+            m.setdefault('extensions', {})['KHR_materials_unlit'] = {}
+            pbr = m.setdefault('pbrMetallicRoughness', {})
+            pbr['metallicFactor'], pbr['roughnessFactor'] = 0, 1
+            m['doubleSided'] = True
+            used = j.setdefault('extensionsUsed', [])
+            if 'KHR_materials_unlit' not in used:
+                used.append('KHR_materials_unlit')
+            continue
         spec = GLTF_MATS.get(m.get('name', '').split('.')[0])
         if not spec:
             continue
@@ -938,7 +950,8 @@ def export_glb(path, objs, cameras=False, simplify=0.0, palette=False):
                               export_vertex_color='ACTIVE', export_all_vertex_colors=False,
                               export_materials='EXPORT', export_texcoords=True, export_normals=True,
                               export_yup=True, export_apply=True, export_extras=True, export_animations=False,
-                              export_cameras=cameras, export_lights=False, export_image_format='NONE')
+                              export_cameras=cameras, export_lights=False, export_image_format='JPEG',
+                              export_jpeg_quality=86)
     _patch_materials(raw)
     cmd = GLTF_TRANSFORM + ['optimize', str(raw), str(path), '--compress', 'meshopt', '--texture-compress', 'false',
                             '--instance', 'false', '--join', 'false', '--flatten', 'false', '--prune', 'false',
@@ -1063,3 +1076,131 @@ def glaze_tiles(ob, cell=.13, inset=.01, depth=.006, grout='#5e4c5a', **kw):
             col.data[li].color = c
     me.shade_flat() if hasattr(me, 'shade_flat') else None
     return ob
+
+
+
+# ----------------------------------------------------------------------------- backdrops (poster -> live parity)
+def export_material(name, blend=False):
+    """Plain vertex-colour material the glTF exporter understands (unlit is added by _patch_materials)."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    n = m.node_tree.nodes
+    b = n['Principled BSDF']
+    vc = n.new('ShaderNodeVertexColor')
+    vc.layer_name = 'Col'
+    m.node_tree.links.new(vc.outputs['Color'], b.inputs['Base Color'])
+    if blend:
+        m.node_tree.links.new(vc.outputs['Alpha'], b.inputs['Alpha'])
+        m.surface_render_method = 'BLENDED'
+    return m
+
+
+def prefog_copy(objs, cam_loc, key_dir, fog_color, start, density, maxf, ambient=.45, gain=1.0, name='BACKDROP'):
+    """Copies of `objs` joined into one mesh whose colours are what the poster shows: albedo x a simple
+    key/ambient shade, mixed into the poster's exponential depth fog seen from `cam_loc`. Unlit in glTF."""
+    import numpy as np  # noqa
+    L = Vector(key_dir).normalized()
+    fc = Vector(lin(fog_color))
+    copies = []
+    for o in objs:
+        if o.type != 'MESH' or not o.data.color_attributes:
+            continue
+        me = o.data.copy()
+        me.transform(o.matrix_world)
+        c = link(bpy.data.objects.new(o.name + '_bd', me))
+        ca = me.color_attributes[0]
+        for extra in [a.name for a in me.color_attributes][1:]:
+            me.color_attributes.remove(me.color_attributes[extra])
+        ca = me.color_attributes[0]
+        ca.name = 'Col'
+        if ca.domain != 'CORNER' or ca.data_type != 'FLOAT_COLOR':
+            vals = [tuple(d.color) for d in ca.data]
+            dom = ca.domain
+            me.color_attributes.remove(ca)
+            ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
+            if dom == 'POINT':
+                for li, lp in enumerate(me.loops):
+                    ca.data[li].color = vals[lp.vertex_index]
+            else:
+                for li in range(len(me.loops)):
+                    ca.data[li].color = vals[li]
+        cn = me.corner_normals
+        for li, lp in enumerate(me.loops):
+            p = me.vertices[lp.vertex_index].co
+            nrm = cn[li].vector
+            sh = (ambient + (1 - ambient) * max(0.0, nrm.dot(L))) * gain
+            alb = Vector(ca.data[li].color[:3]) * sh
+            d = (p - Vector(cam_loc)).length
+            f = min(maxf, 1 - math.exp(-density * max(0.0, d - start)))
+            col = alb.lerp(fc, f)
+            ca.data[li].color = (*col, 1)
+        me.materials.clear()
+        copies.append(c)
+    j = K.join(copies, name)
+    j.data.materials.clear()
+    j.data.materials.append(export_material('M_Backdrop'))
+    return j
+
+
+def moon_and_halo(cam_loc, through, dist=48, radius=1.7, halo=3.2, color='#eef2ff', halo_color='#9fb2e8',
+                  halo_alpha=.55):
+    """A camera-facing moon disc (unlit) and a soft halo ring (unlit, vertex alpha, BLEND) behind `through`."""
+    cam_loc, through = Vector(cam_loc), Vector(through)
+    d = (through - cam_loc).normalized()
+    centre = cam_loc + d * dist
+    rot = (-d).to_track_quat('Z', 'Y').to_matrix().to_4x4()
+    out = []
+    for name, r0, r1, rings, col, alpha in (('MOON', 0, radius, 2, color, None),
+                                             ('MOON_HALO', radius * .92, radius * halo, 10, halo_color, halo_alpha)):
+        bm = bmesh.new()
+        segs = 48
+        rows = []
+        for k in range(rings + 1):
+            r = r0 + (r1 - r0) * k / rings
+            rows.append([bm.verts.new((math.cos(2 * math.pi * i / segs) * r, math.sin(2 * math.pi * i / segs) * r, 0))
+                         for i in range(segs)])
+        if r0 == 0:
+            c = bm.verts.new((0, 0, 0))
+            for i in range(segs):
+                bm.faces.new((c, rows[0][(i + 1) % segs], rows[0][i]))
+        for k in range(rings):
+            for i in range(segs):
+                bm.faces.new((rows[k][i], rows[k][(i + 1) % segs], rows[k + 1][(i + 1) % segs], rows[k + 1][i]))
+        bm.normal_update()
+        me = bpy.data.meshes.new(name)
+        bm.to_mesh(me)
+        bm.free()
+        ob = link(bpy.data.objects.new(name, me))
+        ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
+        cl = lin(col)
+        for li, lp in enumerate(me.loops):
+            p = me.vertices[lp.vertex_index].co
+            if alpha is None:
+                a = 1.0
+            else:
+                t = min(1.0, max(0.0, (p.length - r0) / (r1 - r0)))
+                a = alpha * (1 - t) ** 2.4
+            ca.data[li].color = (*cl, a)
+        me.transform(rot)
+        ob.location = centre + d * (.05 if name == 'MOON_HALO' else 0)
+        me.materials.append(export_material('M_Moon' if alpha is None else 'M_Halo', blend=alpha is not None))
+        out.append(ob)
+    return out
+
+
+def update_manifest(key, **fields):
+    import json
+    path = OUT_MODELS / 'dioramas.json'
+    allm = json.loads(path.read_text())
+    for k, v in fields.items():
+        if isinstance(v, dict) and isinstance(allm[key].get(k), dict):
+            allm[key][k].update(v)
+        else:
+            allm[key][k] = v
+    path.write_text(json.dumps(allm, indent=1, ensure_ascii=False) + '\n')
+
+
+def glow_record(color, pos, size):
+    """The poster sky's soft glow, for a CSS radial-gradient on the slot (screen-space, same in both aspects)."""
+    return {'color': color, 'x': pos[0], 'yFromTop': round(1 - pos[1], 3), 'radiusOfHeight': size,
+            'falloff': '(1 - d/r)^2.2, d measured in viewport heights', 'blend': 'screen'}
