@@ -77,8 +77,8 @@ export default {
     const free = !active || active === document.body || game.stage.contains(active) || jump || active.closest('h2, section > [tabindex]');
     game.start({ focus: Boolean(free && fullyVisible(game.stage)) });
   },
-  update() {
-    return false; // the prebuilt engine runs its own loop (until src/game lands)
+  update(ctx, dt) {
+    return game ? game.update(dt) : false; // the level steps and draws with the shared renderer (src/game)
   },
   get state() {
     if (!game) return 'nivel.listo';
