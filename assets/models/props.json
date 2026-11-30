@@ -2,12 +2,12 @@
  "camera": {
   "file": "assets/models/camera.glb",
   "tris": 1750,
-  "bytes": 23644
+  "bytes": 23704
  },
  "laptop": {
   "file": "assets/models/laptop.glb",
   "tris": 3638,
-  "bytes": 63032
+  "bytes": 63108
  },
  "stool": {
   "file": "assets/models/stool.glb",

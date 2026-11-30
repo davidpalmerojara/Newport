@@ -45,11 +45,10 @@ arm_ = K.tube('larm', [(LP.x, LP.y, 1.68), (LP.x - .18, LP.y - .02, 1.74), (LP.x
               sides=6, tag='bark')
 LANT = Vector((LP.x - .34, LP.y - .04, 1.42))
 chain = K.tube('chain', [LANT + Vector((0, 0, .28)), LANT + Vector((0, 0, .16))], .006, sides=4, tag='stone')
-cage = K.lathe('lantern', [(.0, -.13), (.065, -.12), (.08, -.05), (.08, .05), (.055, .11), (.02, .15), (0, .16)],
-               segs=8, tag='stone', loc=tuple(LANT), cap_top=False, cap_bot=True)
+import props as PR  # noqa: E402
+cage_parts, glow = PR.build_lantern('lantern', tuple(LANT))
+cage = K.join(cage_parts, 'lantern')
 W.solid(chain, '#c9a066')
-W.solid(cage, '#8a6a3c', .1, 2)
-glow = K.ico('LANTERN_GLOW', .05, loc=tuple(LANT), sub=1, tag='stone')
 
 
 def tuft_area(r):

@@ -2,7 +2,7 @@
  "hero": {
   "file": "assets/models/diorama-hero.glb",
   "tris": 103797,
-  "bytes": 419068,
+  "bytes": 419452,
   "origin": "centre of the walkable terrace at floor level; front faces +Z",
   "extent": {
    "x": [
@@ -129,7 +129,7 @@
  "tesela": {
   "file": "assets/models/diorama-tesela.glb",
   "tris": 93664,
-  "bytes": 826332,
+  "bytes": 777736,
   "origin": "centre of the walkable top at floor level; front faces +Z",
   "extent": {
    "x": [
@@ -280,8 +280,8 @@
  },
  "workspace": {
   "file": "assets/models/diorama-workspace.glb",
-  "tris": 71313,
-  "bytes": 290284,
+  "tris": 64425,
+  "bytes": 293160,
   "origin": "centre of the walkable top at floor level; front faces +Z",
   "extent": {
    "x": [
@@ -437,8 +437,8 @@
  },
  "closing": {
   "file": "assets/models/diorama-closing.glb",
-  "tris": 51996,
-  "bytes": 198624,
+  "tris": 52380,
+  "bytes": 200504,
   "origin": "centre of the walkable top at floor level; front faces +Z",
   "extent": {
    "x": [

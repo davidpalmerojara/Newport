@@ -125,7 +125,7 @@ def moon(cam, through, dist=90, radius=3.2, lift=(0, 0, 0)):
     m.location = cam.location + d * dist + Vector(lift)
 
 
-def render_posters(name, cam_d, cam_m, draft=False, samples=56, extra=None):
+def render_posters(name, cam_d, cam_m, draft=False, samples=40, extra=None):
     out = []
     for cam, (w, h), tag, fit in ((cam_d, (1920, 1080), '16x9', 'HORIZONTAL'),
                                   (cam_m, (1080, 1920), '9x16', 'VERTICAL')):
@@ -141,8 +141,8 @@ def render_posters(name, cam_d, cam_m, draft=False, samples=56, extra=None):
             continue
         big = W.OUT_POSTERS / f'{name}-{tag}.webp'
         small = W.OUT_POSTERS / f'{name}-{tag}-{"960" if tag == "16x9" else "540"}.webp'
-        kb, q = W.to_webp(png, big, 250)
-        kb2, q2 = W.to_webp(png, small, 110, resize='50%')
+        kb, q = W.to_webp(png, big, 250, q0=92)
+        kb2, q2 = W.to_webp(png, small, 110, q0=90, resize='50%')
         print(f'[poster] {big.name} {kb:.0f} KB q{q} · {small.name} {kb2:.0f} KB q{q2}')
         out.append(big)
     return out

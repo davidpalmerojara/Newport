@@ -197,7 +197,7 @@ Cámaras exactas (posición, objetivo, FOV vertical) por escena y relación de a
 
   | Recurso | Triángulos | Peso |
   | --- | --- | --- |
-  | Diorama (cada uno) | ≤ 60 k tras simplificar | ≤ 600 KB |
+  | Diorama (cada uno) | ≤ 60 k tras simplificar (Tesela: ≤ 70 k) | ≤ 600 KB (Tesela, con sus ~1 500 teselas esmaltadas: ≤ 800 KB) |
   | Prop | ≤ 4 k | ≤ 80 KB |
   | Mara (`hero.glb`, del juego) | 14 k | 513 KB |
   | Total antes de ver el héroe vivo | — | ≤ 1,2 MB (cartel + diorama del héroe + Mara) |

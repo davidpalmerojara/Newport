@@ -72,3 +72,19 @@ Mara la recorre como curva (`grabLiana` / `descendLiana` reciben un `THREE.Curve
 - `liana.glb`: `ROPE` (tubo ya barrido en reposo), `LEAVES` (hojas en reposo), `LEAF` (una hoja prototipo: tallo en su
   origen, lámina hacia +X; para instanciar sobre la curva deformada), `ANCHOR_top`, `GRIP`.
 
+
+## Medidas (generadas por los scripts, 30-11-2026)
+
+| Archivo | Triángulos (tras simplificar) | Peso | Nodos con nombre |
+| --- | --- | --- | --- |
+| `camera.glb` | 1 750 | 23 KB | `SOCKET_Eye`, `SOCKET_Grip`, `SOCKET_Lens`, `SOCKET_Support`, `STRAP_L`, `STRAP_R`, `camera` |
+| `diorama-closing.glb` | 24 423 | 196 KB | `ARCH_center`, `LANTERN`, `MARA_arrive`, `MARA_under_arch`, `diorama_closing` |
+| `diorama-hero.glb` | 48 383 | 410 KB | `LEDGE_front`, `LOOK_pillarL`, `LOOK_pillarR`, `LOOK_temple`, `MARA_stairs`, `MARA_terrace`, `diorama_hero` |
+| `diorama-tesela.glb` | 65 584 | 760 KB | `ARCH_center`, `LIANA_anchor`, `LIANA_land`, `MARA_photo`, `PHOTO_target`, `POOL_center`, `diorama_tesela` |
+| `diorama-workspace.glb` | 32 617 | 286 KB | `DESK_center`, `LAMP`, `LANTERN`, `LAPTOP`, `MARA_stand`, `STOOL`, `WALK_exit`, `diorama_workspace` |
+| `lamp.glb` | 660 | 8 KB | `lamp` |
+| `laptop.glb` | 3 638 | 62 KB | `KEYS_L`, `KEYS_R`, `SOCKET_Lid`, `Lid`, `laptop` |
+| `liana.glb` | 1 110 | 13 KB | `ANCHOR_top`, `GRIP`, `liana` |
+| `stool.glb` | 574 | 6 KB | `SOCKET_Seat`, `stool` |
+
+Los dioramas se simplifican al exportar (meshoptimizer, error 0,08–0,12 % del radio); `dioramas.json · tris` es la cifra antes de simplificar. Sobre la red, gzip/brotli reduce otro 20–25 %.

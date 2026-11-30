@@ -444,3 +444,25 @@ def build_desk_items(prefix='items'):
         o.data.materials.clear()
         o.data.materials.append(W.M('cloth'))
     return objs
+
+
+def build_lantern(prefix, loc, scale=1.0):
+    """Open brass lantern (cap, base, four bars) around a warm glow sphere named LANTERN_GLOW.
+    Returns (metal_parts, glow). Open sides so the light reaches the scene."""
+    L = Vector(loc)
+    s = scale
+    cap = K.lathe(f'{prefix}_cap', [(.085 * s, 0), (.06 * s, .05 * s), (.02 * s, .085 * s), (0, .09 * s)], segs=8,
+                  tag='stone', loc=tuple(L + Vector((0, 0, .1 * s))), cap_top=False, cap_bot=True)
+    base = _cyl(f'{prefix}_base', .075 * s, .025 * s, tuple(L + Vector((0, 0, -.12 * s))), 'Z', 8, .004)
+    ring = K.tube(f'{prefix}_ring', [L + Vector((0, 0, .2 * s)), L + Vector((0, 0, .26 * s))], .01 * s, sides=6,
+                  tag='stone')
+    bars = [K.tube(f'{prefix}_bar{i}', [L + Vector((math.cos(a) * .07 * s, math.sin(a) * .07 * s, -.11 * s)),
+                                        L + Vector((math.cos(a) * .07 * s, math.sin(a) * .07 * s, .1 * s))],
+                   .006 * s, sides=5, tag='stone')
+            for i, a in enumerate((math.pi / 4, 3 * math.pi / 4, 5 * math.pi / 4, 7 * math.pi / 4))]
+    parts = [cap, base, ring] + bars
+    for o in parts:
+        W.solid(o, '#8a6a3c', .1, 2)
+    glow = K.ico('LANTERN_GLOW', .055 * s, loc=tuple(L), sub=2, tag='stone', scale=(1, 1, 1.25))
+    W.assign(glow, W.M('lamp'))
+    return parts, glow

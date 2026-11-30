@@ -97,11 +97,10 @@ rafters = [K.box(f'rafter{i}', (.08, 1.3, .07), loc=(x, 1.0, 2.7), tag='wood_dar
                  rot=(math.radians(-8), 0, 0)) for i, x in enumerate((-1.8, -.8, .2, 1.2))]
 LANT = Vector((-1.15, .95, 2.05))
 chain = K.tube('chain', [LANT + Vector((0, 0, .62)), LANT + Vector((0, 0, .2))], .006, sides=4, tag='stone')
-cage = K.lathe('lantern', [(.0, -.14), (.07, -.13), (.085, -.06), (.085, .06), (.06, .12), (.02, .17), (0, .18)],
-               segs=8, tag='stone', loc=tuple(LANT), cap_top=False, cap_bot=True)
+import props as PR  # noqa: E402
+cage_parts, glow = PR.build_lantern('lantern', tuple(LANT))
+cage = K.join(cage_parts, 'lantern')
 W.solid(chain, '#c9a066')
-W.solid(cage, '#8a6a3c', .1, 2)
-glow = K.ico('LANTERN_GLOW', .055, loc=tuple(LANT), sub=1, tag='stone')
 W.assign(glow, W.M('lamp'))
 
 # ---------------------------------------------------------------- plants, ruin fragment, relic
