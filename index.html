@@ -57,11 +57,12 @@
     />
     <link rel="stylesheet" href="portfolio.css" />
     <link rel="stylesheet" href="cinema.css" />
+    <link rel="stylesheet" href="assets/tesela-compare/tesela.css" />
     <script src="portfolio.js" defer></script>
     <!-- app -->
-    <link rel="modulepreload" href="assets/app/chunks/chunk-ZJNSGJLV.js" />
+    <link rel="modulepreload" href="assets/app/chunks/chunk-UHQDEUJ3.js" />
     <link rel="modulepreload" href="assets/app/chunks/chunk-APREHZVC.js" />
-    <script type="module" src="assets/app/main-5E4RT42O.js"></script>
+    <script type="module" src="assets/app/main-ZNIOPQW6.js"></script>
     <!-- /app -->
     <title>David Palmero | Desarrollador web full stack</title>
     <script type="application/ld+json">
@@ -345,65 +346,47 @@
           >
         </div>
         <div class="tesela-comparison">
-          <div class="image-lab" data-demo data-file="assets/art/arch-photo.tsl">
-            <div class="comparison">
-              <img
-                class="compare-base"
-                src="assets/art/arch-photo.webp"
-                width="1000"
-                height="800"
-                loading="lazy"
-                alt="El arco de Mara Vey en melocotón y lila"
-              /><img
-                class="compare-decoded"
-                src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"
-                width="1000"
-                height="800"
-                alt=""
-                hidden
-              />
-              <div class="compare-line" aria-hidden="true" hidden></div>
-              <span class="image-label original-label"
-                ><span data-es="Original" data-en="Original">Original</span></span
-              ><span class="image-label decoded-label" hidden>Tesela</span
-              ><button class="demo-start" type="button">
-                <span data-es="Ver en Tesela" data-en="View in Tesela"
-                  >Ver en Tesela</span
-                >
-              </button>
-            </div>
-            <div class="demo-controls" hidden>
-              <label for="image-split"
-                ><span
-                  data-es="Comparar original y Tesela"
-                  data-en="Compare original and Tesela"
-                  >Comparar original y Tesela</span
-                ></label
-              ><input
-                type="range"
-                id="image-split"
-                min="0"
-                max="100"
-                value="50"
-              /><output for="image-split">50 %</output>
-            </div>
-            <p class="demo-status" role="status">
+          <div
+            class="tesela-compare"
+            id="comparador"
+            data-manifest="assets/tesela-compare/manifest.json"
+          >
+          <!-- tesela-compare:static -->
+          <figure class="tc-static">
+            <img
+              src="assets/tesela-compare/relieve/webp-q57.webp"
+              loading="lazy"
+              width="1000"
+              height="800"
+              alt="Relieve de Tesela a partir de la escena de Mara Vey, renderizado en Blender (WebP)"
+            />
+            <figcaption>
               <span
-                data-es="El mismo render, codificado en .tsl. Activa la comparación."
-                data-en="The same render, encoded as .tsl. Start the comparison."
-                >El mismo render, codificado en .tsl. Activa la comparación.</span
+                data-es="WebP (libwebp 1.6, método 6, calidad 57) con el mismo peso que el archivo de Tesela (calidad 82):"
+                data-en="WebP (libwebp 1.6, method 6, quality 57) with the same weight as the Tesela file (quality 82):"
+                >WebP (libwebp 1.6, método 6, calidad 57) con el mismo peso que el archivo de Tesela (calidad 82):</span
               >
-            </p>
-            <noscript
-              ><p>
-                <span
-                  data-es="El comparador completo está disponible en la web de Tesela."
-                  data-en="The full comparison tool is available on the Tesela website."
-                  >El comparador completo está disponible en la web de
-                  Tesela.</span
-                >
-              </p></noscript
-            >
+              <data value="20852">20852 B</data> /
+              <data value="21073">21073 B</data>. SSIMULACRA2:
+              <data value="56.62">56,62</data> (WebP) /
+              <data value="79.50">79,50</data> (Tesela).
+              <span
+                data-es="Sin JavaScript el navegador no puede decodificar el .tsl."
+                data-en="Without JavaScript the browser cannot decode the .tsl."
+                >Sin JavaScript el navegador no puede decodificar el .tsl.</span
+              >
+              <a href="assets/tesela-compare/relieve/tesela-q82.decoded.webp"
+                ><span data-es="Ver la decodificación de Tesela" data-en="See Tesela’s decode"
+                  >Ver la decodificación de Tesela</span
+                ></a
+              >
+              ·
+              <a href="assets/tesela-compare/relieve/tesela-q82.tsl" download
+                ><span data-es="Descargar el .tsl" data-en="Download the .tsl">Descargar el .tsl</span></a
+              >
+            </figcaption>
+          </figure>
+          <!-- /tesela-compare:static -->
           </div>
           <p
             class="project-contribution"

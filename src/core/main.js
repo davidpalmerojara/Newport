@@ -23,6 +23,7 @@ const SCENES = {
   mosaico: () => import('../scenes/mosaico.js'),
   taller: () => import('../scenes/taller.js'),
   cierre: () => import('../scenes/cierre.js'),
+  comparador: () => import('../scenes/comparador.js'),
 };
 
 const root = document.documentElement;
@@ -129,6 +130,18 @@ function boot() {
     if (!focusable) return;
     if (!focusable.hasAttribute('tabindex')) focusable.setAttribute('tabindex', '-1');
     focusable.focus({ preventScroll: true });
+  }
+
+  // The Tesela comparator is plain HTML + JS: mount it as it approaches, in both
+  // modes (it decodes lazily once visible; the comparador scene can start it early).
+  const comparatorHost = document.querySelector('#comparador');
+  if (comparatorHost) {
+    const near = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      near.disconnect();
+      import('../scenes/shared/comparator.js').then(({ mountTesela }) => mountTesela()).catch(error => console.warn('[tesela-compare]', error));
+    }, { rootMargin: '150% 0px' });
+    near.observe(comparatorHost);
   }
 
   // The level's "Tomar el control" works with or without the adventure.

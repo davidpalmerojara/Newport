@@ -76,7 +76,7 @@ export const TRACKS = [
   },
   {
     // HTML beat: the honest comparator (src/tesela). Keeps the mosaic frame above it.
-    id: 'comparador', scene: null, hold: 'mosaico', section: 'tesela',
+    id: 'comparador', scene: 'comparador', hold: 'mosaico', section: 'tesela',
     start: L => cinemaStart(L) + travel(L), end: tallerStart, rest: L => L.teselaTop - L.H, state: 'comparador',
   },
   {

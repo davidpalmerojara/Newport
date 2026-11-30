@@ -14,11 +14,13 @@ const exists = file => fs.access(path.join(root, file)).then(() => true, () => f
 const pages = ['index.html', 'mara-vey.html', 'tesela.html', 'credits.html', 'privacy.html', '404.html', 'paxl.html', 'picklet.html'];
 const rootFiles = [
   ...pages, 'portfolio.css', 'portfolio.js', 'cinema.css', 'mara-mosaic.js', 'styles.css', 'script.js', 'legal.js',
-  'tesela.css', '_headers', '_redirects', 'robots.txt', 'sitemap.xml', 'llms.txt', 'site.webmanifest',
+  '_headers', '_redirects', 'robots.txt', 'sitemap.xml', 'llms.txt', 'site.webmanifest',
   'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
 ];
 // Folders loaded at runtime by URLs the scanner cannot see (built names,
-// template strings, the prebuilt level and its models, the Tesela decoder).
+// template strings, the prebuilt level and its models, the comparator's worker
+// and wasm). assets/tesela is the old decoder that paxl/picklet still use
+// through script.js; the home page no longer loads it.
 const runtimeDirs = ['assets/app', 'assets/mara-demo', 'assets/tesela', 'assets/fonts', 'assets/licenses', 'assets/tesela-compare', 'assets/models'];
 const runtimeFiles = [
   'assets/plates/mara-ruins.glb', 'assets/plates/mara-character.glb',

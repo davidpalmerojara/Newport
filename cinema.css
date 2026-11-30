@@ -656,3 +656,22 @@ html.motion-paused .cinema-home .hero-art {
     display: none;
   }
 }
+
+/* The comparator column is tall: keep the Tesela copy in view beside it. */
+@media (min-width: 761px) {
+  .cinema-home .tesela-section {
+    align-items: start;
+    overflow: visible;
+    overflow: clip;
+  }
+
+  .cinema-home .tesela-copy {
+    position: sticky;
+    top: calc(76px + 2rem);
+  }
+}
+
+/* Without JavaScript the in-page level cannot run: offer the full game. */
+html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
+  display: inline-flex;
+}

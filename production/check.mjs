@@ -41,6 +41,14 @@ for (const id of ['inicio', 'mara-vey', 'proyeccion', 'tesela', 'experiencia', '
   if (!index.includes(`id="${id}"`)) failures.push(`index.html: missing id="${id}"`);
 }
 
+// The comparator's no-JS block on the home page must quote the same measured
+// numbers as tesela.html (regenerated from the manifest by the Tesela tools).
+const staticBlock = html => html.match(/<!-- tesela-compare:static -->([\s\S]*?)<!-- \/tesela-compare:static -->/)?.[1] ?? '';
+const values = html => [...staticBlock(html).matchAll(/<data value="([^"]+)"/g)].map(m => m[1]).join(',');
+const teselaPage = fs.readFileSync(path.join(root, 'tesela.html'), 'utf8');
+if (values(index) !== values(teselaPage)) failures.push('index.html: the Tesela static block differs from tesela.html (copy it again)');
+if (/data-demo[ >]|arch-photo\.tsl/.test(index)) failures.push('index.html: the old .image-lab demo is back');
+
 // The committed bundle must match the sources.
 const result = await build({ ...bundleOptions({ root, outdir: path.join(root, 'assets/app') }), write: false, logLevel: 'error' });
 const [expected] = Object.entries(result.metafile.outputs).find(([, meta]) => meta.entryPoint === entry);

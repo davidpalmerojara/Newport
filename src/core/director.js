@@ -73,7 +73,7 @@ export function createDirector({ timeline, scenes, ctx, states, quality }) {
     try { rec.scene.enter?.(ctx, { ...info, track: track.id }); } catch (error) { console.error(error); }
   }
 
-  /** A pure HTML beat may keep the previous scene's last frame on screen. */
+  /** A beat may keep another scene's last frame on screen (e.g. the mosaic above the comparator). */
   function hold(track) {
     const rec = record(track.hold);
     if (!rec?.ready) return;
@@ -88,10 +88,8 @@ export function createDirector({ timeline, scenes, ctx, states, quality }) {
     const from = active;
     exitCurrent(track, info.direction);
     active = track;
-    if (!track.scene) {
-      if (track.hold) hold(track);
-      return;
-    }
+    if (track.hold) hold(track);
+    if (!track.scene) return;
     const rec = record(track.scene);
     if (rec.ready) enter(rec, track, { from: from?.id ?? null, ...info });
     else {
