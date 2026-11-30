@@ -1,1 +1,0 @@
-function c(n){let e;return(...o)=>e??=Promise.resolve().then(()=>n(...o)).catch(t=>{throw e=void 0,t})}function r(n){let e=new Image;return e.decoding="async",e.src=n,e.decode().then(()=>e)}function a(){let n=navigator.connection;return!!(n?.saveData||/(^|-)2g$/.test(n?.effectiveType??""))}export{c as a,r as b,a as c};

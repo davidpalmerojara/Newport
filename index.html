@@ -60,10 +60,10 @@
     <link rel="stylesheet" href="assets/tesela-compare/tesela.css" />
     <script src="portfolio.js" defer></script>
     <!-- app -->
-    <link rel="modulepreload" href="assets/app/chunks/chunk-KSBWPD5M.js" />
-    <link rel="modulepreload" href="assets/app/chunks/chunk-APREHZVC.js" />
+    <link rel="modulepreload" href="assets/app/chunks/chunk-X6EYPHYW.js" />
+    <link rel="modulepreload" href="assets/app/chunks/chunk-SQ76ZAML.js" />
     <link rel="modulepreload" href="assets/app/chunks/chunk-VC46IEJQ.js" />
-    <script type="module" src="assets/app/main-MQXPSDH4.js"></script>
+    <script type="module" src="assets/app/main-UD4H7SUC.js"></script>
     <!-- /app -->
     <title>David Palmero | Desarrollador web full stack</title>
     <script type="application/ld+json">
@@ -188,19 +188,17 @@
             >
           </div>
         </div>
-        <figure class="hero-art" role="img" aria-label="Mara Vey con su arco y templo, modelos originales del juego">
+        <figure class="hero-art" role="img" aria-label="Mara Vey en la escalera del templo, entre el arco y los pilares del juego">
           <picture
-            ><source
-              media="(prefers-reduced-motion: reduce) and (max-width: 650px)"
-              srcset="assets/plates/mara-night-720.webp" />
-            <source media="(prefers-reduced-motion: reduce)" srcset="assets/plates/mara-night-1440.webp" />
-            <source media="(max-width: 650px)" srcset="assets/plates/mara-stairs-720.webp" />
+            ><source media="(max-width: 760px)" srcset="assets/posters/hero-9x16-540.webp 540w, assets/posters/hero-9x16.webp 1080w" sizes="100vw" />
             <img
-              src="assets/plates/mara-stairs-1440.webp"
-              width="1440"
-              height="1200"
+              src="assets/posters/hero-16x9.webp"
+              srcset="assets/posters/hero-16x9-960.webp 960w, assets/posters/hero-16x9.webp 1920w"
+              sizes="100vw"
+              width="1920"
+              height="1080"
               fetchpriority="high"
-              alt="Modelo original de Mara Vey ante el arco y el templo del juego"
+              alt="Mara Vey en la escalera del templo, entre el arco y los pilares del juego"
           /></picture>
         </figure>
         <div class="hero-bottom">
@@ -310,8 +308,8 @@
           </div>
           <figure class="cinema-visual">
             <div class="cinema-stills">
-              <img src="assets/plates/mara-night-720.webp" height="600" width="720" alt="Mara Vey ante las ruinas del juego" loading="lazy" />
-              <img src="assets/plates/tesela-plate-720.webp" height="600" width="720" alt="Arco de las ruinas convertido en un relieve melocotón y lila" loading="lazy" />
+              <img src="assets/posters/tesela-16x9-960.webp" height="540" width="960" alt="Mara en la plataforma de Tesela, ante el arco esmaltado y el estanque" loading="lazy" />
+              <img src="assets/posters/tesela-photo.webp" height="1000" width="1500" alt="La foto de Mara: el arco esmaltado de Tesela sobre el estanque" loading="lazy" />
             </div>
           </figure>
         </div>
@@ -398,7 +396,12 @@
       </section>
       <section class="pantalla" id="pantalla" aria-labelledby="pantalla-title">
         <div class="pantalla-sticky">
-          <figure class="pantalla-visual" aria-hidden="true"></figure>
+          <figure class="pantalla-visual" aria-hidden="true">
+            <picture
+              ><source media="(max-width: 760px)" srcset="assets/posters/workspace-9x16-540.webp" />
+              <img src="assets/posters/workspace-16x9-960.webp" width="960" height="540" loading="lazy" alt=""
+            /></picture>
+          </figure>
           <div class="pantalla-note">
             <h2 id="pantalla-title" data-es="De la imagen a la pantalla" data-en="From the image to the screen">De la imagen a la pantalla</h2>
             <p data-es="Efecto artístico: los bloques ilustran la idea, no el códec. Las medidas reales de Tesela están en el comparador." data-en="Artistic effect: the tiles illustrate the idea, not the codec. Tesela’s real measurements are in the comparator.">Efecto artístico: los bloques ilustran la idea, no el códec. Las medidas reales de Tesela están en el comparador.</p>

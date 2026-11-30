@@ -7,9 +7,8 @@
  * usable at any moment.
  */
 import { between, ease, isMobile, mix } from '../core/util.js';
-import { loadLive } from './shared/live.js';
 import { bakeLeave, leaveDesk, workspaceReady } from './shared/desk.js';
-import { DIORAMA_MARA_SCALE, THREE, cameraFor, loadDiorama, skyCss } from './shared/dioramas.js';
+import { DIORAMA_MARA_SCALE, THREE, cameraFor, loadDiorama, skyCss, configureRenderer, renderDiorama } from './shared/dioramas.js';
 import { lightMara, takeMara } from './shared/mara.js';
 
 const slot = () => document.querySelector('.cierre-visual');
@@ -19,7 +18,7 @@ let closing = null;
 let paintedAt = -Infinity;
 let leaveDuration = 9; // until the bake reports the real one
 let arriveDuration = 5;
-const CUT = .5; // progress where the closing diorama takes over
+const CUT = .42; // progress where the closing diorama takes over
 
 function closingBeat(ctx, t) {
   const mara = ctx.mara;
@@ -49,13 +48,13 @@ export default {
   id: 'cierre',
   usesMara: true,
   async load(ctx) {
-    await loadLive(ctx).catch(() => null);
+    await ctx.getRenderer();
     [[ws], closing] = await Promise.all([workspaceReady(ctx), loadDiorama(ctx, 'closing')]);
     slot().style.setProperty('--sky', skyCss(closing.background));
   },
   enter(ctx) {
     ctx.director.claimCamera('cierre');
-    ctx.assets.live?.configure();
+    configureRenderer(ctx);
     paintedAt = -Infinity;
   },
   update(ctx, dt, p) {
@@ -82,14 +81,14 @@ export default {
       frameCamera(ws.entry, aspect, follow, ease(between(p, .2, CUT)) * .6, .85);
     } else {
       diorama = closing;
-      if (mara) closingBeat(ctx, between(p, CUT, .92) * arriveDuration);
+      if (mara) closingBeat(ctx, between(p, CUT + .03, .85) * arriveDuration);
       const follow = (mara ? mara.object3d.position : closing.anchor('MARA_under_arch')).clone().setY(1.3);
       frameCamera(closing.entry, aspect, follow, ease(between(p, CUT, 1)) * .45, .9);
     }
     node.style.setProperty('--sky', skyCss((inWorkspace ? ws : closing).background));
     const width = stage.renderWidth(bounds.width);
     lightMara(ctx, view, diorama.entry.light?.moon?.from);
-    const frame = ctx.assets.live?.renderView(diorama.scene, view, width, Math.round(width / aspect));
+    const frame = renderDiorama(ctx, diorama.scene, view, width, Math.round(width / aspect));
     if (!frame) return false;
     stage.canvas.dataset.scene = inWorkspace ? 'workspace-leave' : 'closing';
     // A short dip through the night sky at the cut.

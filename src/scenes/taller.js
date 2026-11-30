@@ -4,9 +4,8 @@
  * the experience art slot. She arrives from `pantalla` and leaves in `cierre`.
  */
 import { isMobile } from '../core/util.js';
-import { loadLive } from './shared/live.js';
 import { deskMode, typeAtDesk, workspaceReady } from './shared/desk.js';
-import { cameraFor, skyCss } from './shared/dioramas.js';
+import { cameraFor, skyCss, configureRenderer, renderDiorama } from './shared/dioramas.js';
 import { lightMara } from './shared/mara.js';
 
 let ws = null;
@@ -17,13 +16,13 @@ export default {
   id: 'taller',
   usesMara: true,
   async load(ctx) {
-    await loadLive(ctx).catch(() => null);
+    await ctx.getRenderer();
     [ws] = await workspaceReady(ctx);
     slot().style.setProperty('--sky', skyCss(ws.background));
   },
   enter(ctx) {
     ctx.director.claimCamera('taller');
-    ctx.assets.live?.configure();
+    configureRenderer(ctx);
     paintedAt = -Infinity;
     if (deskMode() !== 'typing') typeAtDesk(ctx, ws);
   },
@@ -38,7 +37,7 @@ export default {
     const camera = cameraFor(ws.entry, aspect < 1 ? 'mobile9x16' : 'desktop16x9', aspect);
     const width = stage.renderWidth(bounds.width);
     lightMara(ctx, camera, ws.entry.light?.moon?.from);
-    const frame = ctx.assets.live?.renderView(ws.scene, camera, width, Math.round(width / aspect));
+    const frame = renderDiorama(ctx, ws.scene, camera, width, Math.round(width / aspect));
     if (!frame) return false;
     stage.canvas.dataset.scene = 'workspace';
     stage.put(frame, { x: 0, y: 0, w: bounds.width, h: bounds.height });

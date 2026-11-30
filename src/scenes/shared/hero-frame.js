@@ -1,66 +1,65 @@
 /**
- * The hero diorama, shared by the `hero` scene and the `caida` scene (which
- * keeps drawing it while Mara leaves it). Ported from plates.js heroMotion.
- * Not a scene: scenes never call each other, they share this helper and state.
+ * The hero diorama (assets/models/diorama-hero.glb), shared by the `hero` scene
+ * and the `caida` scene (Mara runs off LEDGE_front while the page scrolls).
+ * Rendered with the diorama's own camera into .hero-art, whose poster
+ * (assets/posters/hero-16x9*.webp) was rendered with that same camera: the
+ * live scene cross-fades over it without a jump.
  */
-import { between, ease, isMobile } from '../../core/util.js';
-import { drawLive } from './live.js';
-import { lightMara } from './mara.js';
-
-export const hero = {
-  seconds: 0,
-  paintedAt: -Infinity,
-  revealedAt: null, // time the live scene first replaced the poster
-  rect: null,
-  settings: null,
-};
+import { between, ease, isMobile, whenIdle } from '../../core/util.js';
+import { once } from '../../core/loader.js';
+import { lightMara, takeMara } from './mara.js';
+import { DIORAMA_MARA_SCALE, cameraFor, configureRenderer, loadDiorama, renderDiorama, skyCss } from './dioramas.js';
 
 export const heroSlot = () => document.querySelector('.hero-art');
+export const hero = { paintedAt: -Infinity, revealedAt: null, camera: null, set: null };
 
-function settingsAt(seconds, duration, external) {
-  const track = ease(between(seconds, .42, 2.04));
-  const sun = ease(between(seconds, .43, 1.26)) * (1 - .62 * ease(between(seconds, 1.45, duration)));
-  // With the shared Mara (src/mara) the diorama shows her instead of the keyframed actor.
-  return { seconds, roaming: true, orbit: .12 * track, push: .029 * track, sun, actor: external ? 'external' : 'legacy' };
+export const loadHero = once(async ctx => {
+  // The poster and the HTML paint first; three.js and the diorama come after load + idle.
+  await whenIdle();
+  await ctx.getRenderer();
+  const set = await loadDiorama(ctx, 'hero');
+  hero.set = set;
+  heroSlot().style.setProperty('--sky', skyCss(set.background));
+  return set;
+});
+
+/** Put Mara in the hero diorama if another scene had her. Returns true if she moved. */
+export function holdMara(ctx) {
+  const mara = ctx.mara;
+  if (!mara || !hero.set || !takeMara('hero')) return false;
+  mara.reset();
+  mara.object3d.scale.setScalar(DIORAMA_MARA_SCALE);
+  hero.set.scene.add(mara.object3d);
+  mara.object3d.visible = true;
+  mara.setGround(hero.set.groundAt);
+  return true;
 }
 
-/**
- * Advance the hero clock by dt (unless frozen) and paint it (throttled by the
- * quality tier). Returns false when the live scene cannot draw.
- */
-export function paintHero(ctx, dt, { frozen = false, hideActor = false, force = false } = {}) {
-  const live = ctx.assets.live;
-  if (!live) return false;
-  if (!frozen) hero.seconds += dt;
+/** Paint the diorama (throttled by the quality tier unless forced). */
+export function paintHero(ctx, { force = false } = {}) {
+  const set = hero.set;
+  if (!set) return false;
   const now = performance.now();
   const { stage } = ctx;
   const slot = heroSlot();
   if (!force && stage.slot === slot && now - hero.paintedAt < ctx.quality.paintInterval(isMobile())) return true;
   hero.paintedAt = now;
   const bounds = stage.prepare(slot);
-  const rect = stage.fit(bounds);
-  hero.rect = rect;
-  hero.settings = settingsAt(hero.seconds, live.duration, Boolean(ctx.mara));
-  lightMara(ctx, live.camera, [-.36, .9, .6]);
-  const model = drawLive(ctx, rect, { ...hero.settings, hideActor });
-  if (!model) return false;
+  const aspect = bounds.width / bounds.height;
+  const camera = cameraFor(set.entry, aspect < 1 ? 'mobile9x16' : 'desktop16x9', aspect);
+  hero.camera = camera;
+  configureRenderer(ctx);
+  lightMara(ctx, camera, set.entry.light?.key?.from);
+  const width = stage.renderWidth(bounds.width);
+  const frame = renderDiorama(ctx, set.scene, camera, width, Math.round(width / aspect));
+  if (!frame) return false;
   stage.canvas.dataset.scene = 'live';
-  stage.canvas.dataset.motion = model.dataset.motion;
-  // Cross-fade from the poster during the first .26 s of live frames.
+  // Cross-fade from the poster (same camera) during the first .26 s of live frames.
   hero.revealedAt ??= now;
   const reveal = ease(between((now - hero.revealedAt) / 1000, 0, .26));
+  const rect = { x: 0, y: 0, w: bounds.width, h: bounds.height };
   const poster = slot.querySelector('img');
   if (reveal < 1 && poster?.complete && poster.naturalWidth) stage.put(poster, rect, 1 - reveal);
-  stage.put(model, rect, reveal);
+  stage.put(frame, rect, reveal);
   return true;
-}
-
-/** Where Mara stands on screen (viewport px), for the fall into the level. */
-export function locateMara(ctx) {
-  const live = ctx.assets.live;
-  if (!live || !hero.rect) return null;
-  const { left, top } = heroSlot().getBoundingClientRect();
-  const pose = live.framing();
-  const { rect } = hero;
-  return { x: left + rect.x + pose.x * rect.w, y: top + rect.y + pose.y * rect.h, height: pose.height * rect.h };
 }

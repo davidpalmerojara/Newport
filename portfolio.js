@@ -52,8 +52,8 @@
     });
     const alt = query(".hero-art img");
     query('.hero-art')?.setAttribute('aria-label', say(
-      'Mara Vey con su arco y templo, modelos originales del juego',
-      'Mara Vey with her arch and temple, original game models',
+      'Mara Vey en la escalera del templo, entre el arco y los pilares del juego',
+      'Mara Vey on the temple stairs, between the game’s arch and pillars',
     ));
     query('.experience-art')?.setAttribute('aria-label', say(
       'Mara Vey trabaja con un portátil en su taller entre las ruinas, de noche',
@@ -61,13 +61,13 @@
     ));
     if (alt)
       alt.alt = say(
-        "Modelo original de Mara Vey ante el arco y el templo del juego",
-        "Original Mara Vey character in front of the game’s arch and temple",
+        "Mara Vey en la escalera del templo, entre el arco y los pilares del juego",
+        "Mara Vey on the temple stairs, between the game’s arch and pillars",
       );
     all(".cinema-stills img + img").forEach((img) => {
       img.alt = say(
-        "Arco de Mara Vey en el relieve lila y melocotón de Tesela",
-        "Mara Vey’s arch in Tesela’s lilac and peach relief",
+        "La foto de Mara: el arco esmaltado de Tesela sobre el estanque",
+        "Mara’s photo: Tesela’s glazed arch over the pool",
       );
     });
     store.set("portfolio-language", lang);

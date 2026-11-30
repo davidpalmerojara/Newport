@@ -9,11 +9,10 @@
  */
 import { between, ease, mix, siteUrl } from '../core/util.js';
 import { loadImage } from '../core/loader.js';
-import { loadLive } from './shared/live.js';
 import { mountTesela } from './shared/comparator.js';
 import { typeAtDesk, workspaceReady } from './shared/desk.js';
 import { lightMara } from './shared/mara.js';
-import { THREE, cameraFor, skyCss } from './shared/dioramas.js';
+import { THREE, cameraFor, skyCss, configureRenderer, renderDiorama } from './shared/dioramas.js';
 import { createTiles, drawTiles, paintScreen } from './shared/tiles.js';
 
 const slot = () => document.querySelector('.pantalla-visual');
@@ -61,7 +60,7 @@ function placeCamera(aspect, k) {
   const target = start.userData.target.clone().lerp(end.userData.target, w);
   view.lookAt(target);
   // Close to the screen, a deeper near plane cuts away her arm and shoulder.
-  view.near = mix(.3, .05, w);
+  view.near = mix(aspect < 1 ? .62 : .3, .05, w);
   view.updateProjectionMatrix();
   view.updateMatrixWorld();
 }
@@ -89,7 +88,7 @@ export default {
   id: 'pantalla',
   usesMara: true,
   async load(ctx) {
-    await loadLive(ctx).catch(() => null); // configures the shared renderer (AgX, shadows)
+    await ctx.getRenderer();
     [ws] = await workspaceReady(ctx);
     await ensureSurface();
     texture = new THREE.CanvasTexture(surface.texture);
@@ -101,7 +100,7 @@ export default {
   },
   enter(ctx) {
     ctx.director.claimCamera('pantalla');
-    ctx.assets.live?.configure();
+    configureRenderer(ctx);
     ensureSurface().then(() => ctx.director.invalidate());
     typeAtDesk(ctx, ws);
   },
@@ -122,7 +121,7 @@ export default {
     placeCamera(bounds.width / bounds.height, between(p, .5, .97));
     const width = stage.renderWidth(bounds.width);
     lightMara(ctx, view, ws.entry.light?.moon?.from);
-    const frame = ctx.assets.live?.renderView(ws.scene, view, width, Math.round(width * bounds.height / bounds.width));
+    const frame = renderDiorama(ctx, ws.scene, view, width, Math.round(width * bounds.height / bounds.width));
     if (frame) stage.put(frame, { x: 0, y: 0, w: bounds.width, h: bounds.height });
     return true;
   },
