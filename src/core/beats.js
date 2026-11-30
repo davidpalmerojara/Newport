@@ -71,7 +71,7 @@ export const TRACKS = [
   {
     id: 'tesela-foto', scene: 'tesela-foto', section: 'proyeccion',
     start: cinemaStart, end: L => cinemaAt(PROJECTION.foto[1], L), progress: sub(PROJECTION.foto),
-    rest: L => cinemaStart(L) + 1, state: p => (p < .2 ? 'tesela.llegada' : 'tesela.foto'),
+    rest: L => cinemaStart(L) + 4, state: p => (p < .2 ? 'tesela.llegada' : 'tesela.foto'),
   },
   {
     id: 'visor', scene: 'visor',

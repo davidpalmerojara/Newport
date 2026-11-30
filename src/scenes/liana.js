@@ -8,6 +8,10 @@
 import { mix, smooth, clamp } from '../core/util.js';
 import { loadLive } from './shared/live.js';
 import { loadGame } from './shared/game.js';
+import { landingFrame, loadPhoto, poseMara, renderPlatform } from './shared/photo.js';
+
+let photo = null;
+const photoReady = () => photo;
 
 const ease = (value, from, to) => smooth(value, from, to);
 let descent = null;
@@ -108,21 +112,30 @@ function draw(ctx, p) {
 
   const bounds = visual.getBoundingClientRect();
   const arrival = ease(p, .36, 1);
-  const rect = ctx.stage.fit(bounds, mix(1.17, 1, arrival));
+  // The art's Tesela platform fills the visual (same camera as tesela-foto);
+  // the older diorama is drawn at 6:5.
+  const art = photoReady();
+  const rect = ctx.stage.fit(bounds, mix(1.17, 1, arrival), art ? bounds.width / bounds.height : 6 / 5);
   rect.x += bounds.left;
   rect.y += bounds.top - Math.max(0, chapterTop - ceiling) - ceiling + height * .19 * (1 - arrival);
   const density = Math.min(devicePixelRatio, 1.3);
   const platformWidth = Math.max(1, Math.round(Math.min(bounds.width * density, width < 760 ? 540 : 980)));
   const showMara = p >= .969;
   if (descent.platform?.width !== platformWidth || descent.showMara !== showMara) {
-    const model = live.draw({ width: platformWidth, orbit: .12, enamel: .20, photo: 0, hideActor: !showMara });
+    let model;
+    if (art) {
+      poseMara(ctx, 0);
+      model = renderPlatform(ctx, platformWidth, Math.round(platformWidth * bounds.height / bounds.width), { hideMara: !showMara });
+    } else {
+      model = live.draw({ width: platformWidth, orbit: .12, enamel: .20, photo: 0, hideActor: !showMara });
+    }
     if (!model) return false;
     const platform = descent.platform ?? document.createElement('canvas');
     platform.width = model.width;
     platform.height = model.height;
     platform.getContext('2d').drawImage(model, 0, 0);
     descent.platform = platform;
-    descent.landing = live.framing();
+    descent.landing = art ? landingFrame(bounds.width / bounds.height) : live.framing();
     descent.showMara = showMara;
   }
   const { platform, landing } = descent;
@@ -158,10 +171,12 @@ function draw(ctx, p) {
 
 export default {
   id: 'liana',
+  usesMara: true,
   async load(ctx) {
     await Promise.all([
       loadLive(ctx),
       loadGame(ctx).then(session => { game = session; }, () => null),
+      loadPhoto(ctx).then(set => { photo = set; }, () => null),
     ]);
   },
   enter(ctx) {
