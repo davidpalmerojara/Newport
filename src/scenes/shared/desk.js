@@ -1,142 +1,112 @@
 /**
- * The workspace desk shared by `pantalla`, `taller` and `cierre`: where Mara
- * sits, what she types on, the laptop lid she closes, and the path to the arch
- * of the closing space. Mara's actions are time-based (src/mara); until
- * `mara.scrub()` lands the scroll beats trigger them at thresholds and jump
- * back to a rest pose when scrolled in reverse (see `toPhase`).
+ * The workspace (assets/models/diorama-workspace.glb + laptop, stool, lamp)
+ * shared by `pantalla`, `taller` and `cierre`, and Mara at its desk.
+ *  - typing (taller, pantalla): free-running `type` / `think` / `glance` (play)
+ *  - leaving (cierre, taller.cerrar): one scroll-driven, reversible scrub
+ *    sitDown{instant} → closeLaptop → standUp → walkTo WALK_exit
  */
-import { maraHolder, resetPosture, takeMara } from './mara.js';
+import { once } from '../../core/loader.js';
+import { loadMara, takeMara, maraHolder } from './mara.js';
+import { DIORAMA_MARA_SCALE, THREE, loadDiorama, loadProp } from './dioramas.js';
 
-// Desk-local points of production/mara-workspace.js (placeholder diorama).
-const SEAT = [-.29, .576, -.45];
-const SCREEN = [-.24, 1.36, .56];
-const LAMP = [.425, 1.69, .72];
-const LID_CLOSED = -1.48;
-
-let set = null;
-let phase = null; // 'typing' | 'closing' | 'closed' | 'standing' | 'walking' | 'arrived'
+let mode = null; // 'typing' | 'scrub' | null
 let token = 0;
 
-export function deskSet(ctx) {
-  if (set) return set;
-  const T = ctx.three;
-  const ws = ctx.assets.live?.workspaceParts();
-  if (!T || !ws) return null;
+export const loadWorkspace = once(async ctx => {
+  const [ws, laptop, stool, lamp] = await Promise.all([
+    loadDiorama(ctx, 'workspace'), loadProp('laptop'), loadProp('stool'), loadProp('lamp'),
+  ]);
+  const put = (object, key) => {
+    object.position.copy(ws.anchor(key));
+    ws.scene.add(object);
+  };
+  put(laptop, 'LAPTOP');
+  put(stool, 'STOOL');
+  put(lamp, 'LAMP');
   ws.scene.updateMatrixWorld(true);
-  const at = xyz => ws.desk.localToWorld(new T.Vector3(...xyz));
-  const floor = [];
-  let arch = null;
-  ws.scene.traverse(object => {
-    if (object.isMesh && object.name.startsWith('Excavated_bedrock')) floor.push(object);
-    if (!arch && /ruin_arch/i.test(object.name)) arch = object;
-  });
-  const ray = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0));
-  const groundAt = (x, z) => {
-    ray.ray.origin.set(x, 2, z);
-    return ray.intersectObjects(floor, false)[0]?.point.y ?? 0;
-  };
-  // The laptop follows the socket convention of docs/MARA.md for closeLaptop:
-  // a `Lid` node and a SOCKET_Lid on its top edge (palm towards the lid).
-  const { lid, laptop, lidOpen } = ws;
-  lid.name = 'Lid';
-  if (!lid.getObjectByName('SOCKET_Lid')) {
-    const socket = new T.Object3D();
-    socket.name = 'SOCKET_Lid';
-    socket.position.set(0, .44, -.03);
-    socket.rotation.y = Math.PI;
-    lid.add(socket);
+  const bulb = lamp.getObjectByName('LAMP_BULB');
+  if (bulb) {
+    const light = new THREE.PointLight('#ffc07a', 3, 4, 2);
+    light.position.copy(bulb.getWorldPosition(new THREE.Vector3()));
+    ws.scene.add(light);
   }
-  laptop.userData.setLid = f => { lid.rotation.x = lidOpen + (LID_CLOSED - lidOpen) * f; };
-  const yaw = ws.desk.rotation.y;
-  const archWorld = arch ? arch.getWorldPosition(new T.Vector3()) : at([-1.0, 0, -.06]);
-  // Where she stops: in front of the arch, on the open floor side, facing it.
-  const stop = archWorld.clone().add(new T.Vector3(.95, 0, .35));
-  stop.y = groundAt(stop.x, stop.z);
-  set = {
-    ws, yaw, groundAt, laptop, lid, lidOpen,
-    seat: at(SEAT), screen: at(SCREEN), lamp: at(LAMP),
-    keys: { L: ws.desk.localToWorld(ws.leftKeys.clone()), R: ws.desk.localToWorld(ws.rightKeys.clone()) },
-    arch: archWorld, stop,
+  const lid = laptop.getObjectByName('Lid');
+  const lidOpen = -.35;
+  lid.rotation.x = lidOpen;
+  let screen = null;
+  laptop.getObjectByName('SCREEN')?.traverse(object => { if (!screen && object.isMesh) screen = object; });
+  const seatNode = stool.getObjectByName('SOCKET_Seat');
+  const seat = seatNode ? seatNode.getWorldPosition(new THREE.Vector3()) : ws.anchor('STOOL').setY(.46);
+  const exit = ws.anchor('WALK_exit');
+  exit.y = 0;
+  laptop.userData.setLid = f => { lid.rotation.x = lidOpen + (Math.PI / 2 - lidOpen) * f; };
+  return {
+    ...ws, laptop, lid, lidOpen, screen, screenMaterial: screen?.material, seat,
+    // The user sits on the laptop's +Z side, facing −Z (yaw π).
+    yaw: Math.PI,
+    stand: ws.anchor('MARA_stand'),
+    exit,
   };
-  return set;
-}
+});
 
-export const deskPhase = () => phase;
+export const workspaceReady = ctx => Promise.all([loadWorkspace(ctx), loadMara(ctx).catch(() => null)]);
 
-/** Fast-forward Mara's simulation (deterministic: same steps every time). */
-function settle(mara, seconds) {
-  for (let t = 0; t < seconds; t += 1 / 30) mara.update(1 / 30);
-}
-
-/** Put Mara at the desk. instant=true: already seated and typing (jumps, reverse scroll). */
-export function seat(ctx, { instant = false } = {}) {
-  const s = deskSet(ctx);
+/** Bring Mara into the workspace scene (scale and ground of the art dioramas). */
+function adopt(ctx, ws) {
   const mara = ctx.mara;
-  if (!s || !mara) return false;
-  const id = ++token;
-  resetPosture(mara);
-  takeMara('desk');
-  s.ws.scene.add(mara.object3d);
+  mara.object3d.scale.setScalar(DIORAMA_MARA_SCALE);
+  ws.scene.add(mara.object3d);
   mara.object3d.visible = true;
-  mara.setGround(s.groundAt);
-  s.laptop.userData.setLid(0);
-  const T = ctx.three;
-  const front = new T.Vector3(Math.sin(s.yaw), 0, Math.cos(s.yaw));
-  const stand = s.seat.clone().addScaledVector(front, .45);
-  stand.y = s.groundAt(stand.x, stand.z);
-  mara.teleport(stand, s.yaw);
-  const sitting = mara.play('sitDown', { seat: s.seat, yaw: s.yaw, screen: s.screen });
-  if (instant) settle(mara, 3.2);
-  phase = 'typing';
-  sitting.then(result => { if (!result.interrupted && id === token) typeLoop(ctx, id); });
-  return true;
+  mara.setGround(ws.groundAt);
+  takeMara('desk');
 }
 
-async function typeLoop(ctx, id) {
+/** Seated and typing (free-running), at once. */
+export function typeAtDesk(ctx, ws) {
+  if (!ctx.mara) return;
+  if (mode === 'typing' && maraHolder() === 'desk') return;
   const mara = ctx.mara;
-  const s = set;
-  for (let i = 0; id === token && phase === 'typing'; i++) {
-    const result = await mara.play('type', { keys: s.keys, screen: s.screen, duration: 5 + (i % 2) * 2.5 });
-    if (result.interrupted || id !== token) return;
-    const pause = await (i % 3 === 1 ? mara.play('glance', { target: s.lamp, hold: .8 }) : mara.play('think', {}));
-    if (pause.interrupted || id !== token) return;
-  }
-}
-
-/** Is Mara at this desk (and not taken by another scene since)? */
-export function atDesk() {
-  return phase !== null && maraHolder() === 'desk';
-}
-
-/**
- * Closing sequence, driven by scroll thresholds: closeLaptop → standUp →
- * walkTo the arch. `onPhase` reports progress (taller.cerrar → cierre).
- */
-export async function leaveDesk(ctx, onPhase = () => {}) {
-  const mara = ctx.mara;
-  const s = set;
-  if (!s || phase !== 'typing') return;
   const id = ++token;
-  const step = async (name, opts, next) => {
-    phase = name;
-    onPhase(name);
-    const result = await mara.play(next, opts);
-    return !result.interrupted && id === token;
-  };
-  if (!(await step('closing', { laptop: s.laptop }, 'closeLaptop'))) return;
-  if (!(await step('standing', {}, 'standUp'))) return;
-  if (!(await step('walking', { point: s.stop, speed: .8, face: Math.atan2(s.arch.x - s.stop.x, s.arch.z - s.stop.z) }, 'walkTo'))) return;
-  phase = 'arrived';
-  onPhase('arrived');
-  mara.setLandmarks([{ position: s.arch.clone().setY(s.arch.y + 1.2), weight: 3 }]);
-  mara.play('idle', {});
+  adopt(ctx, ws);
+  mara.unscrub?.();
+  ws.laptop.userData.setLid(0);
+  mara.teleport(ws.stand, ws.yaw);
+  mode = 'typing';
+  mara.play('sitDown', { seat: ws.seat, yaw: ws.yaw, instant: true }).then(async result => {
+    for (let i = 0; !result.interrupted && id === token; i++) {
+      result = await mara.play('type', { laptop: ws.laptop, duration: 5 + (i % 2) * 2.5 });
+      if (result.interrupted || id !== token) return;
+      result = await (i % 3 === 1 ? mara.play('glance', { target: ws.anchor('LAMP').add(new THREE.Vector3(0, .45, 0)), hold: .8 }) : mara.play('think', {}));
+    }
+  });
 }
 
-/** Run Mara's simulation ahead by `seconds`, letting action promises chain (jumps). */
-export async function fastForward(ctx, seconds) {
+const LEAVE = ws => [
+  ['sitDown', { seat: ws.seat, yaw: ws.yaw, instant: true }],
+  ['closeLaptop', { laptop: ws.laptop }],
+  ['standUp', {}],
+  ['walkTo', { point: ws.exit, speed: .85, settle: false }],
+];
+const leaveOptions = ws => ({ from: { position: ws.stand, yaw: ws.yaw }, key: 'desk-leave', laptop: ws.laptop, onLid: f => ws.laptop.userData.setLid(f) });
+
+/** The closing steps at time t (seconds); returns the sequence duration once baked. */
+export function leaveDesk(ctx, ws, t) {
   const mara = ctx.mara;
-  for (let t = 0, i = 0; t < seconds; t += 1 / 30, i++) {
-    mara.update(1 / 30);
-    if (i % 6 === 5) await Promise.resolve();
+  if (!mara?.scrub) return null;
+  if (mode !== 'scrub' || maraHolder() !== 'desk') {
+    ++token;
+    adopt(ctx, ws);
+    mara.stop?.();
+    mode = 'scrub';
   }
+  return mara.scrub(LEAVE(ws), t, leaveOptions(ws)).duration;
 }
+
+/** Bake the leaving sequence early (no lag on the first scroll). */
+export function bakeLeave(ctx, ws) {
+  // Call once Mara is in the workspace (the twin copies her scale and ground).
+  if (!ctx.mara?.bake || maraHolder() !== 'desk') return null;
+  return ctx.mara.bake(LEAVE(ws), leaveOptions(ws));
+}
+
+export const deskMode = () => (maraHolder() === 'desk' ? mode : null);

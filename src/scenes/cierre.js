@@ -1,103 +1,102 @@
 /**
- * cierre — #contacto (taller.cerrar → cierre). Mara finishes, closes the laptop
- * (the lid follows her hand through closeLaptop's onLid), stands up and walks to
- * the arch at the edge of the workspace diorama; the camera follows her and the
- * light turns into a calm, warm backlight that echoes the hero's arch. The
- * contact links are plain HTML beside it and usable at any moment.
- * Until mara.scrub() exists the actions start at scroll thresholds; scrolling
- * back above the first one sits her at the desk again (instant).
+ * cierre — #contacto (taller.cerrar → cierre, docs/STORYBOARD.md). Scroll-driven
+ * and reversible (mara.scrub): in the workspace Mara closes the laptop (the lid
+ * follows her hand), stands up and walks out towards WALK_exit while the camera
+ * follows; then, in the closing diorama, she walks from MARA_arrive to stand
+ * under the arch by the lantern. The contact links are plain HTML beside it and
+ * usable at any moment.
  */
 import { between, ease, isMobile, mix } from '../core/util.js';
 import { loadLive } from './shared/live.js';
-import { loadMara } from './shared/mara.js';
-import { atDesk, deskPhase, deskSet, fastForward, leaveDesk, seat } from './shared/desk.js';
+import { bakeLeave, leaveDesk, workspaceReady } from './shared/desk.js';
+import { DIORAMA_MARA_SCALE, THREE, cameraFor, loadDiorama, skyCss } from './shared/dioramas.js';
+import { takeMara } from './shared/mara.js';
 
 const slot = () => document.querySelector('.cierre-visual');
-let rig = null;
+const view = new THREE.PerspectiveCamera(22.9, 16 / 9, .05, 120);
+let ws = null;
+let closing = null;
 let paintedAt = -Infinity;
-let follow = null;
+let leaveDuration = 9; // until the bake reports the real one
+let arriveDuration = 5;
+const CUT = .5; // progress where the closing diorama takes over
 
-function setupRig(ctx) {
-  const T = ctx.three;
-  const set = deskSet(ctx);
-  if (!set) return null;
-  const base = set.ws.camera;
-  const view = base.clone();
-  const look0 = new T.Vector3(-.32, 1.14, .05);
-  const offset = base.position.clone().sub(look0);
-  // A low warm light behind the arch: a silhouette, like the hero at dusk.
-  const dusk = new T.DirectionalLight(0xffc38a, 0);
-  dusk.position.copy(set.arch).add(new T.Vector3(-3.5, 2.2, -1.2));
-  dusk.target.position.copy(set.arch);
-  set.ws.scene.add(dusk, dusk.target);
-  return { view, look0, offset, baseH: (base.top - base.bottom) / 2, dusk, look: look0.clone() };
+function closingBeat(ctx, t) {
+  const mara = ctx.mara;
+  if (takeMara('closing')) {
+    mara.reset();
+    mara.object3d.scale.setScalar(DIORAMA_MARA_SCALE);
+    closing.scene.add(mara.object3d);
+    mara.setGround(closing.groundAt);
+  }
+  const from = closing.anchor('MARA_arrive');
+  const under = closing.anchor('MARA_under_arch');
+  const result = mara.scrub([['walkTo', { point: under, speed: .7 }], ['idle', { variants: [] }, 2]], t, { from: { position: from, yaw: Math.PI }, key: 'closing-arrive' });
+  if (result.duration) arriveDuration = result.duration;
+}
+
+function frameCamera(entry, aspect, follow, k, zoom) {
+  const base = cameraFor(entry, aspect < 1 ? 'mobile9x16' : 'desktop16x9', aspect);
+  const target = base.userData.target.clone().lerp(follow, k);
+  view.aspect = aspect;
+  view.fov = base.fov * mix(1, zoom, k);
+  view.position.copy(base.position).add(target.clone().sub(base.userData.target));
+  view.lookAt(target);
+  view.updateProjectionMatrix();
 }
 
 export default {
   id: 'cierre',
   usesMara: true,
   async load(ctx) {
-    await loadLive(ctx);
-    await loadMara(ctx).catch(() => null);
+    await loadLive(ctx).catch(() => null);
+    [[ws], closing] = await Promise.all([workspaceReady(ctx), loadDiorama(ctx, 'closing')]);
+    slot().style.setProperty('--sky', skyCss(closing.background));
   },
-  enter(ctx, { jump }) {
+  enter(ctx) {
     ctx.director.claimCamera('cierre');
-    ctx.assets.live.configure();
-    rig ??= setupRig(ctx);
+    ctx.assets.live?.configure();
     paintedAt = -Infinity;
-    if (ctx.mara && !atDesk()) seat(ctx, { instant: true });
-    // Arriving from the menu: the resting state is the end of the walk.
-    if (jump && ctx.mara && deskPhase() === 'typing') {
-      leaveDesk(ctx, () => ctx.director.invalidate());
-      fastForward(ctx, 16).then(() => ctx.director.invalidate());
-    }
   },
   update(ctx, dt, p) {
-    const live = ctx.assets.live;
-    const set = deskSet(ctx);
-    if (!rig || !set) return false;
     const mara = ctx.mara;
-    // Story thresholds (reversible: back above .06 she is typing again).
-    if (mara) {
-      if (p > .12 && deskPhase() === 'typing') leaveDesk(ctx, () => ctx.director.invalidate());
-      else if (p < .06 && deskPhase() !== 'typing') seat(ctx, { instant: true });
-    }
     const now = performance.now();
     const { stage } = ctx;
     const node = slot();
-    if (stage.slot === node && now - paintedAt < ctx.quality.paintInterval(isMobile())) return true;
+    if (stage.slot === node && now - paintedAt < ctx.quality.paintInterval(isMobile()) && Math.abs(p - this.last) < .002) return true;
     paintedAt = now;
+    this.last = p;
     const bounds = stage.prepare(node);
     const aspect = bounds.width / bounds.height;
-    // Camera: from the desk framing towards Mara and the arch.
-    const k = ease(between(p, .1, .85));
-    const T = ctx.three;
-    const target = mara ? mara.object3d.position.clone().add(new T.Vector3(0, .9, 0)) : set.arch;
-    const goal = rig.look0.clone().lerp(target.lerp(set.arch.clone().setY(set.arch.y + 1.1), .35), k);
-    rig.look.lerp(goal, 1 - Math.exp(-dt * 4)); // smooth follow
-    if (!follow) rig.look.copy(goal);
-    follow = true;
-    const { view } = rig;
-    view.position.copy(rig.look).add(rig.offset.clone().multiplyScalar(mix(1, .8, k)));
-    view.lookAt(rig.look);
-    const halfH = rig.baseH * mix(1, .74, k);
-    view.top = halfH;
-    view.bottom = -halfH;
-    view.right = halfH * aspect;
-    view.left = -view.right;
-    view.updateProjectionMatrix();
-    rig.dusk.intensity = 2.6 * ease(between(p, .3, .9));
+    const inWorkspace = p < CUT;
+    let diorama;
+    if (inWorkspace) {
+      diorama = ws;
+      const t = between(p, .04, CUT) * leaveDuration;
+      if (mara) {
+        const duration = leaveDesk(ctx, ws, t);
+        if (duration) leaveDuration = duration;
+        else bakeLeave(ctx, ws);
+      }
+      const follow = mara ? mara.object3d.position.clone().setY(.9) : ws.exit;
+      frameCamera(ws.entry, aspect, follow, ease(between(p, .2, CUT)) * .6, .85);
+    } else {
+      diorama = closing;
+      if (mara) closingBeat(ctx, between(p, CUT, .92) * arriveDuration);
+      const follow = (mara ? mara.object3d.position : closing.anchor('MARA_under_arch')).clone().setY(1.3);
+      frameCamera(closing.entry, aspect, follow, ease(between(p, CUT, 1)) * .45, .9);
+    }
+    node.style.setProperty('--sky', skyCss((inWorkspace ? ws : closing).background));
     const width = stage.renderWidth(bounds.width);
-    const frame = live.renderView(set.ws.scene, view, width, Math.round(width / aspect));
+    const frame = ctx.assets.live?.renderView(diorama.scene, view, width, Math.round(width / aspect));
     if (!frame) return false;
-    stage.canvas.dataset.scene = 'cierre';
-    stage.put(frame, { x: 0, y: 0, w: bounds.width, h: bounds.height });
+    stage.canvas.dataset.scene = inWorkspace ? 'workspace-leave' : 'closing';
+    // A short dip through the night sky at the cut.
+    const dip = 1 - Math.min(1, Math.abs(p - CUT) / .035);
+    stage.put(frame, { x: 0, y: 0, w: bounds.width, h: bounds.height }, 1 - dip);
     return true;
   },
-  get state() {
-    const phase = deskPhase();
-    return phase === 'arrived' || phase === 'walking' ? 'cierre' : phase && phase !== 'typing' ? 'taller.cerrar' : 'cierre';
-  },
-  exit() { follow = null; },
+  get state() { return this.last !== undefined && this.last < .3 ? 'taller.cerrar' : 'cierre'; },
+  exit() {},
   dispose() {},
 };

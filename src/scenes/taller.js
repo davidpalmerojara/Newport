@@ -1,54 +1,45 @@
 /**
- * taller — #experiencia. Mara works at a laptop among the ruins. With the
- * shared Mara (src/mara) she sits down and alternates type / think / glance at
- * the desk (src/scenes/shared/desk.js); until she is ready, the keyframed actor
- * of live-scene.js types. She arrives here from `pantalla` and leaves in `cierre`.
+ * taller — #experiencia. Mara types at the laptop in the workspace diorama
+ * (assets/models/diorama-workspace.glb), framed by its desktop/mobile camera in
+ * the experience art slot. She arrives from `pantalla` and leaves in `cierre`.
  */
 import { isMobile } from '../core/util.js';
 import { loadLive } from './shared/live.js';
-import { loadMara } from './shared/mara.js';
-import { atDesk, deskPhase, seat } from './shared/desk.js';
+import { deskMode, typeAtDesk, workspaceReady } from './shared/desk.js';
+import { cameraFor, skyCss } from './shared/dioramas.js';
 
-let seconds = 0;
+let ws = null;
 let paintedAt = -Infinity;
 const slot = () => document.querySelector('.experience-art');
-
-function begin(ctx, jump) {
-  if (!ctx.mara || !ctx.three || !ctx.assets.live || atDesk()) return;
-  seat(ctx, { instant: jump });
-}
 
 export default {
   id: 'taller',
   usesMara: true,
   async load(ctx) {
-    await loadLive(ctx);
-    await loadMara(ctx).catch(() => null);
+    await loadLive(ctx).catch(() => null);
+    [ws] = await workspaceReady(ctx);
+    slot().style.setProperty('--sky', skyCss(ws.background));
   },
-  enter(ctx, { jump }) {
+  enter(ctx) {
     ctx.director.claimCamera('taller');
-    ctx.assets.live.configure();
+    ctx.assets.live?.configure();
     paintedAt = -Infinity;
-    // Back from the closing space (or a jump): she is at the desk again, typing.
-    if (atDesk() && deskPhase() !== 'typing') seat(ctx, { instant: true });
-    else begin(ctx, jump);
+    if (deskMode() !== 'typing') typeAtDesk(ctx, ws);
   },
-  update(ctx, dt) {
-    seconds += dt;
+  update(ctx) {
     const now = performance.now();
     const { stage } = ctx;
     const node = slot();
-    const interval = isMobile() ? 40 : 29;
-    if (stage.slot === node && now - paintedAt < Math.max(interval, ctx.quality.paintInterval(isMobile()))) return true;
+    if (stage.slot === node && now - paintedAt < Math.max(29, ctx.quality.paintInterval(isMobile()))) return true;
     paintedAt = now;
-    const rect = stage.fit(stage.prepare(node));
-    const width = Math.round(Math.min(rect.w * stage.density, isMobile() ? 520 : 900));
-    const actor = atDesk() ? 'external' : 'legacy';
-    const model = ctx.assets.live.drawWorkspace({ width, seconds, actor });
-    if (!model) return false;
-    delete stage.canvas.dataset.motion;
+    const bounds = stage.prepare(node);
+    const aspect = bounds.width / bounds.height;
+    const camera = cameraFor(ws.entry, aspect < 1 ? 'mobile9x16' : 'desktop16x9', aspect);
+    const width = stage.renderWidth(bounds.width);
+    const frame = ctx.assets.live?.renderView(ws.scene, camera, width, Math.round(width / aspect));
+    if (!frame) return false;
     stage.canvas.dataset.scene = 'workspace';
-    stage.put(model, rect);
+    stage.put(frame, { x: 0, y: 0, w: bounds.width, h: bounds.height });
     return true;
   },
   exit() {},

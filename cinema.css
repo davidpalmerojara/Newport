@@ -479,7 +479,7 @@
   width: 100%;
   max-width: 34rem;
   margin: .65rem 0 0;
-  aspect-ratio: 6 / 5;
+  aspect-ratio: 16 / 9;
 }
 
 .experience-art img {
@@ -701,6 +701,15 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
   margin: 0;
 }
 
+/* The workspace sky fades in behind the screen as the camera pulls back. */
+.pantalla-visual::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--sky, transparent);
+  opacity: var(--sky-opacity, 0);
+}
+
 .pantalla-note {
   position: absolute;
   left: 5vw;
@@ -721,9 +730,43 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
   color: #4d5752;
 }
 
-/* cierre: the contact sits beside the closing diorama (always usable). */
+/* cierre: the contact sits beside the closing diorama (always usable). The
+   poster (rendered with the same camera) is the still frame and the first frame. */
 .cierre-visual {
-  display: none;
+  position: relative;
+  margin: 2.5rem 0 0;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--sky, #0f1526);
+}
+
+.cierre-visual > img,
+.experience-art > picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.experience-art {
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--sky, #0f1526);
+}
+
+@media (min-width: 761px) {
+  .contact-sticky {
+    display: grid;
+    grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+    align-items: center;
+    gap: 3vw;
+  }
+
+  .cierre-visual {
+    margin: 0;
+  }
 }
 
 .adventure .contact {
@@ -734,10 +777,6 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
   position: sticky;
   top: 76px;
   min-height: calc(100svh - 76px);
-  display: grid;
-  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
-  align-items: center;
-  gap: 3vw;
 }
 
 .adventure .contact h2 {
@@ -745,10 +784,8 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
 }
 
 .adventure .cierre-visual {
-  display: block;
-  position: relative;
+  aspect-ratio: auto;
   height: min(72svh, 56vw);
-  margin: 0;
 }
 
 @media (max-width: 760px) {
@@ -763,9 +800,8 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
   }
 
   .adventure .contact-sticky {
-    grid-template-columns: minmax(0, 1fr);
+    display: grid;
     align-content: center;
-    gap: 0;
     padding-block: 1.5rem;
   }
 
@@ -779,5 +815,14 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
 
   .adventure .cierre-visual {
     height: 36svh;
+    margin-top: 1rem;
   }
+}
+
+.pantalla[data-night] .pantalla-note {
+  color: #e9e7df;
+}
+
+.pantalla[data-night] .pantalla-note p {
+  color: #b9bdc1;
 }

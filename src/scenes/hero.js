@@ -6,7 +6,7 @@
  * Until the shared Mara is ready the keyframed actor of live-scene.js plays.
  */
 import { loadLive } from './shared/live.js';
-import { loadMara, resetPosture, takeMara } from './shared/mara.js';
+import { MARA_SCALE, loadMara, resetPosture, takeMara } from './shared/mara.js';
 import { hero, paintHero } from './shared/hero-frame.js';
 
 // Diorama coordinates (production/mara-shot.js, mara-walk.js). three.js is
@@ -58,6 +58,7 @@ function begin(ctx) {
   started = true;
   if (again) {
     resetPosture(ctx.mara);
+    ctx.mara.object3d.scale.setScalar(MARA_SCALE);
     ctx.assets.live.adopt(ctx.mara.object3d);
     ctx.mara.setGround(ctx.assets.live.groundAt);
   }
