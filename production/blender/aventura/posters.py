@@ -30,6 +30,36 @@ def hero_lighting():
     W.set_fog('#172025', 21, .045, .8)
 
 
+def tesela_lighting():
+    # Sunset: low warm key from the left, lilac sky fill, peach rim from behind; peach->lilac sky.
+    rig((-.75, -.35, .45), '#ffc58a', 3.2, (9, -6, 4), '#c9a8ff', 900, (3, 9, 4), '#ffb08a', 2600, (0, .8, 1.5),
+        key_angle=2.0)
+    W.world('#2a2547', '#e59c78', ambient='#8a7290', strength=.45, horizon='#a8789a', glow='#ffd2a6',
+            glow_pos=(.22, .4), glow_size=.6)
+    W.set_fog('#b98597', 16, .03, .7)
+
+
+def workspace_lighting(lamp, lantern):
+    # Blue hour: cool moonlit sky key from behind-right, warm practicals (desk lamp + lantern) as the real key.
+    W.sun('MOON', (.55, .75, .6), '#9db4ff', 1.1, angle=3.0)
+    W.area('FILL', (-8, -9, 5), (0, 0, 1), 10, '#6f86c4', 500)
+    W.point('LAMP_LIGHT', tuple(lamp + Vector((.02, .14, .33))), '#ffc07a', 260, .03)
+    W.point('LANTERN_LIGHT', tuple(lantern + Vector((0, 0, -.05))), '#ffb867', 520, .05)
+    W.area('WARM_BOUNCE', (0, -4, 3), (-.4, .6, .8), 4, '#ffb877', 220)
+    W.world('#0f1526', '#33466b', ambient='#3a4a70', strength=.4, horizon='#5b5e83', glow='#7a6aa0',
+            glow_pos=(.75, .62), glow_size=.5)
+    W.set_fog('#26304a', 14, .035, .75)
+
+
+def closing_lighting():
+    # Night: moon behind the arch (backlight, cool rim), one warm lantern as the human key.
+    W.sun('MOON', (.15, .95, .35), '#b8c8ff', 1.6, angle=1.5)
+    W.area('FILL', (-9, -8, 6), (0, 0, 1), 10, '#5a6fa8', 520)
+    W.area('RIM', (2, 9, 5), (0, 0, 1.5), 6, '#b8c8ff', 1600)
+    W.world('#070b16', '#1f2b48', ambient='#2c3a5e', strength=.4, horizon='#2a3558')
+    W.set_fog('#18213a', 16, .04, .8)
+
+
 def distant_islands(spots, seed=2, palms=True):
     """Small far islands for depth: painted (no AO bake), fogged. spots = [(x, y, z, size)]. Poster-only."""
     rnd = random.Random(seed)
@@ -53,6 +83,46 @@ def distant_islands(spots, seed=2, palms=True):
             W.import_glb('palm_tree', loc + Vector((rnd.uniform(-.4, .4) * hx, 0, 0)), rnd.uniform(0, 6),
                          rnd.uniform(.3, .42))
     return obs
+
+
+def moon(cam, through, dist=90, radius=3.2, lift=(0, 0, 0)):
+    """Place an emissive moon disc + halo far behind `through` as seen from `cam` (per poster)."""
+    m = bpy.data.objects.get('MOON_DISC')
+    if m is None:
+        m = K.ico('MOON_DISC', radius, sub=3, tag='stone')
+        mm = bpy.data.materials.new('M_Moon')
+        mm.use_nodes = True
+        e = mm.node_tree.nodes.new('ShaderNodeEmission')
+        e.inputs['Color'].default_value = (*W.lin('#eef2ff'), 1)
+        e.inputs['Strength'].default_value = 4.0
+        mm.node_tree.links.new(e.outputs[0], mm.node_tree.nodes['Material Output'].inputs['Surface'])
+        W.assign(m, mm)
+        h = K.ico('MOON_HALO', radius * 3.2, sub=3, tag='stone')
+        mat = bpy.data.materials.new('M_Halo')
+        mat.use_nodes = True
+        nt = mat.node_tree
+        nt.nodes.remove(nt.nodes['Principled BSDF'])
+        em = nt.nodes.new('ShaderNodeEmission')
+        em.inputs['Color'].default_value = (*W.lin('#9fb2e8'), 1)
+        lw = nt.nodes.new('ShaderNodeLayerWeight')
+        lw.inputs['Blend'].default_value = .5
+        tr = nt.nodes.new('ShaderNodeBsdfTransparent')
+        mx = nt.nodes.new('ShaderNodeMixShader')
+        pw = nt.nodes.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 3.0
+        inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1
+        nt.links.new(lw.outputs['Facing'], inv.inputs[1])
+        nt.links.new(inv.outputs[0], pw.inputs[0])
+        mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = .55
+        nt.links.new(pw.outputs[0], mul.inputs[0])
+        nt.links.new(mul.outputs[0], mx.inputs[0])
+        nt.links.new(tr.outputs[0], mx.inputs[1])
+        nt.links.new(em.outputs[0], mx.inputs[2])
+        nt.links.new(mx.outputs[0], nt.nodes['Material Output'].inputs['Surface'])
+        h.data.materials.clear()
+        h.data.materials.append(mat)
+        h.parent = m
+    d = (Vector(through) - cam.location).normalized()
+    m.location = cam.location + d * dist + Vector(lift)
 
 
 def render_posters(name, cam_d, cam_m, draft=False, samples=56, extra=None):

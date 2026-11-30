@@ -57,6 +57,7 @@ PAL = {
 
 # ----------------------------------------------------------------------------- scene
 def reset():
+    MATS.clear()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
@@ -983,3 +984,82 @@ def write_manifest(key, data):
     allm = json.loads(path.read_text()) if path.exists() else {}
     allm[key] = data
     path.write_text(json.dumps(allm, indent=1, ensure_ascii=False) + '\n')
+
+
+# ----------------------------------------------------------------------------- Tesela glaze
+def _hash3(i, j, k, seed=0):
+    h = (i * 73856093) ^ (j * 19349663) ^ (k * 83492791) ^ (seed * 2654435761)
+    h &= 0xffffffff
+    h = ((h >> 16) ^ h) * 0x45d9f3b & 0xffffffff
+    return ((h >> 16) ^ h) / 0xffffffff
+
+
+def glaze_color(co, n, cell=.11, lo=-1.6, hi=1.6, axis=0, seed=1, cream=.14, grout=.09, levels=6):
+    """Glazed ceramic tile colour: a peach->lilac ramp quantised per tile (like image blocks), a few cream
+    tiles, darker grout lines. co/n in world space. Returns sRGB."""
+    a = [abs(n.x), abs(n.y), abs(n.z)]
+    drop = a.index(max(a))
+    axes = [i for i in range(3) if i != drop]
+    cellid = [math.floor(co[i] / cell) for i in range(3)]
+    cellid[drop] = 0
+    r = _hash3(*cellid, seed=seed)
+    t = K.clamp01((math.floor(co[axis] / cell) * cell - lo) / (hi - lo))
+    t = round(K.clamp01(t + (r - .5) * .22) * levels) / levels
+    peach, lilac = srgb(PAL['peach']), srgb(PAL['lilac'])
+    c = K.mixc(peach, lilac, t)
+    if r > 1 - cream:
+        c = K.mixc(c, srgb('#f4e6d4'), .75)
+    elif r < .12:
+        c = K.mulc(c, .82)
+    f = [co[i] / cell - math.floor(co[i] / cell) for i in axes]
+    edge = min(min(x, 1 - x) for x in f)
+    if edge < grout * .5:
+        c = K.mixc(c, srgb('#6d5a66'), .65)
+    return c
+
+
+def glaze_paint(ob, **kw):
+    return custom_paint(ob, lambda co, n, p: glaze_color(co, n, **kw))
+
+
+def glaze_tiles(ob, cell=.13, inset=.01, depth=.006, grout='#5e4c5a', **kw):
+    """Cut a mesh into world-aligned tiles (cell metres), inset each tile (grout joints) and paint each tile
+    one flat glaze colour — Tesela's image blocks made ceramic. Object must have identity transform."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    lo = [min(v.co[i] for v in bm.verts) for i in range(3)]
+    hi = [max(v.co[i] for v in bm.verts) for i in range(3)]
+    for ax in range(3):
+        k0, k1 = math.ceil(lo[ax] / cell), math.floor(hi[ax] / cell)
+        for k in range(k0, k1 + 1):
+            co = Vector((0, 0, 0)); co[ax] = k * cell
+            no = Vector((0, 0, 0)); no[ax] = 1
+            bmesh.ops.bisect_plane(bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces), plane_co=co, plane_no=no)
+    bm.normal_update()
+    faces = list(bm.faces)
+    tiles = set(faces)
+    if inset:
+        res = bmesh.ops.inset_individual(bm, faces=faces, thickness=inset, depth=depth, use_even_offset=True)
+        rims = set(res['faces'])
+    else:
+        rims = set()
+    bm.normal_update()
+    bm.faces.index_update()
+    colors = {}
+    for f in bm.faces:
+        if f in rims:
+            colors[f.index] = srgb(grout)
+        else:
+            colors[f.index] = glaze_color(f.calc_center_median(), f.normal, cell=cell, **kw)
+    bm.to_mesh(ob.data)
+    bm.free()
+    me = ob.data
+    if 'Col' in me.color_attributes:
+        me.color_attributes.remove(me.color_attributes['Col'])
+    col = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
+    for p in me.polygons:
+        c = (*K.to_lin(colors.get(p.index, (1, 0, 1))), 1.0)
+        for li in p.loop_indices:
+            col.data[li].color = c
+    me.shade_flat() if hasattr(me, 'shade_flat') else None
+    return ob
