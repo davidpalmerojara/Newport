@@ -1247,3 +1247,15 @@ html:is([data-adventure="liana"], [data-adventure^="tesela."], [data-adventure="
   text-decoration: underline;
   text-underline-offset: .3em;
 }
+
+/* The director anchors sections itself; browser scroll anchoring would fight it. */
+html.adventure,
+html.adventure body {
+  overflow-anchor: none;
+}
+
+/* No-JS: the full-game link inside the dark stage is readable (QA a11y). */
+.mara-demo-unavailable,
+.mara-demo-unavailable span {
+  color: #f3f0e9;
+}

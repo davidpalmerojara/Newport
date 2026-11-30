@@ -77,7 +77,10 @@ export default {
     const active = document.activeElement;
     // A button inside the stage keeps its focus (keyboard users chose it).
     const onButton = game.stage.contains(active) && active?.matches?.('button, a');
-    const free = !onButton && (!active || active === document.body || game.stage.contains(active) || jump || active.closest('h2, section > [tabindex]'));
+    // Tabbing to «Tomar el control» brings the level into view without starting
+    // it (the button would hide while focused); a press starts it.
+    if (onButton) return;
+    const free = (!active || active === document.body || game.stage.contains(active) || jump || active.closest('h2, section > [tabindex]'));
     game.start({ focus: Boolean(free && fullyVisible(game.stage)) });
   },
   update(ctx, dt) {

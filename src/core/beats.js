@@ -63,7 +63,7 @@ const sub = ([a, b]) => (y, L) => (cinemaProgress(y, L) - a) / (b - a);
 export const TRACKS = [
   {
     id: 'hero', scene: 'hero', section: 'inicio',
-    start: () => 0, end: caidaStart, rest: () => 0, state: 'hero.explore',
+    start: () => 0, end: caidaStart, rest: () => 0, state: 'hero.intro',
   },
   { id: 'caida', scene: 'caida', start: caidaStart, end: nivelStart, state: 'caida' },
   {

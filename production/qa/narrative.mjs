@@ -178,8 +178,10 @@ if (want('deeplinks')) await r.step('deep links', async () => {
     await settle(page, 1200);
     const info = await page.evaluate(h => {
       const id = h.slice(1);
-      const sec = document.getElementById(id)?.closest('section[id]') ?? document.getElementById(id);
-      const head = sec?.querySelector('h1, h2');
+      // Inner anchors (#p-mara-vey, #comparador…) land on their own element: check its heading.
+      const el = document.getElementById(id);
+      const sec = el?.closest('section[id]') ?? el;
+      const head = (el && el !== sec ? el.querySelector('h1, h2, h3') ?? el : null) ?? sec?.querySelector('h1, h2');
       const rect = (head ?? sec)?.getBoundingClientRect();
       return { y: Math.round(scrollY), headTop: rect ? Math.round(rect.top) : null, headVisible: rect ? rect.bottom > 0 && rect.top < innerHeight : false, state: document.documentElement.dataset.adventure };
     }, hash);

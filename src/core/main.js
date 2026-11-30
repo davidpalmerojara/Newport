@@ -5,7 +5,7 @@
  * Scenes and three.js are loaded on demand in separate chunks.
  */
 import { createQuality } from './quality.js';
-import { afterFirstPaint } from './util.js';
+import { afterFirstPaint, whenIdle } from './util.js';
 import { createStage } from './stage.js';
 import { createTimeline } from './timeline.js';
 import { createStateMachine } from './state.js';
@@ -180,6 +180,9 @@ function boot() {
   // modes (it decodes lazily once visible; the comparador scene can start it early).
   const comparatorHost = document.querySelector('#comparador');
   if (comparatorHost) {
+    // Mount early (after load + idle) so the page layout is final long before the
+    // visitor gets there; it only decodes once visible (lazy).
+    whenIdle(2500).then(() => import('../scenes/shared/comparator.js')).then(({ mountTesela }) => mountTesela()).catch(() => {});
     const near = new IntersectionObserver(entries => {
       if (!entries.some(entry => entry.isIntersecting)) return;
       near.disconnect();

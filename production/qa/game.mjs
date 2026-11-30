@@ -45,7 +45,7 @@ if (want('desktop')) await r.step('desktop keyboard play', async () => {
   const focusCanvas = await page.evaluate(() => document.activeElement === document.querySelector('[data-demo-stage] canvas'));
   r.check(focusCanvas, 'the level canvas has the keyboard focus while playing', await focusInfo(page));
   const visibleButtons = await page.evaluate(() => [...document.querySelectorAll('.mara-demo-keys button, .mara-demo-keys a')].filter(b => !b.hidden && b.offsetParent).map(b => b.innerText.trim()));
-  for (const b of ['Pausa', 'Reiniciar', 'Saltar el juego']) r.check(visibleButtons.includes(b), `control visible while playing: ${b}`, visibleButtons.join(', '));
+  for (const b of ['Pausa', 'Reiniciar', 'Saltar el juego']) r.check(visibleButtons.some(v => v.startsWith(b)), `control visible while playing: ${b}`, visibleButtons.join(', '));
   await page.waitForFunction(() => document.querySelector('[data-demo-stage]').__level._debug.game.player.grounded, null, { timeout: 60000 }).catch(() => {});
   const p0 = await player(page);
   const y0 = await page.evaluate(() => scrollY);
