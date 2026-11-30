@@ -122,6 +122,7 @@ const SCRIPTS = {
   jumpDown: { at: [P(-1.75, 0.5, 0), Math.PI / 2], steps: [['idle', {}, 0.6], ['jumpDown', { to: P(-0.95, 0, 0.05) }], ['idle', {}, 1.0]] },
   land: { at: [P(0, 0, 0), 0], steps: [['land', { impact: 0.8 }], ['idle', {}, 0.6]] },
   idle: { at: [P(0, 0, 0), 0.3], steps: [['idle', { landmarks }, 16]] },
+  fidget: { at: [P(0, 0, 0), 0.3], steps: [['idle', { landmarks, variants: ['scarf', 'goggles', 'shoulders', 'landmark'] }, 14]] },
   lookAround: { at: [P(0, 0, 0), 0], steps: [['lookAround', {}], ['idle', {}, 0.5]] },
   glance: { at: [P(0, 0, 0), 0], steps: [['glance', {}], ['glance', { target: landmarks[1].position }], ['idle', {}, 0.5]] },
   camera: {
@@ -140,6 +141,8 @@ const SCRIPTS = {
       ['think', {}], ['type', { keys: laptopKeys, laptop }, 2.5], ['glance', {}], ['closeLaptop', { laptop }], ['standUp', {}], ['idle', {}, 1],
     ],
   },
+  // game mode: a fake side-scroller player drives setLocomotion (same inputs as the game's HeroRig), then free mode
+  game: { at: [P(-1, 0, 2), Math.PI / 2], steps: [['__game', {}, 4.2], ['walkTo', { point: P(1.6, 0, 1.2) }], ['idle', {}, 0.8]] },
   sit: { at: [P(DESK.x, 0, -0.15), Math.PI], steps: [['sitDown', { seat: SEAT_POINT, yaw: Math.PI }], ['idle', {}, 0.1], ['standUp', {}], ['idle', {}, 0.6]] },
 };
 // single actions reuse the sequence that sets them up
@@ -163,11 +166,28 @@ class Runner {
     const o = { ...opts };
     if (typeof o.keys === 'function') o.keys = o.keys();
     this.hold = hold != null ? this.t + hold : null;
+    if (name === '__game') { this.game = { x: this.m.position.x, y: 0, vx: 0, vy: 0, t: 0, z: this.m.position.z }; return; }
+    this.game = null;
+    this.m.setLocomotion(null);
     this.m.play(name, o);
   }
   update(dt) {
     this.t += dt;
     if (this.i < 0) this.next();
+    const g = this.game;
+    if (g) {
+      g.t += dt;
+      const run = g.t > 0.4 && g.t < 3.4;
+      g.vx += ((run ? 4.5 : 0) - g.vx) * Math.min(1, dt * 6);
+      if (Math.abs(g.t - 1.6) < dt / 2 && g.y === 0) g.vy = 7.5;
+      g.vy -= 22 * dt;
+      g.y = Math.max(0, g.y + g.vy * dt);
+      const grounded = g.y <= 0;
+      if (grounded) g.vy = Math.max(0, g.vy);
+      g.x += g.vx * dt;
+      this.m.object3d.position.set(g.x, g.y, g.z);
+      this.m.setLocomotion({ vx: g.vx, vy: g.vy, grounded, facing: 1, runSpeed: 9 });
+    }
     if (this.hold != null && this.t >= this.hold) { this.hold = null; this.next(); }
   }
 }
@@ -191,7 +211,7 @@ async function build(scriptName) {
   runner = new Runner(mara, sc);
   simT = 0;
   clearTrail();
-  metrics = { slide: { L: 0, R: 0 }, slideMax: 0, handErr: 0, handErrMax: 0, events: [], prevAnk: { L: null, R: null } };
+  metrics = { slide: { L: 0, R: 0 }, slideMax: 0, handErr: 0, handErrBy: {}, handErrMax: 0, events: [], prevAnk: { L: null, R: null } };
 }
 
 function measure() {
@@ -218,6 +238,8 @@ function measure() {
     if (r.w > 0.95) {
       const e = mara.gripPoint(s).distanceTo(r.pos);
       metrics.handErr = Math.max(metrics.handErr, e);
+      const k = `${mara.current}:${s}`;
+      metrics.handErrBy[k] = +Math.max(metrics.handErrBy[k] ?? 0, e).toFixed(3);
     }
   }
 }

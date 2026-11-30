@@ -263,7 +263,8 @@ export class Mara {
 
   // ------------------------------------------------------------------ public API
   get scale() { return this.object3d.scale.x; }
-  get position() { return this.body.pos; }
+  /** World position of her root (feet level). In game mode the caller drives object3d, so it is read from there. */
+  get position() { return this.mode === 'game' ? this.object3d.getWorldPosition(this._posG ??= new Vector3()) : this.body.pos; }
   get yaw() { return this.mode === 'game' ? this.rig.yaw : this.body.yaw; }
 
   on(evt, fn) { if (!this.handlers.has(evt)) this.handlers.set(evt, new Set()); this.handlers.get(evt).add(fn); return () => this.off(evt, fn); }
@@ -692,7 +693,14 @@ export class Mara {
         _v2.copy(GRIP).multiplyScalar(this.scale).applyQuaternion(_q);
         _v.sub(_v2);
       }
-      twoBoneIK(ua, la, hand, _v, r.pole, Math.min(1, r.w), 0.9995);
+      // partial weights move the hand along a straight line from where FK put it (no swinging arcs through space),
+      // and only fade the elbow solution in over the first quarter of the weight
+      const w = Math.min(1, r.w);
+      if (w < 0.999) {
+        hand.getWorldPosition(_v2);
+        _v.lerpVectors(_v2, _v, w);
+      }
+      twoBoneIK(ua, la, hand, _v, r.pole, sstep(0, 0.3, w), 0.9995);
       if (r.qw > 0.001) setWorldQuat(hand, r.quat, r.qw);
     }
   }

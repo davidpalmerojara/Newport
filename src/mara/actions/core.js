@@ -224,7 +224,7 @@ export function* lookAround(m, opts = {}) {
 
 // ---------------------------------------------------------------------------- idle (variant scheduler)
 /**
- * idle { duration?, landmarks? } — stands, breathes, shifts her weight every few seconds and, with intent, picks
+ * idle { duration?, landmarks?, variants?: ['landmark','glance','scarf','goggles','hip','shoulders','ground'] (forced order) } — stands, breathes, shifts her weight every few seconds and, with intent, picks
  * something to do: look at one of the scene's landmarks (turning toward it if it is behind her), glance, fix the
  * scarf, push the goggles up, rest a hand on the belt, roll the shoulders. Never the same variant twice in a row.
  */
@@ -243,7 +243,9 @@ export function* idle(m, opts = {}) {
   let t = 0, nextShift = lerp(1.5, 3.5, R()), nextVariant = opts.auto ? lerp(2.5, 4, R()) : lerp(1.0, 2.0, R());
   let variant = null, last = null, lastMark = null;
   b.gait.kT = 0;
+  let seq = 0;
   const choose = () => {
+    if (opts.variants?.length) return opts.variants[seq++ % opts.variants.length];
     const lm = marks ?? m.landmarks;
     const table = [
       ['landmark', lm.length ? 3.2 : 0], ['glance', 1.6], ['scarf', 1.0], ['goggles', 0.8],
@@ -295,9 +297,10 @@ export function* idle(m, opts = {}) {
       }
       if (variant) {
         const r = variant.next(dt);
-        if (r.done) { variant = null; nextVariant = lerp(2.6, 6.5, R()); }
+        if (r.done) { variant = null; nextVariant = lerp(1.8, 4.8, R()); }
       } else if ((nextVariant -= dt) <= 0 && !b.swinging()) {
         last = choose();
+        m._emit('idle:variant', { name: last });
         variant = make(last);
         variant.next();
       }
@@ -370,7 +373,10 @@ function* adjust(m, what) {
         palm.copy(left(yaw, palm)).multiplyScalar(0.7).addScaledVector(fwd(yaw, pole), -0.5).addScaledVector(UP, -0.4);
         thumb.copy(fwd(yaw, thumb)).addScaledVector(UP, 0.4);
       }
-      m.bones['UpperArm.R'].getWorldPosition(pole).addScaledVector(left(yaw, _p), -0.45 * s).addScaledVector(UP, -0.3 * s).addScaledVector(fwd(yaw, _q3), 0.05 * s);
+      // elbow: down by the ribs for the scarf, out to the side for the goggles
+      m.bones['UpperArm.R'].getWorldPosition(pole);
+      if (what === 'scarf') pole.addScaledVector(left(yaw, _p), -0.18 * s).addScaledVector(UP, -0.6 * s).addScaledVector(fwd(yaw, _q3), -0.12 * s);
+      else pole.addScaledVector(left(yaw, _p), -0.5 * s).addScaledVector(UP, 0.05 * s).addScaledVector(fwd(yaw, _q3), -0.12 * s);
       m.reach('R', pt, { quat: handFrame('R', palm, thumb, quat), pole, w: reachW, qw: reachW * 0.9 });
     },
   });

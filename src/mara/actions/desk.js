@@ -70,7 +70,7 @@ function makeSeat(m, seatPoint, yaw, T) {
       }
       // the guide hand feels for the seat behind her
       if (S.guide > 0.001) {
-        const p = _v.copy(S.point).addScaledVector(left(yaw, _v2), -0.14 * s).addScaledVector(f, 0.02 * s).addScaledVector(UP, 0.03 * s);
+        const p = _v.copy(S.point).addScaledVector(left(yaw, _v2), -0.19 * s).addScaledVector(f, 0.06 * s).addScaledVector(UP, 0.03 * s);
         handFrame('R', _v2.set(0, -1, 0), f.clone().negate(), _q);
         const pole = m.bones['UpperArm.R'].getWorldPosition(new Vector3()).addScaledVector(left(yaw, _v3), -0.35 * s).addScaledVector(fwd(yaw, _v2), -0.3 * s);
         m.reach('R', p, { quat: _q, pole, w: S.guide * w, qw: S.guide * w });
@@ -105,7 +105,7 @@ export function* sitDown(m, opts = {}) {
       S.horiz = sstep(0, 0.75, x);
       S.sit = sstep(0.12, 1, x);
       S.lean = env(x, 0.05, 0.55, 0.7, 1.15);          // counterbalance: chest forward, arms forward
-      S.guide = env(x, 0.05, 0.45, 0.75, 1.0);
+      S.guide = env(x, 0.15, 0.55, 0.78, 1.0);
       if (x > 0.35) m.look.action = S.screen ?? null;
     }
     S.horiz = 1; S.sit = 1;
@@ -316,7 +316,7 @@ export function* closeLaptop(m, opts = {}) {
   let reach = 0, f = 0, lean = 0;
   const L = m.layer('closeLaptop', {
     fade: 0.3, order: 8,
-    pre: (P, w) => { P.a('Spine', 0.16 * lean * w); P.a('Chest', 0.05 * lean * w); P.a('Head', 0.1 * lean * w); },
+    pre: (P, w) => { P.a('Hips', 0.15 * lean * w); P.a('Spine', 0.32 * lean * w); P.a('Chest', 0.12 * lean * w, 0.12 * lean * w, 0); P.a('Head', -0.05 * lean * w); P.a('Shoulder.R', 0, 0, 0.1 * lean * w); },
     post: (w) => {
       if (reach <= 0.001) return;
       lap.updateMatrixWorld(true);
