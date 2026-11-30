@@ -2,7 +2,7 @@
 # (public, max-age=0, must-revalidate), so every visit revalidates the pages.
 
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-DikBfVR/J7bWt98GUChDfacO/lcv1d+cfh9LfvUrp9c=' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src https://mara.davidpalmero.dev; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-DikBfVR/J7bWt98GUChDfacO/lcv1d+cfh9LfvUrp9c=' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob:; media-src 'self'; font-src 'self'; connect-src 'self' blob: https://cloudflareinsights.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src https://mara.davidpalmero.dev; frame-ancestors 'none'; upgrade-insecure-requests
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
   X-Content-Type-Options: nosniff
@@ -22,6 +22,9 @@
 # a worker made from its own file), connect-src 'self' (fetches the .tsl files
 # and the .wasm) and blob: in img-src (the decoded image). Without them the
 # gallery shows its WebP fallbacks.
+#
+# blob: in connect-src: three.js GLTFLoader reads textures embedded in .glb
+# files (assets/models/diorama-tesela.glb) through a blob: URL it creates itself.
 
 # Always requested with ?v=…: bump the version in the HTML when they change.
 /styles.css
