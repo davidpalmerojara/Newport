@@ -24,7 +24,8 @@ const cam = new THREE.PerspectiveCamera(32, W() / H(), 0.05, 80);
 cam.position.set(3.5, 2.4, 6.5);
 const controls = new OrbitControls(cam, renderer.domElement);
 controls.target.set(0, 1, 0);
-scene.add(new THREE.HemisphereLight(0xe8eef5, 0x6b5a4a, 1.6));
+const hemi = new THREE.HemisphereLight(0xe8eef5, 0x6b5a4a, 1.6);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffe0b8, 2.6);
 sun.position.set(-4, 8, 5);
 sun.castShadow = true;
@@ -124,6 +125,12 @@ const SCRIPTS = {
   jumpDown: { at: [P(-1.75, 0.5, 0), Math.PI / 2], steps: [['idle', {}, 0.6], ['jumpDown', { to: P(-0.95, 0, 0.05) }], ['idle', {}, 1.0]] },
   land: { at: [P(0, 0, 0), 0], steps: [['land', { impact: 0.8 }], ['idle', {}, 0.6]] },
   idle: { at: [P(0, 0, 0), 0.3], steps: [['idle', { landmarks }, 16]] },
+  photo: {
+    at: [P(0.5, 0, 0.5), 0.2], steps: [
+      ['takeOutCamera', {}], ['aimCamera', { target: landmarks[1].position }], ['shoot', { review: true }], ['idle', { variants: [] }, 0.6],
+    ],
+  },
+  wave: { at: [P(0, 0, 0), -0.9], steps: [['wave', { target: P(2.2, 1.6, 4.6) }], ['idle', { variants: [] }, 0.8]] },
   fidget: { at: [P(0, 0, 0), 0.3], steps: [['idle', { landmarks, variants: ['scarf', 'goggles', 'shoulders', 'landmark'] }, 14]] },
   lookAround: { at: [P(0, 0, 0), 0], steps: [['lookAround', {}], ['idle', {}, 0.5]] },
   glance: { at: [P(0, 0, 0), 0], steps: [['glance', {}], ['glance', { target: landmarks[1].position }], ['idle', {}, 0.5]] },
@@ -281,6 +288,16 @@ const views = {
   back: (c, p, h = 1.0, d = 4.6) => { c.position.set(p.x, p.y + h + 0.25, p.z - d); c.lookAt(p.x, p.y + h, p.z); },
   left: (c, p, h = 1.0, d = 4.6) => { c.position.set(p.x - d, p.y + h + 0.25, p.z); c.lookAt(p.x, p.y + h, p.z); },
   three: (c, p, h = 1.0, d = 4.6) => { c.position.set(p.x + d * 0.7, p.y + h + 0.8, p.z + d * 0.7); c.lookAt(p.x, p.y + h * 0.9, p.z); },
+  // relative to her heading: over her right shoulder, and facing her
+  ots: (c, p, h, d) => {
+    const y = mara.yaw, f = new THREE.Vector3(Math.sin(y), 0, Math.cos(y)), l = new THREE.Vector3(Math.cos(y), 0, -Math.sin(y));
+    c.position.copy(p).addScaledVector(f, -1.7).addScaledVector(l, -0.75).add(new THREE.Vector3(0, 1.75, 0));
+    c.lookAt(p.clone().addScaledVector(f, 3).add(new THREE.Vector3(0, 1.35, 0)));
+  },
+  face: (c, p, h = 1.0, d = 4.6) => {
+    const y = mara.yaw, f = new THREE.Vector3(Math.sin(y), 0, Math.cos(y));
+    c.position.copy(p).addScaledVector(f, d).add(new THREE.Vector3(0, h + 0.25, 0)); c.lookAt(p.x, p.y + h, p.z);
+  },
   top: (c, p) => { c.position.set(p.x, p.y + 6, p.z + 0.01); c.lookAt(p.x, p.y, p.z); },
 };
 let follow = params.get('view') ?? 'orbit';
@@ -334,11 +351,15 @@ requestAnimationFrame(frame);
 window.bench = {
   scripts: Object.keys(SCRIPTS),
   /** Simulate `script` and render a contact sheet: frames every `every` s, one row per view. Returns { png, metrics }. */
-  async sheet(script, { every = 0.2, from = 0, to = null, views: vs = ['front', 'side'], tile = 260, cols = 12, h = 0.95, d = 4.4, overlay = true, look = null } = {}) {
+  async sheet(script, { every = 0.2, from = 0, to = null, views: vs = ['front', 'side'], tile = 260, cols = 12, h = 0.95, d = 4.4, overlay = true, look = null, night = false, rim = null } = {}) {
     window.__recording = true;
     showOverlay = overlay; over.visible = overlay;
     current = script;
     await build(script);
+    // night test: a dim cold scene, optionally with mara.setRim(rim)
+    hemi.intensity = night ? 0.25 : 1.6; sun.intensity = night ? 0.35 : 2.6; sun.color.set(night ? 0x8fa6d8 : 0xffe0b8);
+    scene.background.set(night ? '#1b2233' : '#cdd6dd');
+    if (rim) mara.setRim({ ...rim, dir: rim.dir ? new THREE.Vector3(...rim.dir) : undefined });
     const frames = [];
     const end = to ?? 60;
     const c = new THREE.PerspectiveCamera(30, 1, 0.05, 80);

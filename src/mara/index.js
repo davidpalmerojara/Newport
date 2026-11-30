@@ -20,6 +20,7 @@ export const ACTIONS = {
   turnTo: core.turnTo,
   lookAround: core.lookAround,
   glance: core.glance,
+  wave: core.wave,
   jumpDown: core.jumpDown,
   fall: core.fall,
   dive: core.fall,

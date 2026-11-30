@@ -797,6 +797,52 @@ export class Mara {
     rig._simulateChains(dt, b.vel.x, b.vel.y, b.vel.z, b.acc.z, false);
   }
 
+  /**
+   * Relight her for a scene (toon look): { color, intensity (rim strength, default 0.8), dir (world Vector3 the rim
+   * light comes from; null = follow the shared sun of updateSharedUniforms), fill (0..1 flat lift of her albedo, for
+   * night scenes), fillColor }. Omitted keys keep their value; setRim(null) restores the game's defaults.
+   * The materials are shared by every Mara instance (there is one on the page).
+   */
+  setRim(o = null) {
+    const mats = new Set();
+    for (const mesh of this.rig.meshes) if (mesh.material) mats.add(mesh.material);
+    this._rimDefaults ??= new Map();
+    for (const mat of mats) {
+      const U = mat.userData?.toon;
+      if (!U) {
+        // standard look: only the fill, as an emissive lift
+        if (mat.emissive) {
+          if (!o) mat.emissive.setRGB(0, 0, 0);
+          else if (o.fill != null) mat.emissive.set(o.fillColor ?? 0xffffff).multiplyScalar(0.3 * o.fill);
+        }
+        continue;
+      }
+      if (!this._rimDefaults.has(mat)) this._rimDefaults.set(mat, { rim: U.uRim.value, color: U.uRimColor.value.clone() });
+      const d = this._rimDefaults.get(mat);
+      if (!o) {
+        U.uRim.value = d.rim; U.uRimColor.value.copy(d.color); U.uFill.value.setRGB(0, 0, 0); U.uRimDirOn.value = 0;
+        this._rimDir = null;
+        continue;
+      }
+      if (o.color != null) U.uRimColor.value.set(o.color);
+      if (o.intensity != null && d.rim > 0) U.uRim.value = o.intensity;
+      if (o.fill != null) U.uFill.value.set(o.fillColor ?? 0xffffff).multiplyScalar(o.fill);
+      if (o.dir !== undefined) U.uRimDirOn.value = o.dir ? 1 : 0;
+      // low shader tier skips the toon extras: lift with emissive instead
+      if (o.fill != null && mat.userData.toonLite?.()) mat.emissive.set(o.fillColor ?? 0xffffff).multiplyScalar(0.3 * o.fill);
+    }
+    if (o && o.dir !== undefined) this._rimDir = o.dir ? o.dir.clone().normalize() : null;
+    if (!this._rimHook) {
+      this._rimHook = true;
+      const toView = (r, sc, cam, geo, mat) => {
+        const U = mat?.userData?.toon;
+        if (U && this._rimDir) U.uRimDir.value.copy(this._rimDir).transformDirection(cam.matrixWorldInverse);
+      };
+      for (const mesh of this.rig.meshes) mesh.onBeforeRender = toView;
+    }
+    return this;
+  }
+
   /** Free the GPU resources of this instance's outline / props (materials are shared between instances). */
   dispose() {
     this._cancel(true);
