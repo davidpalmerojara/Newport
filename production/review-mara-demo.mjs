@@ -91,9 +91,12 @@ function scriptedRun(page) {
       { at: 22.3, hold: 0.30 },                                                    // the pool gap
       { at: 31.3, hold: 0.12 }, { at: 32.4, hold: 0.12 }, { at: 33.4, hold: 0.14 },   // the carved stair
       { at: 46.7, hold: 0.26 },                                                    // off the ledge onto the liana
+      { at: 66.2, hold: 0.22 }, { at: 71.2, hold: 0.22 }, { at: 76.2, hold: 0.22 },   // the three rising pillars
+      { at: 83.7, hold: 0.26 },                                                    // off the summit onto the second liana
+      { at: 110.2, hold: 0.20 }, { at: 116.2, hold: 0.20 },                        // the stepping stones
     ];
     const out = { samples: [], problems: [], t: 0, steps: 0, maxStep: 0 };
-    let next = 0, jumpUntil = -1, released = false, wasOnRope = false, lastX = g.player.x, lastProgT = 0, px = g.player.x, py = g.player.y;
+    let next = 0, jumpUntil = -1, released = new Set(), wasOnRope = false, lastX = g.player.x, lastProgT = 0, px = g.player.x, py = g.player.y;
     key('keydown', 'ArrowRight');
     dbg.onStep((dt) => {
       const p = g.player;
@@ -112,10 +115,10 @@ function scriptedRun(page) {
       px = p.x; py = p.y;
       if (out.steps % 6 === 0) out.samples.push([+out.t.toFixed(2), +p.x.toFixed(2), +p.y.toFixed(2), g.state, p.liana ? 1 : 0]);
       if (jumpUntil >= 0 && out.t >= jumpUntil) { key('keyup', 'Space'); jumpUntil = -1; }
-      if (g.state === 'rescue') { next = plan.findIndex((q) => q.at >= g.safeGround.x - 0.01); released = false; out.rescues = (out.rescues ?? 0) + 1; }
+      if (g.state === 'rescue') { next = plan.findIndex((q) => q.at >= g.safeGround.x - 0.01); released.clear(); out.rescues = (out.rescues ?? 0) + 1; }
       const st = plan[next];
       if (st && p.grounded && p.x >= st.at && g.state === 'play') { key('keydown', 'Space'); jumpUntil = out.t + st.hold; next++; }
-      if (p.liana && !released && p.liana.th > 0.35 && p.liana.w > 0) { key('keydown', 'Space'); jumpUntil = out.t + 0.2; released = true; }
+      if (p.liana && !released.has(p.liana.e) && p.liana.th > 0.35 && p.liana.w > 0) { key('keydown', 'Space'); jumpUntil = out.t + 0.2; released.add(p.liana.e); }
       if (g.state === 'clear' || out.t > 60) {
         key('keyup', 'ArrowRight'); key('keyup', 'Space');
         dbg.onStep(null);
@@ -148,7 +151,7 @@ try {
     ok('fromDrop lands on the start', `x ${s0.x.toFixed(2)} y ${s0.y.toFixed(2)}`);
     const runP = scriptedRun(page);
     runP.catch(() => {});   // (a failure below must not be masked by this one's rejection when the browser closes)
-    for (const [x, name] of [[23.5, 'd3-gap'], [49.5, 'd5-liana']]) {
+    for (const [x, name] of [[23.5, 'd3-gap'], [49.5, 'd5-liana'], [73, 'd6a-pillars'], [86.5, 'd6b-liana2'], [100, 'd6c-stair'], [114, 'd6d-stones']]) {
       await page.waitForFunction((x) => window.__game._debug.game.player.x >= x || window.__game.status !== 'playing', x, { timeout: 900000 })
         .catch(async (e) => { throw new Error(`never reached x ${x}: ${JSON.stringify(await st(page))}`); });
       if ((await st(page)).status === 'playing') await shot(page, name);
@@ -164,7 +167,7 @@ try {
     await shot(page, 'd6-won');
     const won = await page.evaluate(() => window.__events.find((e) => e.type === 'won')?.detail);
     assert.ok(won && won.anchors?.liana, 'won event with anchors');
-    assert.ok(Math.abs((await st(page)).x - 70.6) < 0.3, 'she stops at the edge by the rope');
+    assert.ok(Math.abs((await st(page)).x - 140.6) < 0.3, 'she stops at the edge by the rope');
     assert.ok(await page.locator('.mg-win a[href="https://mara.davidpalmero.dev/"]').isVisible(), 'win panel links the full game');
     ok('won: victory at the edge, panel with the full-game link');
 
@@ -202,7 +205,7 @@ try {
     await page.click('.mg-pause [data-a="skip"]');
     await page.waitForTimeout(500);
     s = await st(page);
-    assert.equal(s.status, 'skipped'); assert.ok(Math.abs(s.x - 70.6) < 0.05);
+    assert.equal(s.status, 'skipped'); assert.ok(Math.abs(s.x - 140.6) < 0.05);
     await shot(page, 'd8-skipped');
     ok('skip', 'at the edge by the long liana');
     assert.deepEqual(errors, []);
@@ -316,7 +319,7 @@ try {
     await page.waitForFunction(() => window.__adventure?.scene === 'nivel');
     await page.waitForTimeout(6000);
     s = await L();
-    assert.ok(s.claimed && Math.abs(s.x - 70.6) < 0.05, `back in the level she stands at the edge: ${JSON.stringify(s)}`);
+    assert.ok(s.claimed && Math.abs(s.x - 140.6) < 0.05, `back in the level she stands at the edge: ${JSON.stringify(s)}`);
     await shot(page, 'p4-back');
     assert.deepEqual(errors, []);
     ok('page: back in the level she is the level\'s again at the edge; no page errors');
@@ -330,7 +333,7 @@ try {
     const { errors } = await open(page, '?q=high&notoolbar');
     await page.click('#start');
     await page.waitForFunction(() => window.__game._debug.game.player.grounded, null, { timeout: 300000 });
-    for (const [x, y, name] of [[6, 3, 'h1-start'], [24, 4, 'h2-gap'], [40, 7, 'h3-ledge'], [46.5, 7, 'h4-liana'], [66, 7, 'h5-goal']]) {
+    for (const [x, y, name] of [[6, 3, 'h1-start'], [24, 4, 'h2-gap'], [40, 7, 'h3-ledge'], [46.5, 7, 'h4-liana'], [72, 9, 'h5-pillars'], [84, 13, 'h6-liana2'], [114, 8, 'h7-stones'], [131, 7, 'h8-goal']]) {
       await page.evaluate(([x, y]) => { window.__game._debug.freeze(true); window.__game._debug.place(x, y); }, [x, y]);
       await shot(page, name);
     }
