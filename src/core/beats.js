@@ -26,6 +26,11 @@ export function measureLayout() {
     cinemaH: cinema.offsetHeight,
     stickyH: sticky.offsetHeight,
     teselaTop: docTop($('#tesela')),
+    pantallaTop: docTop($('#pantalla')),
+    pantallaH: $('#pantalla').offsetHeight,
+    pantallaStickyH: $('#pantalla .pantalla-sticky').offsetHeight,
+    contactH: $('#contacto').offsetHeight,
+    contactStickyH: $('#contacto .contact-sticky').offsetHeight,
     experienceTop: docTop($('#experiencia')),
     contactTop: docTop($('#contacto')),
   };
@@ -41,8 +46,12 @@ export const cinemaProgress = (y, L) => between((y - cinemaStart(L)) / travel(L)
 const caidaStart = L => Math.max(13, L.stageTop - L.H - .97 * L.stageH);
 const nivelStart = L => L.stageTop - L.H;
 const nivelEnd = L => nivelStart(L) + Math.max(0, L.trackH - L.stageH) + .11 * L.stageH;
-const tallerStart = L => Math.min(L.experienceTop - .75 * L.V, L.maxScroll - 4);
+const pantallaTravel = L => Math.max(1, L.pantallaH - L.pantallaStickyH);
+const pantallaStart = L => L.pantallaTop - .85 * L.V;
+const pantallaEnd = L => L.pantallaTop - L.H + pantallaTravel(L);
+const tallerStart = L => Math.min(Math.max(pantallaEnd(L), L.experienceTop - .75 * L.V), L.maxScroll - 4);
 const cierreStart = L => Math.min(L.contactTop - .6 * L.V, L.maxScroll - 2);
+const contactTravel = L => Math.max(1, L.contactH - L.contactStickyH);
 
 /** Projection sub-ranges: photograph [0, .40], viewfinder [.40, .77], mosaic [.77, 1]. */
 export const PROJECTION = { foto: [0, .40], visor: [.40, .77], mosaico: [.77, 1] };
@@ -77,7 +86,14 @@ export const TRACKS = [
   {
     // HTML beat: the honest comparator (src/tesela). Keeps the mosaic frame above it.
     id: 'comparador', scene: 'comparador', hold: 'mosaico', section: 'tesela',
-    start: L => cinemaStart(L) + travel(L), end: tallerStart, rest: L => L.teselaTop - L.H, state: 'comparador',
+    start: L => cinemaStart(L) + travel(L), end: pantallaStart, rest: L => L.teselaTop - L.H, state: 'comparador',
+  },
+  {
+    // The comparator's image → tiles → a screen → Mara's laptop (artistic effect).
+    id: 'pantalla', scene: 'pantalla', section: 'pantalla',
+    start: pantallaStart, end: pantallaEnd,
+    progress: (y, L) => between(y, L.pantallaTop - L.H, pantallaEnd(L)),
+    rest: L => L.pantallaTop - L.H + 1, state: 'pantalla',
   },
   {
     id: 'taller', scene: 'taller', section: 'experiencia',
@@ -85,7 +101,9 @@ export const TRACKS = [
   },
   {
     id: 'cierre', scene: 'cierre', section: 'contacto',
-    start: cierreStart, end: () => Infinity, rest: L => L.contactTop - L.H, state: 'cierre',
+    start: cierreStart, end: () => Infinity,
+    progress: (y, L) => between(y, L.contactTop - L.H, L.contactTop - L.H + contactTravel(L)),
+    rest: L => L.contactTop - L.H + contactTravel(L), state: 'cierre',
   },
 ];
 

@@ -675,3 +675,109 @@ html.motion-paused .cinema-home .hero-art {
 html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
   display: inline-flex;
 }
+
+/* pantalla: the comparator's image → tiles → a screen → Mara's laptop.
+   Only with the adventure on; without it the experience diorama is a still. */
+.pantalla {
+  display: none;
+}
+
+.adventure .pantalla {
+  display: block;
+  height: 280svh;
+  color: var(--ink);
+  background: linear-gradient(var(--paper), #e4e7df 38%);
+}
+
+.pantalla-sticky {
+  position: sticky;
+  top: 76px;
+  height: calc(100svh - 76px);
+}
+
+.pantalla-visual {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+
+.pantalla-note {
+  position: absolute;
+  left: 5vw;
+  bottom: 1.4rem;
+  max-width: 34ch;
+  z-index: 2;
+}
+
+.pantalla-note h2 {
+  font-size: clamp(1.3rem, 2vw, 1.9rem);
+  letter-spacing: -.03em;
+}
+
+.pantalla-note p {
+  margin-top: .35rem;
+  font-size: .8125rem;
+  line-height: 1.5;
+  color: #4d5752;
+}
+
+/* cierre: the contact sits beside the closing diorama (always usable). */
+.cierre-visual {
+  display: none;
+}
+
+.adventure .contact {
+  min-height: 210svh;
+}
+
+.adventure .contact-sticky {
+  position: sticky;
+  top: 76px;
+  min-height: calc(100svh - 76px);
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: 3vw;
+}
+
+.adventure .contact h2 {
+  font-size: clamp(3rem, 6vw, 7rem);
+}
+
+.adventure .cierre-visual {
+  display: block;
+  position: relative;
+  height: min(72svh, 56vw);
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .adventure .pantalla {
+    height: 240svh;
+  }
+
+  .pantalla-note {
+    left: 1.25rem;
+    right: 1.25rem;
+    bottom: .9rem;
+  }
+
+  .adventure .contact-sticky {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 0;
+    padding-block: 1.5rem;
+  }
+
+  .adventure .contact h2 {
+    margin: .2rem 0 1.2rem;
+  }
+
+  .adventure .contact-location {
+    margin-top: 1rem;
+  }
+
+  .adventure .cierre-visual {
+    height: 36svh;
+  }
+}

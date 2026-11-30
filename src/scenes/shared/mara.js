@@ -55,3 +55,6 @@ export function resetPosture(mara) {
   mara._seat = null;
   mara._hold = null;
 }
+
+/** The scene id currently holding Mara (see takeMara). */
+export const maraHolder = () => holder;

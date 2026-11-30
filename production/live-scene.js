@@ -393,7 +393,34 @@ export async function openScene({ renderer, assetBase, quality = {} } = {}) {
       }
     }
 
-    return { configure, adopt, groundAt, characterGltf, scene, draw, drawWorkspace, workspace: ensureWorkspace, captureMosaic, traveler, lianaTraveler, framing: () => framing(camera), photoScreen: () => screen(camera), photoAspect, flashPosition, duration: maraDuration };
+    // Parts of the workspace that the pantalla / cierre beats drive directly.
+    let parts;
+    function workspaceParts() {
+      if (parts) return parts;
+      const ws = ensureWorkspace();
+      if (!ws) return null;
+      let screen = null;
+      ws.scene.traverse(object => { if (!screen && object.isMesh && object.material?.map?.isCanvasTexture) screen = object; });
+      if (!screen) return null;
+      const lid = screen.parent;
+      const laptop = lid.parent;
+      parts = { ...ws, screen, lid, laptop, editorMap: screen.material.map, lidOpen: lid.rotation.x };
+      return parts;
+    }
+
+    /** Render any scene/camera of this diorama family with the shared renderer. */
+    function renderView(view, viewCamera, width, height) {
+      if (renderer.getContext().isContextLost()) return null;
+      if (canvas.width !== width || canvas.height !== height) renderer.setSize(width, height, false);
+      glaze.value = 0;
+      chalk.value = 0;
+      lightGlyph(0);
+      if (external) external.visible = true;
+      renderer.render(view, viewCamera);
+      return canvas;
+    }
+
+    return { configure, adopt, workspaceParts, renderView, groundAt, characterGltf, scene, draw, drawWorkspace, workspace: ensureWorkspace, captureMosaic, traveler, lianaTraveler, framing: () => framing(camera), photoScreen: () => screen(camera), photoAspect, flashPosition, duration: maraDuration };
   } catch (error) {
     if (owned) {
       renderer.dispose();
