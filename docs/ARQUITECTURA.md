@@ -195,13 +195,21 @@ Depuración: `?quality=high|medium|low|off`, `window.__adventure` (`state`, `sce
   taller y `walkTo MARA_under_arch` en el diorama de cierre; la cámara la sigue. El contacto («¿Hablamos?», correo,
   LinkedIn, GitHub, CV) es HTML fijo al lado, usable en todo momento. Sin animación se ve el cartel `closing-16x9`.
 
+- **Foto (`tesela-foto` / `visor` / `mosaico`)** en la plataforma de Tesela del arte (`shared/photo.js`): Mara
+  aterriza de la liana en `MARA_photo`; `mara.scrub(takeOutCamera → aimCamera(PHOTO_target) → shoot)` con `camera.glb`
+  (destello en el evento `shutter`); el visor viaja hasta su ojo (cámara `photo3x2`, la misma de
+  `assets/posters/tesela-photo.webp`) y termina encuadrado donde aparece la foto 2D; el mosaico usa esa misma foto
+  (la imagen por defecto del comparador). Si los modelos de arte fallan, las escenas vuelven a la proyección anterior
+  (`shared/fallback.js`).
+
 ## Pendiente
 
-- Transiciones finales: mosaico → pantalla del portátil (`pantalla`), `taller.cerrar` (`closeLaptop` → `standUp` →
-  `walkTo` el contacto) y `cierre` real.
-- Migrar `caida`, `liana` y `tesela-foto`/`visor` a la Mara compartida: o bien acciones disparadas por umbrales de
-  scroll (y su inversa al volver), o bien una forma de «posar» una acción en un instante (`seek`) para mantener el
-  scroll reversible.
+- `hero` y `caida` en `diorama-hero.glb` (`MARA_stairs`, `LEDGE_front`) con `mara.scrub('fall')`; hoy siguen en el
+  diorama anterior (`live-scene.js`).
+- `liana` 3D: tubo de `liana.json` + `grabLiana/descendLiana/letGoLand` por scrub, cuando el juego entregue
+  `take()/departureFrame()` en el renderer compartido; hoy la cuerda es 2D y aterriza ya en la plataforma nueva.
+- Pulido: cartel `tesela-16x9` bajo el visual de la foto; en el visor la cámara de fotos queda sola un instante al
+  ocultar a Mara.
 - Sustituir `shared/game.js` por `mountGame` (un solo three.js, un solo contexto WebGL, un solo bucle).
 - Escenario fijo único (`position: sticky` a pantalla completa) si la dirección de arte lo pide; el director ya separa
   superficies y escenas para permitirlo.
