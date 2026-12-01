@@ -1092,3 +1092,8 @@ Hasta que la animática esté aprobada no se renderiza nada final.
    se mantiene con esa misma redacción.
 4. **Nivel:** variante corta para la portada (unos 15–20 s hasta la meta) y enlace al juego completo.
 5. **Chaqueta de Mara:** se oscurece solo en la web (ocre `#c49752` con costuras más oscuras); el juego no se toca.
+6. **Agentes e IA (01-12-2026):** la portada no menciona agentes, IA ni Claude Code. Fuera quedan la frase del héroe
+   («dirigiendo agentes de IA»), que pasa a «Fuera del trabajo hago proyectos propios: un juego que puedes jugar y un
+   formato de imagen que puedes comparar.», y las líneas «Mi papel» y «Quién escribió el código» de §4.4 y §4.5.
+   Las páginas de proyecto llevan como mucho una línea («El código lo generé con Claude Code.»). En el CV, el rol de
+   cada proyecto es «Dirección de producto y pruebas», con una sola nota al pie de los proyectos.
