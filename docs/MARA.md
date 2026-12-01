@@ -128,7 +128,7 @@ under her ankles.
 | `fall` / `dive` | `edge` (take-off point on the ledge), `speed` (jog 2.4 m/s), `hop` (2.1 m/s up), `air` (1.1 s of flight), `spread` (0.55: when the ready shape starts), `land` (false) | `takeoff` (+ `contact:*`, `land` with `land: true`) | jogs to the edge without stopping, springs off, arms spread / chest arched / eyes down, then gathers legs under her with arms up (ready to land). Ends airborne after `air` s (hand her to the game, or she keeps falling and lands by herself) |
 | `takeOutCamera` | `prop` | `camera:grab`, `camera:ready` | right hand to the right-hip pouch, prop appears in the hand at the dip, both hands bring it to the chest, glance at the LCD |
 | `aimCamera` | `target` | `camera:aimed` | raises SOCKET_Eye to her eye with both hands, aims at `target`, slight forward lean (hips + spine), head tilted into it; right elbow down-and-out (~45°), left elbow tucked under the camera; turns if the target is > 40° off. Reads in an over-the-shoulder shot |
-| `shoot` | `count`, `review` (true \| `{ lower, hold, reaim }`) | `shutter {position, target}`, `camera:review` | held breath (0.22 s), the press (right shoulder squeezes, camera dips 2°, 0.09 s), `shutter`, recoil (5°, 1 cm, head back a touch); with `review` she lowers the camera to the chest and checks the screen (0.9 s), optionally raising it again |
+| `shoot` | `count`, `review` (true \| `{ lower, hold, reaim, pose: 'chest' \| 'out', side, up, forward, turn, tilt }`) | `shutter {position, target}`, `camera:review` | held breath (0.22 s), the press (right shoulder squeezes, camera dips 2°, 0.09 s), `shutter`, recoil (5°, 1 cm, head back a touch); with `review` she lowers the camera to the chest and checks the screen (0.9 s), optionally raising it again. `pose: 'out'` (used by the film's P06, not the site): held lower and out in front of her right hip (Hips space 0.27 right, 0.19 up, 0.33 forward), turned 0.42 rad to her right, screen tilted up 0.75 rad so it reads from above / behind her right shoulder; head down toward it |
 | `putAwayCamera` | | `camera:away` | lower, left hand lets go, stow, hand back |
 | `grabLiana` | `rope` (Curve), `speed` (approach, 1.2) | `grab:rope` | walks to 0.36 m from the rope (no arrival pause), reaches (through the front), grips, hops on, wraps the legs; then hangs (idle = hang) |
 | `descendLiana` | `rope`, `speed` (0.5 m/s), `until` (feet height to stop at, 0.45), `fromHang` / `startT` (start already hanging, both hands at fraction `startT` of the rope, default 0.42 = liana.json `grip_t`), `yaw` | `grab:rope {fromHang}`, `release:handL/R`, `grip:handL/R` | hand over hand: each hand holds 80 % of a 0.5 m cycle, re-grips 0.4 m lower; body pulses with the changes; legs clamp the rope |
@@ -232,16 +232,16 @@ that switches curve at 2.5 s, bench `hangDescend`), `takeOutCamera` + `aimCamera
 ## Offline clips for Blender
 `node production/mara/export-anim.mjs` bakes scripted sequences (the `shots()` table in
 `production/mara/export-anim.html`) through this pipeline on the hero diorama's real ground and writes skinned glTF to
-`assets/models/anim/` (30 fps, root motion on the `Mara` node at scale 0.967, every bone keyed incl. scarf / ponytail,
+`production/anim/` (source for the Blender film, not shipped; 30 fps, root motion on the `Mara` node at scale 0.967, every bone keyed incl. scarf / ponytail,
 the camera prop under `HandR` with a scale-0 key when hidden). Set the Blender scene to 30 fps before importing.
 
-`node production/mara/export-anim.mjs phase2` writes the other pre-rendered shots to `production/anim/` (not shipped),
+`node production/mara/export-anim.mjs phase2` writes the other pre-rendered shots to the same `production/anim/`,
 each in its diorama's world space (`dioramas.json`):
 
 | Clip | Diorama | Frames @30 | Content |
 | --- | --- | --- | --- |
 | `p05-liana` | tesela | 188 (6.2 s) | already hanging at t 0.66 of `liana.json` (+ `LIANA_anchor`), 0.8 s hang, hand over hand 0.8–3.6 s, lets go 1 m up, lands L-R, glances up at the arch |
-| `p06-foto` | tesela | 242 (8.0 s) | starts on P05's last frame: walks to `MARA_photo`, turns to `PHOTO_target`, pouch → camera (prop `CameraProp` under HandR, scale 1 while out), raise, steady, press + shutter + recoil, lowers to check the screen |
+| `p06-foto` | tesela | 242 (8.0 s) | starts on P05's last frame: walks to `MARA_photo`, turns to `PHOTO_target`, pouch → camera (prop `CameraProp` under HandR, scale 1 while out), raise, steady, press + shutter + recoil, then (frames 209–223) brings it out in front of her right hip, screen tilted up toward the push-in over her right shoulder, held frames 223–241 (camera prop ≈ world (−0.73, 1.11, 2.10), screen normal (0.09, 0.68, 0.73)) |
 | `p09-pantalla` | workspace | 118 (3.9 s) | seated at the stool's `SOCKET_Seat` (yaw π), typing; 2.6–3.3 s glance at the desk notebook spot and back |
 | `p10-taller-loop` | workspace | 61 (2.0 s) | seamless typing loop; frame 0 = P09's last frame = its own wrap |
 | `p11-cerrar` | workspace | 243 (8.1 s) | starts on P10's frame 0 (0.35 s blend-in), closes the laptop (lid on a `Laptop/Lid` node, rotation.x −0.35 → +π/2, 0.3–0.9 s), stands, walks to `WALK_exit` + 0.3 m |
