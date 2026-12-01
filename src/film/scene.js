@@ -77,6 +77,9 @@ export function filmScene(shotId) {
       // The poster (frame 0 of P01) is the LCP: frames only after the first paint.
       afterFirstPaint().then(() => film.start());
       addEventListener('scroll', follow, { passive: true });
+      // Arriving by a deep link (no scroll yet): the stage shows its frame and text for this
+      // position now, e.g. the hero stage already dissolved over the level at #mara-vey.
+      follow();
       film.onFrame(() => document.dispatchEvent(new CustomEvent('film:frame', { detail: { shot: shotId } })));
     },
     enter() {
