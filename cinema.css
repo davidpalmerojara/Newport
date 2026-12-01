@@ -134,11 +134,7 @@
 
 [data-rendering] > picture,
 [data-rendering] > img,
-[data-rendering] > .cinema-stills {
-  visibility: hidden;
-}
-
-.cinema-home .mara-section {
+[data-rendering] > .cinema-home .mara-section {
   color: var(--gallery-text);
   background: var(--gallery);
 }
@@ -341,7 +337,7 @@
 
 .cinema-home .mara-heading h2,
 .cinema-home .tesela-copy h2 {
-  font-size: clamp(4.5rem, 7.3vw, 8rem);
+  font-size: clamp(2.5rem, 4.4vw, 4.5rem);
   margin: 0;
 }
 
@@ -349,59 +345,8 @@
   background: var(--gallery-bronze);
 }
 
-.cinema {
-  color: var(--gallery-text);
-  background: var(--gallery);
-  border-top: 1px solid #f2eee51c;
-}
-
-.cinema-sticky {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  gap: 3vw;
-  align-items: center;
-  padding: 5rem 5vw;
-}
-
-.cinema-copy {
-  position: relative;
-  z-index: 2;
-}
-
 .cinema-copy:not(:has(:focus-visible)) {
   opacity: calc(1 - var(--mara-descent, 0));
-}
-
-.cinema-copy h2 {
-  font-size: clamp(2.6rem, 5vw, 5.1rem);
-  line-height: .98;
-  max-width: 8em;
-  text-wrap: balance;
-  letter-spacing: -.039em;
-}
-
-.cinema-copy p {
-  margin-top: 1.4rem;
-  color: var(--gallery-secondary);
-  max-width: 26ch;
-}
-
-.cinema-play {
-  padding: .75rem 0;
-  min-height: 44px;
-  margin-top: .9rem;
-  color: var(--gallery-bronze);
-  text-decoration: underline;
-  text-underline-offset: .33rem;
-}
-
-.cinema-visual {
-  position: relative;
-  width: 100%;
-}
-
-.cinema-stills img {
-  width: 100%;
 }
 
 .cinema-stills {
@@ -410,11 +355,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   height: 100%;
-}
-
-.adventure .cinema {
-  position: relative;
-  min-height: 200svh;
 }
 
 /* Mosaic → comparator: the dark chapter fades to the comparator's paper. */
@@ -429,34 +369,7 @@
   pointer-events: none;
 }
 
-.adventure .cinema-sticky {
-  position: sticky;
-  top: 76px;
-  min-height: calc(100svh - 76px);
-  padding-block: 1rem;
-}
-
-.adventure .cinema-visual {
-  aspect-ratio: auto;
-  height: min(64vw, calc(100svh - 116px), 780px);
-}
-
-.adventure .cinema-stills {
-  grid-template-columns: 1fr;
-  justify-items: center;
-}
-
-.adventure .cinema-stills img {
-  height: 100%;
-  width: auto;
-  object-fit: contain;
-}
-
 .adventure .cinema-stills img + img,
-.motion-paused .cinema-play {
-  display: none;
-}
-
 .cinema-home .tesela-section {
   grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
   column-gap: 1rem;
@@ -858,14 +771,6 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
 }
 
 /* The Tesela platform's sky fades in behind the viewfinder (photo.js). */
-.adventure .cinema-visual::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--sky, transparent);
-  pointer-events: none;
-}
-
 /* ---- Polish round (creative review) ------------------------------------ */
 
 /* Hero hierarchy: role + specialty in amber, proof line, CV first, projects. */
@@ -986,16 +891,6 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
 }
 
 /* The liana has its own stretch of scroll after the Mara Vey card. */
-.liana-track {
-  display: none;
-}
-
-.adventure .liana-track {
-  display: block;
-  height: 60svh;
-  background: var(--gallery);
-}
-
 /* Level controls: Pausa · Reiniciar · Saltar el juego ↓ (solid). */
 .mara-demo-keys .demo-skip {
   padding: .35rem .8rem;
@@ -1007,10 +902,6 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
 }
 
 /* One caption per beat in the arch-to-mosaic chapter. */
-.cinema-copy [data-beat] {
-  display: none;
-}
-
 .cinema-copy [data-beat="mosaico"],
 html[data-adventure="liana"] .cinema-copy [data-beat="foto"],
 html[data-adventure^="tesela."] .cinema-copy [data-beat="foto"],
@@ -1185,20 +1076,6 @@ html:is([data-adventure="liana"], [data-adventure^="tesela."], [data-adventure="
 }
 
 /* Viewfinder HUD text (decorative; the frame and HUD art are drawn on canvas). */
-.viewfinder-text {
-  position: absolute;
-  z-index: 2;
-  left: var(--vf-x, 0);
-  top: var(--vf-y, 0);
-  opacity: var(--vf-alpha, 0);
-  padding: .2rem .45rem;
-  color: #f3efe6;
-  font: 600 .78rem/1 'DM Mono', ui-monospace, monospace;
-  letter-spacing: .06em;
-  text-shadow: 0 1px 2px #0009;
-  pointer-events: none;
-}
-
 /* While the level loads, «Tomar el control» stays in place (and keeps focus). */
 [data-demo-stage][data-state='loading'] [data-demo-start] {
   opacity: .55;
@@ -1273,4 +1150,478 @@ html.adventure body {
    focus stops mid-flight (QA a11y: footer links focused but off-screen). */
 html.adventure {
   scroll-behavior: auto;
+}
+
+/* ==== Film shots (src/film; docs/DIRECCION.md §3, §5, §6) ======================
+   Without JS, with reduced motion or «Ver sin animación» (html:not(.adventure))
+   each plan is a still with its text in the normal flow. With the adventure the
+   shot's stage pins under the header and the frames are scrubbed by scroll; the
+   section's height is the stage plus the shot's scroll (shotN.json, mirrored
+   here so the layout does not move when it arrives). */
+#inicio { --film-scroll: 145; }
+#proyeccion { --film-scroll: 350; }
+
+.film-stage {
+  position: relative;
+}
+
+/* (out of the flow: the hero stage is a grid and the copy owns its first column) */
+.film-poster {
+  position: absolute;
+  inset: 0;
+}
+
+.film-poster img,
+.film-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.film-canvas {
+  pointer-events: none;
+}
+
+html:not(.adventure) .film-canvas {
+  display: none;
+}
+
+html.adventure .film {
+  height: calc(100svh - 76px + var(--film-scroll) * 1vh);
+}
+
+html.adventure .film-stage {
+  position: sticky;
+  top: 76px;
+  height: calc(100svh - 76px);
+  overflow: hidden;
+}
+
+html.adventure .film-stills {
+  display: none;
+}
+
+.film-stills figure {
+  margin: 0;
+}
+
+.film-stills img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.film-stills figcaption {
+  padding: 1rem clamp(1.25rem, 5vw, 5rem) 1.6rem;
+  max-width: 62ch;
+  color: var(--gallery-secondary);
+  font-family: Manrope, Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* P01 · the hero: frame 0 of the shot is the poster (LCP); the copy sits on its
+   own dark panel over the left sky, never on the island. */
+.cinema-home .hero.film {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  background: #0d1215;
+  /* (overflow: hidden would stop the stage from pinning) */
+  overflow: clip;
+}
+
+.cinema-home .hero .film-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 34rem) 1fr;
+  align-items: center;
+  min-height: calc(100svh - 76px);
+  padding: 2rem 5vw 4.5rem;
+  background: #0d1215;
+}
+
+.cinema-home .hero .hero-copy {
+  position: relative;
+  z-index: 2;
+  padding: clamp(1.2rem, 2.2vw, 2rem);
+  border-radius: 8px;
+  background: #0d1215eb;
+}
+
+.hero-value,
+.hero-projects-line {
+  margin-top: 1rem;
+  max-width: 34rem;
+  color: var(--gallery-text);
+  font-family: Manrope, Arial, sans-serif;
+  font-size: clamp(1rem, 1.15vw, 1.1rem);
+  line-height: 1.55;
+}
+
+.hero-projects-line {
+  margin-top: 1.4rem;
+  color: var(--gallery-secondary);
+}
+
+.cinema-home .hero .hero-bottom {
+  position: absolute;
+  left: 5vw;
+  right: 5vw;
+  bottom: 1rem;
+  z-index: 2;
+}
+
+.cinema-home .hero-bottom > span,
+.cinema-home .hero .hero-bottom .motion-inline {
+  display: inline-block;
+  padding: .2rem .5rem;
+  border-radius: 4px;
+  background: #0d1215e6;
+}
+
+html.adventure .cinema-home .hero .film-stage {
+  min-height: 0;
+}
+
+/* The place line and the toggle go bottom right on wide screens, clear of the copy column. */
+@media (min-width: 761px) and (orientation: landscape) {
+  .cinema-home .hero .hero-bottom {
+    left: auto;
+    display: flex;
+    gap: .8rem;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 760px), (orientation: portrait) {
+  .cinema-home .hero .film-stage {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    padding: 1rem 1rem 3.5rem;
+  }
+
+  .cinema-home .hero .hero-copy {
+    padding: 1.1rem 1.1rem 1.2rem;
+  }
+
+  .cinema-home .hero h1 {
+    font-size: clamp(3.2rem, 14vw, 4.6rem);
+  }
+
+  /* The phone hero keeps the role, the name, the proof, the CV and the projects
+     in view; the two longer sentences stay in the document for readers and search. */
+  html.adventure .hero-value,
+  html.adventure .hero-projects-line {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .cinema-home .hero-copy {
+    margin: 0;
+    background: #0d1215eb;
+  }
+}
+
+/* P05–P07 · Tesela: the copy on a paper panel, never over the busy image. */
+.film-tesela {
+  background: #0d1215;
+}
+
+.film-panel {
+  position: relative;
+  z-index: 2;
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: clamp(1.1rem, 2vw, 1.8rem);
+  border-radius: 8px;
+  color: #15191c;
+  background: #f1ede4;
+  font-family: Manrope, Arial, sans-serif;
+}
+
+.film-panel h2 {
+  margin: .2rem 0 .5rem;
+  font-family: Host Grotesk, Manrope, sans-serif;
+  font-size: clamp(2.5rem, 4.4vw, 4.5rem);
+  font-weight: 500;
+  letter-spacing: -.03em;
+  line-height: 1;
+}
+
+.film-panel p {
+  font-size: clamp(1rem, 1.15vw, 1.1rem);
+  line-height: 1.55;
+}
+
+.film-kicker {
+  font: 500 .8125rem/1.3 'DM Mono', ui-monospace, monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #5b4a2e;
+}
+
+.film-panel .film-note {
+  margin-top: .8rem;
+  padding-top: .7rem;
+  border-top: 1px solid #15191c26;
+  font-size: .875rem;
+  color: #3d4448;
+}
+
+html:not(.adventure) .film-tesela .film-stage {
+  padding: clamp(2rem, 5vw, 4rem) clamp(1.25rem, 5vw, 5rem) 1.5rem;
+}
+
+html:not(.adventure) .film-tesela .film-poster {
+  display: none;
+}
+
+html.adventure .film-panel {
+  position: absolute;
+  left: clamp(1.25rem, 5vw, 5rem);
+  top: 50%;
+  width: min(30rem, 36vw);
+  margin: 0;
+  transform: translateY(-50%);
+  opacity: 0;
+  visibility: hidden;
+}
+
+html.adventure .film-panel .film-note {
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (max-width: 760px), (orientation: portrait) {
+  html.adventure .film-panel {
+    left: 1rem;
+    right: 1rem;
+    top: 1rem;
+    width: auto;
+    transform: none;
+  }
+}
+
+/* P07 → P08: the comparator's image takes over from the last frame (FLIP in
+   src/scenes/comparador.js); while it covers the screen it has no chrome. */
+html[data-handover] .film-tesela .film-stage {
+  background: #f1ede4;
+}
+
+html[data-handover] .film-tesela :is(.film-canvas, .film-poster, .film-panel, .film-panel *) {
+  visibility: hidden !important;
+}
+
+html[data-handover] :is(.tesela-section, .tesela-comparison, #comparador, #comparador .tc, #comparador .tc-frame) {
+  overflow: visible;
+}
+
+html[data-handover] #comparador :is(.tc-stage, .tc-static img) {
+  position: relative;
+  z-index: 20;
+}
+
+html[data-handover="cover"] #comparador .tc-stage {
+  border-radius: 0;
+}
+
+#comparador :is(.tc-label, .tc-divider, .tc-zoom, .tc-flip, .tc-busy) {
+  transition: opacity .24s ease;
+}
+
+html[data-handover="cover"] #comparador :is(.tc-label, .tc-divider, .tc-zoom, .tc-flip, .tc-busy) {
+  opacity: 0;
+}
+
+/* P03 · the level is offered, not imposed: two equal choices. */
+.mara-demo-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin-top: 1rem;
+}
+
+.mara-demo-choice .button {
+  margin-top: 0;
+  min-height: 44px;
+}
+
+.mara-demo-intro .demo-continue {
+  color: #f3f0e9;
+  border: 1px solid #f3f0e966;
+  background: #f3f0e914;
+  text-decoration: none;
+}
+
+[data-demo-stage]:is([data-state='playing'], [data-state='paused']) .demo-continue {
+  display: none;
+}
+
+.contact-line {
+  margin-top: .9rem;
+  max-width: 44ch;
+  color: var(--gallery-text);
+  font-family: Manrope, Arial, sans-serif;
+  font-size: 1.05rem;
+  line-height: 1.55;
+}
+
+.project-meta {
+  margin-top: .5rem;
+  font: 500 .8125rem/1.3 'DM Mono', ui-monospace, monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--gallery-secondary);
+}
+
+/* ---- Review round (coordinator, 01-12-2026) --------------------------------- */
+
+/* 1 · The hero copy is a compact paper card in the left third: Mara, the arch and
+   the island read on the right. Name, role, CV / Escribirme, GitHub / LinkedIn;
+   the projects become two small links. */
+.cinema-home .hero .film-stage {
+  grid-template-columns: minmax(0, min(27rem, 32vw)) 1fr;
+  padding-inline: clamp(1.25rem, 4vw, 4.5rem);
+}
+
+.cinema-home .hero .hero-copy {
+  padding: clamp(1rem, 1.6vw, 1.5rem) clamp(1.1rem, 1.8vw, 1.6rem);
+  color: #15191c;
+  background: #f1ede4eb;
+  box-shadow: 0 10px 30px #0d121540;
+}
+
+.cinema-home .hero .role {
+  color: #7a4d12;
+  font-size: clamp(1rem, 1.15vw, 1.15rem);
+}
+
+.cinema-home .hero h1 {
+  font-size: clamp(3rem, 5vw, 5.4rem);
+  color: #15191c;
+}
+
+.cinema-home .hero :is(.hero-value, .hero-proof, .hero-projects-line) {
+  color: #2b3135;
+  font-size: clamp(.95rem, 1vw, 1.02rem);
+}
+
+.cinema-home .hero .hero-actions {
+  gap: .5rem;
+  margin-top: 1.1rem;
+}
+
+.cinema-home .hero .hero-actions .button {
+  min-height: 44px;
+  padding-inline: .95rem;
+  font-size: .9375rem;
+}
+
+.cinema-home .hero .hero-actions .button.plain {
+  color: #15191c;
+  border-color: #15191c66;
+  background: #15191c0d;
+}
+
+.cinema-home .hero .hero-actions .button.plain:hover {
+  border-color: #15191c;
+}
+
+.cinema-home .hero-projects {
+  gap: .25rem 1rem;
+  margin-top: .9rem;
+}
+
+.cinema-home .hero-projects a {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .35rem;
+  min-height: 44px;
+  padding: .6rem 0;
+  border: 0;
+  background: none;
+  color: #15191c;
+  font-size: .875rem;
+  text-decoration: underline;
+  text-decoration-color: #15191c55;
+  text-underline-offset: 3px;
+}
+
+.cinema-home .hero-projects a span {
+  color: #3d4448;
+}
+
+.cinema-home .hero :focus-visible {
+  outline-color: #7a4d12;
+}
+
+/* With the film the projects sentence is said by the two links; it stays in the
+   document (and in the still page) for readers and search. */
+html.adventure .cinema-home .hero .hero-projects-line {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 760px), (orientation: portrait) {
+  .cinema-home .hero .film-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cinema-home .hero .hero-copy {
+    max-width: 24rem;
+    background: #f1ede4f0;
+  }
+
+  .cinema-home .hero h1 {
+    font-size: clamp(2.7rem, 12vw, 3.6rem);
+  }
+}
+
+/* 2 · Leaves → level: no flat green slab. The level section slides in behind the
+   pinned hero stage (the stage is opaque) and is pinned in place for the last
+   --film-handoff vh of P02, while the stage dissolves (src/film: «stage» rule),
+   so the leaves open straight onto the level. */
+#inicio { --film-handoff: 10; }
+
+html.adventure .cinema-home .hero.film {
+  position: relative;
+  z-index: 3;
+  background: transparent;
+  margin-bottom: calc(-1 * (100svh - 76px) - var(--film-handoff) * 1vh);
+}
+
+/* 3 · P07 → P08: the image lands in the comparator frame first; the comparator's
+   text and the Tesela column only fade in once it has. Never text over the image. */
+.tesela-section :is(.tesela-copy, .tc-toolbar, .tc-facts, .tc-livebar, .metric-note, .project-contribution) {
+  transition: opacity .42s cubic-bezier(.22, .61, .36, 1) .08s;
+}
+
+html[data-handover] .tesela-section :is(.tesela-copy, .tc-toolbar, .tc-facts, .tc-livebar, .metric-note, .project-contribution) {
+  opacity: 0;
+  transition-duration: .12s;
+  transition-delay: 0s;
 }

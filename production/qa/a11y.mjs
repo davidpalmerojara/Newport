@@ -59,6 +59,8 @@ if (want('axe')) {
     await p2.route('**/*.js', route => route.abort());
     await p2.goto(srv.base + '404-qa-blank', { waitUntil: 'load' }).catch(() => {});
     await p2.setContent(html.replace(/<script(?![^>]*ld\+json)[\s\S]*?<\/script>/g, '').replace('<head>', `<head><base href="${srv.base}">`), { waitUntil: 'load' });
+    // Stylesheets arrive after setContent's first style pass: let the buttons' colour transitions end.
+    await p2.waitForTimeout(800);
     await axe(p2, 'home (no JS)');
     await ctx2.close();
   });
@@ -188,7 +190,7 @@ async function keyboardWalk(label, ctxOpts, maxTabs = 90) {
   r.check(seq[0]?.cls?.includes?.('skip-link'), `${label}: first Tab lands on the skip link`, seq[0]?.label);
   const reached = seq.some(s => /Volver arriba|Back to top/.test(s.label ?? ''));
   r.check(reached, `${label}: Tab reaches the footer (no trap)`, `${seq.length} stops`);
-  for (const want of ['Mara Vey', 'Tesela', 'Experiencia', 'Contacto', 'davidpalmerojara@gmail.com', 'LinkedIn', 'GitHub', 'Tomar el control']) {
+  for (const want of ['Mara Vey', 'Tesela', 'Experiencia', 'Contacto', 'davidpalmerojara@gmail.com', 'LinkedIn', 'GitHub', 'Jugar el nivel']) {
     r.check(seq.some(s => s.label?.includes(want)), `${label}: reachable by Tab — ${want}`);
   }
   const uniq = [...new Set(problems)];

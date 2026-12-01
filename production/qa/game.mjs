@@ -21,7 +21,7 @@ const stageState = page => page.evaluate(() => document.querySelector('[data-dem
 // A failed step must not leave its level running (it would starve the next one of CPU).
 const open = new Set();
 async function closeAll() { for (const c of open) await c.close().catch(() => {}); open.clear(); }
-async function openLevel(ctxOpts = DESKTOP) {
+async function openLevel(ctxOpts = DESKTOP, { play = true } = {}) {
   await closeAll();
   const ctx = await browser.newContext(ctxOpts);
   open.add(ctx);
@@ -29,6 +29,11 @@ async function openLevel(ctxOpts = DESKTOP) {
   page.setDefaultTimeout(180000);
   const w = watch(page);
   await page.goto(`${srv.base}#mara-vey`, { waitUntil: 'load' });
+  // The level is opt-in (DIRECCION §2.2): nothing of the engine loads until «Jugar el nivel».
+  const before = await page.evaluate(() => performance.getEntriesByType('resource').some(e => /three|\/game\//.test(e.name)));
+  r.check(!before, 'arriving at #mara-vey loads neither three.js nor the engine until «Jugar»');
+  if (!play) return { ctx, page, w };
+  await page.click('[data-demo-start]');
   await page.waitForFunction(() => document.querySelector('[data-demo-stage]')?.__level, null, { timeout: 180000 });
   return { ctx, page, w };
 }
@@ -141,14 +146,14 @@ if (want('desktop')) await r.step('desktop keyboard play', async () => {
   await ctx.close();
 });
 
-if (want('continue')) await r.step('«Saltar el juego ↓» without playing', async () => {
-  const { ctx, page } = await openLevel();
-  await waitState(page, ['nivel.jugando', 'nivel.listo'], 120000).catch(() => {});
-  await page.click('[data-demo-skip]');
+if (want('continue')) await r.step('«Seguir la historia ↓» without playing', async () => {
+  const { ctx, page } = await openLevel(DESKTOP, { play: false });
+  await waitState(page, ['nivel.listo'], 120000).catch(() => {});
+  await page.click('.demo-continue');
   const s = await waitState(page, ['nivel.ficha'], 60000).catch(async () => (await adv(page)).state);
-  r.check(s === 'nivel.ficha', '«Saltar el juego ↓» leads to the Mara Vey card', s);
-  const st = await page.evaluate(() => document.querySelector('[data-demo-stage]').__level.status);
-  r.check(st !== 'playing', 'the level does not keep playing in the background', st);
+  r.check(s === 'nivel.ficha', '«Seguir la historia ↓» leads to the Mara Vey card', s);
+  const loaded = await page.evaluate(() => Boolean(document.querySelector('[data-demo-stage]').__level));
+  r.check(!loaded, 'continuing without playing never loads the level', String(loaded));
   await ctx.close();
 });
 

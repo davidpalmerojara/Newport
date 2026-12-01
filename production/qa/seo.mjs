@@ -129,7 +129,7 @@ await r.step('professional facts in EN', async () => {
   r.check(/Vocational Degree in Web Application Development/.test(all), 'EN CFGS DAW');
   const cv = links.filter(l => /output\/pdf/.test(l.href));
   r.check(cv.length > 0 && cv.every(l => /cv-en\.pdf$/.test(l.href)), 'EN CV links point at the English PDF', cv.map(l => l.href).join(', '));
-  const stray = (all.match(/\b(Saltar al contenido|Explorar proyectos|Descargar CV|Experiencia profesional|¿Hablamos\?|Cruza las ruinas|Del arco al mosaico|Tomar el control|Seguir el portfolio|Flechas para moverte)\b/g) ?? []);
+  const stray = (all.match(/\b(Saltar al contenido|Explorar proyectos|Descargar CV|Experiencia profesional|¿Hablamos\?|Cruza las ruinas|Del arco al mosaico|Jugar el nivel|Seguir la historia|Este nivel se juega|Flechas para moverte)\b/g) ?? []);
   r.check(stray.length === 0, 'no Spanish UI strings left in EN', stray.join(', '));
 });
 

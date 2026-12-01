@@ -42,7 +42,7 @@ async function open(ctxOpts = {}, url = '', { waitHero = true, init = true } = {
   page.setDefaultTimeout(120000);
   const w = watch(page);
   await page.goto(srv.base + url, { waitUntil: 'load' });
-  if (waitHero && !url.includes('#')) await page.waitForSelector('.hero-art[data-rendering]', { timeout: 120000 }).catch(() => r.warn('hero never went live', url));
+  if (waitHero && !url.includes('#')) await page.waitForSelector('#inicio .film-stage[data-film-ready]', { timeout: 120000 }).catch(() => r.warn('hero film never drew a frame', url));
   return { ctx, page, w };
 }
 
@@ -163,7 +163,7 @@ if (want('scroll')) {
 const LINKS = {
   '#inicio': EXPECT.hero, '#mara-vey': EXPECT.nivel, '#tesela': ['comparador'], '#experiencia': ['taller'], '#contacto': EXPECT.cierre,
   '#top': EXPECT.hero, '#projects': EXPECT.nivel, '#umbral-mara': EXPECT.nivel, '#p-mara-vey': EXPECT.ficha, // the Mara Vey card (its own beat)
-   '#proyeccion': EXPECT['tesela-foto'],
+   '#proyeccion': ['liana'], // the Tesela chapter starts with the liana (P05, film)
   '#p-tesela': ['comparador'], '#comparador': ['comparador'], '#pantalla': ['pantalla'], '#experience': ['taller'], '#stack': ['taller'], '#about': ['taller'], '#contact': EXPECT.cierre,
 };
 if (want('deeplinks')) await r.step('deep links', async () => {
@@ -431,7 +431,10 @@ if (want('nowebgl')) await r.step('WebGL disabled', async () => {
   await page.waitForFunction(() => /webgl/.test(document.documentElement.dataset.app ?? ''), null, { timeout: 30000 }).catch(() => {});
   await settle(page, 1500);
   const info = await stillChecks('no WebGL', page);
-  r.check(info.app === 'webgl-unavailable' && info.cls.includes('motion-paused'), 'no WebGL: falls back to still frames (data-app=webgl-unavailable)', `${info.app} ${info.cls}`);
+  // The film is 2D (src/film): it plays without WebGL; three.js is never requested.
+  const film = await page.evaluate(() => Boolean(document.querySelector('#inicio .film-stage[data-film-ready]')));
+  r.check(info.cls.includes('adventure') && film, 'no WebGL: the film still plays (2D canvas)', `${info.cls}, film drawn ${film}`);
+  r.check(!info.three, 'no WebGL: three.js is never downloaded', String(info.three));
   r.check(!(await page.evaluate(() => localStorage.getItem('dp-motion'))), 'no WebGL: the visitor preference is not overwritten');
   const buttons = await page.evaluate(() => ({ toggle: !document.querySelector('header .motion-toggle').hidden, start: !document.querySelector('[data-demo-start]').hidden, state: document.querySelector('[data-demo-stage]').dataset.state }));
   r.info('no WebGL: controls', buttons);
@@ -444,7 +447,7 @@ if (want('nowebgl')) await r.step('WebGL disabled', async () => {
   await page.click('[data-demo-start]').catch(() => {});
   await settle(page, 2500);
   const stage = await page.evaluate(() => document.querySelector('[data-demo-stage]').dataset.state);
-  r.check(stage === 'unavailable' || stage === 'idle', 'no WebGL: «Tomar el control» shows the full-game link instead of a broken level', `stage ${stage}`);
+  r.check(stage === 'unavailable' || stage === 'idle', 'no WebGL: «Jugar el nivel» shows the full-game link instead of a broken level', `stage ${stage}`);
   await shot(page, 'narr-nowebgl-level', { timeout: 60000 }).catch(() => {});
   await shot(page, 'narr-nowebgl-full', { fullPage: true, timeout: 120000 }).catch(() => {});
   const unexpected = w.errors.filter(e => !/WebGL|webgl/.test(e));

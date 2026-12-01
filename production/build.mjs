@@ -23,11 +23,23 @@ const rootFiles = [
 // through script.js; the home page no longer loads it.
 const runtimeDirs = ['assets/app', 'assets/game', 'assets/mara', 'assets/tesela', 'assets/fonts', 'assets/licenses', 'assets/tesela-compare', 'assets/models'];
 const runtimeFiles = [
-  // Loaded by the scenes by URL (photo beat, viewfinder).
-  'assets/posters/tesela-photo.webp',
-  'assets/posters/viewfinder/viewfinder-frame.svg', 'assets/posters/viewfinder/viewfinder-hud.svg',
   'output/pdf/david-palmero-jara-cv-es.pdf', 'output/pdf/david-palmero-jara-cv-en.pdf',
 ];
+// Film shots (src/film): each assets/posters/shotN/ ships its shotN.json and its
+// frame sets (frames-1440, frames-1280, frames-720m), never the 480×270 animatic
+// (frames-anim*) nor the MP4s; production/anim stays out like all of production/.
+async function filmFiles() {
+  const base = 'assets/posters';
+  const files = [];
+  for (const shot of await fs.readdir(path.join(root, base)).catch(() => [])) {
+    if (!/^shot\d+$/.test(shot)) continue;
+    files.push(`${base}/${shot}/${shot}.json`);
+    for (const entry of await fs.readdir(path.join(root, base, shot))) {
+      if (/^frames-(?!anim)/.test(entry)) files.push(`${base}/${shot}/${entry}`);
+    }
+  }
+  return files;
+}
 
 await fs.rm(out, { recursive: true, force: true });
 await fs.mkdir(out, { recursive: true });
@@ -43,7 +55,7 @@ async function ship(file) {
 const textFiles = [];
 for (const file of rootFiles) if (await ship(file)) textFiles.push(file);
 for (const dir of runtimeDirs) await ship(dir);
-for (const file of runtimeFiles) await ship(file);
+for (const file of [...runtimeFiles, ...await filmFiles()]) await ship(file);
 
 // Every literal asset path in the shipped pages, styles and scripts (srcset
 // candidates included). Tesela images fall back to a .webp of the same name.

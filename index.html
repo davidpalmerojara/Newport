@@ -60,12 +60,13 @@
     <link rel="stylesheet" href="assets/tesela-compare/tesela.css" />
     <script src="portfolio.js" defer></script>
     <!-- app -->
-    <link rel="modulepreload" href="assets/app/chunks/chunk-JUO2FZG2.js" />
-    <link rel="modulepreload" href="assets/app/chunks/chunk-SQ76ZAML.js" />
+    <link rel="modulepreload" href="assets/app/chunks/chunk-KHIFXGV5.js" />
+    <link rel="modulepreload" href="assets/app/chunks/chunk-FCHQW7SS.js" />
+    <link rel="modulepreload" href="assets/app/chunks/chunk-6ZUZPAOJ.js" />
     <link rel="modulepreload" href="assets/app/chunks/chunk-VC46IEJQ.js" />
-    <script type="module" src="assets/app/main-ZUCAA4BB.js"></script>
+    <script type="module" src="assets/app/main-YC2FVPT5.js"></script>
     <!-- /app -->
-    <title>David Palmero | Desarrollador web full stack</title>
+    <title>David Palmero · Desarrollador web full stack (React + TypeScript)</title>
     <script type="application/ld+json">
       [
         {
@@ -166,52 +167,73 @@
       <a href="#contacto" data-chapter="contacto"><span data-es="Contacto" data-en="Contact">Contacto</span></a>
     </nav>
     <main id="main">
-      <section class="hero" id="inicio" aria-labelledby="hero-title">
-        <div class="hero-copy">
-          <p class="role" data-es="Desarrollador web full stack · React + TypeScript" data-en="Full stack web developer · React + TypeScript">Desarrollador web full stack · React + TypeScript</p>
-          <h1 id="hero-title">David<br />Palmero</h1>
-          <p class="hero-proof">
-            <span data-es="En SYLTEC desde 2025" data-en="At SYLTEC since 2025">En SYLTEC desde 2025</span> · 42 Madrid ·
-            <abbr title="Ciclo Formativo de Grado Superior en Desarrollo de Aplicaciones Web">CFGS DAW</abbr>
-          </p>
-          <div class="hero-actions">
-            <a
-              class="button solid"
-              href="output/pdf/david-palmero-jara-cv-es.pdf"
-              data-cv
-              download="David-Palmero-Jara-CV.pdf"
-              ><span data-es="Descargar CV" data-en="Download CV">Descargar CV</span></a
-            ><a class="button plain" href="https://github.com/davidpalmerojara" target="_blank" rel="noreferrer">GitHub</a
-            ><a class="button plain" href="https://www.linkedin.com/in/davidpalmerojara/" target="_blank" rel="noreferrer">LinkedIn</a>
-          </div>
-          <ul class="hero-projects" aria-label="Proyectos">
-            <li>
-              <a href="#mara-vey"><strong>Mara Vey</strong><span data-es="juego de plataformas jugable" data-en="playable platform game">juego de plataformas jugable</span></a>
-            </li>
-            <li>
-              <a href="#tesela"><strong>Tesela</strong><span data-es="formato de imagen · Rust + WebAssembly" data-en="image format · Rust + WebAssembly">formato de imagen · Rust + WebAssembly</span></a>
-            </li>
-          </ul>
-        </div>
-        <figure class="hero-art" role="img" aria-label="Mara Vey en la escalera del templo, entre el arco y los pilares del juego">
-          <picture
-            ><source media="(max-width: 760px)" srcset="assets/posters/hero-9x16-540.webp 540w, assets/posters/hero-9x16.webp 1080w" sizes="100vw" />
+      <section class="hero film" id="inicio" data-film="shot1" aria-labelledby="hero-title">
+        <div class="film-stage" data-film-stage data-film-copy="stage">
+          <picture class="film-poster"
+            ><source media="(orientation: portrait)" srcset="assets/posters/shot1/frames-720m/0000.webp" width="720" height="1280" />
             <img
-              src="assets/posters/hero-16x9.webp"
-              srcset="assets/posters/hero-16x9-960.webp 960w, assets/posters/hero-16x9.webp 1920w"
+              src="assets/posters/shot1/frames-1440/0000.webp"
+              srcset="assets/posters/shot1/frames-1280/0000.webp 1280w, assets/posters/shot1/frames-1440/0000.webp 1440w"
               sizes="100vw"
-              width="1920"
-              height="1080"
+              width="1440"
+              height="810"
               fetchpriority="high"
-              alt="Mara Vey en la escalera del templo, entre el arco y los pilares del juego"
+              alt="Mara Vey en la escalera del templo, bajo el arco, en una isla flotante al atardecer"
+              data-es-alt="Mara Vey en la escalera del templo, bajo el arco, en una isla flotante al atardecer"
+              data-en-alt="Mara Vey on the temple stairs, under the arch, on a floating island at sunset"
           /></picture>
-        </figure>
-        <div class="hero-bottom">
-          <span data-es="Valladolid, España" data-en="Valladolid, Spain">Valladolid, España</span
-          ><button class="motion-toggle motion-inline" type="button" aria-pressed="false" hidden
-            ><span data-es="Ver sin animación" data-en="View without animation">Ver sin animación</span></button
-          >
+          <div class="hero-copy" data-film-copy="hero">
+            <p class="role" data-es="Desarrollador web full stack · React + TypeScript" data-en="Full stack web developer · React + TypeScript">Desarrollador web full stack · React + TypeScript</p>
+            <h1 id="hero-title">David<br />Palmero</h1>
+            <p class="hero-value"
+              data-es="Trabajo en SYLTEC, en Valladolid, en aplicaciones web y móviles que ya están en producción. Empecé a programar en 42 Madrid y me formé en el CFGS de Desarrollo de Aplicaciones Web."
+              data-en="I work at SYLTEC in Valladolid on web and mobile applications that are already in production. I started programming at 42 Madrid and trained in Web Application Development (CFGS DAW)."
+            >Trabajo en SYLTEC, en Valladolid, en aplicaciones web y móviles que ya están en producción. Empecé a programar en 42 Madrid y me formé en el CFGS de Desarrollo de Aplicaciones Web.</p>
+            <p class="hero-proof">
+              <span data-es="En SYLTEC desde 2025" data-en="At SYLTEC since 2025">En SYLTEC desde 2025</span> · 42 Madrid ·
+              <abbr title="Ciclo Formativo de Grado Superior en Desarrollo de Aplicaciones Web">CFGS DAW</abbr>
+            </p>
+            <div class="hero-actions">
+              <a
+                class="button solid"
+                href="output/pdf/david-palmero-jara-cv-es.pdf"
+                data-cv
+                download="David-Palmero-Jara-CV.pdf"
+                ><span data-es="Descargar CV" data-en="Download CV">Descargar CV</span></a
+              ><a class="button plain" href="mailto:davidpalmerojara@gmail.com"><span data-es="Escribirme" data-en="Email me">Escribirme</span></a
+              ><a class="button plain" href="https://github.com/davidpalmerojara" target="_blank" rel="noreferrer">GitHub</a
+              ><a class="button plain" href="https://www.linkedin.com/in/davidpalmerojara/" target="_blank" rel="noreferrer">LinkedIn</a>
+            </div>
+            <p class="hero-projects-line"
+              data-es="Fuera del trabajo hago proyectos propios: un juego que puedes jugar y un formato de imagen que puedes comparar."
+              data-en="Outside work I build my own projects: a game you can play and an image format you can compare."
+            >Fuera del trabajo hago proyectos propios: un juego que puedes jugar y un formato de imagen que puedes comparar.</p>
+            <ul class="hero-projects" aria-label="Proyectos">
+              <li>
+                <a href="#mara-vey"><strong>Mara Vey</strong><span data-es="juego web publicado · se juega aquí" data-en="published web game · playable here">juego web publicado · se juega aquí</span></a>
+              </li>
+              <li>
+                <a href="#tesela"><strong>Tesela</strong><span data-es="formato de imagen · Rust + WebAssembly" data-en="image format · Rust + WebAssembly">formato de imagen · Rust + WebAssembly</span></a>
+              </li>
+            </ul>
+          </div>
+          <div class="hero-bottom" data-film-copy="hero">
+            <span data-es="Laguna de Duero, Valladolid" data-en="Laguna de Duero, Valladolid, Spain">Laguna de Duero, Valladolid</span
+            ><button class="motion-toggle motion-inline" type="button" aria-pressed="false" hidden
+              ><span data-es="Ver sin animación" data-en="View without animation">Ver sin animación</span></button
+            >
+          </div>
         </div>
+        <div class="film-stills">
+          <figure>
+            <picture
+              ><source media="(orientation: portrait)" srcset="assets/posters/shot1/frames-720m/0108.webp" width="720" height="1280" />
+              <img src="assets/posters/shot1/frames-1280/0216.webp" width="1280" height="720" loading="lazy" decoding="async" alt="" />
+            </picture>
+            <figcaption data-es="Mara baja la escalera del templo y salta al vacío; cae entre las nubes hasta la selva del primer mundo de Mara Vey." data-en="Mara walks down the temple stairs and leaps into the void, falling through the clouds into the jungle of Mara Vey’s first world.">Mara baja la escalera del templo y salta al vacío; cae entre las nubes hasta la selva del primer mundo de Mara Vey.</figcaption>
+          </figure>
+        </div>
+        <p class="sr-only" data-es="Mara baja la escalera del templo y salta al vacío; cae entre las nubes hasta la selva del primer mundo de Mara Vey." data-en="Mara walks down the temple stairs and leaps into the void, falling through the clouds into the jungle of Mara Vey’s first world.">Mara baja la escalera del templo y salta al vacío; cae entre las nubes hasta la selva del primer mundo de Mara Vey.</p>
       </section>
       <section
         id="mara-vey"
@@ -228,12 +250,15 @@
             </picture>
             <canvas tabindex="-1" aria-label="Mara Vey" aria-describedby="mara-demo-controls"></canvas>
             <div class="mara-demo-intro">
-              <h2 data-es="El umbral de la selva" data-en="The Jungle Threshold">El umbral de la selva</h2>
-              <p data-es="Cruza las ruinas y llega al tótem." data-en="Cross the ruins and reach the totem.">Cruza las ruinas y llega al tótem.</p>
-              <button class="button light" type="button" data-demo-start hidden>
-                <span data-es="Tomar el control" data-en="Take control">Tomar el control</span>
-                <span data-es="Continuar la prueba" data-en="Resume the trial">Continuar la prueba</span>
-              </button>
+              <h2 data-es="Este nivel se juega de verdad" data-en="This level is really playable">Este nivel se juega de verdad</h2>
+              <p data-es="Un tramo de Mara Vey con el motor del propio juego. Llega al tótem del sol." data-en="A stretch of Mara Vey running on the game’s own engine. Reach the sun totem.">Un tramo de Mara Vey con el motor del propio juego. Llega al tótem del sol.</p>
+              <div class="mara-demo-choice">
+                <button class="button light" type="button" data-demo-start hidden>
+                  <span data-es="Jugar el nivel (15–20 s)" data-en="Play the level (15–20 s)">Jugar el nivel (15–20 s)</span>
+                  <span data-es="Continuar la prueba" data-en="Resume the trial">Continuar la prueba</span>
+                </button>
+                <a class="button plain demo-continue" href="#p-mara-vey"><span data-es="Seguir la historia ↓" data-en="Keep scrolling ↓">Seguir la historia ↓</span></a>
+              </div>
               <p class="mara-demo-loading" role="status" data-es="Cargando el nivel…" data-en="Loading the level…">Cargando el nivel…</p>
               <a class="button light mara-demo-unavailable" href="https://mara.davidpalmero.dev/">
                 <span data-es="Abrir el juego completo" data-en="Open the full game">Abrir el juego completo</span>
@@ -261,21 +286,33 @@
           </div>
         </div>
         <div class="mara-heading section-pad" id="p-mara-vey">
-          <div><h2 id="mara-title">Mara Vey</h2></div>
-          <p class="project-line">
-            <span
-              data-es="Un juego de plataformas en 2.5D hecho con three.js, en unas ruinas en la selva. Se juega en el navegador y en el móvil."
-              data-en="A 2.5D platformer built with three.js, set in jungle ruins. It runs in the browser, on phones too."
-              >Un juego de plataformas en 2.5D hecho con three.js, en unas ruinas en la selva. Se juega en el navegador y en el móvil.</span
-            >
-          </p>
-          <p class="project-role">
-            <span
-              data-es="Mi papel: marqué la dirección y las prioridades, elegí entre propuestas y probé el juego en el móvil. Los agentes de Claude Code escribieron las especificaciones y el código, y generaron los modelos 3D, el audio y las herramientas de QA."
-              data-en="My role: I set the direction and priorities, chose between proposals and playtested on my phone. Claude Code agents wrote the specifications and code, and generated the 3D models, audio and QA tools."
-              >Mi papel: marqué la dirección y las prioridades, elegí entre propuestas y probé el juego en el móvil. Los agentes de Claude Code escribieron las especificaciones y el código, y generaron los modelos 3D, el audio y las herramientas de QA.</span
-            >
-          </p>
+          <div>
+            <h2 id="mara-title" data-es="Mara Vey y las Piedras del Sol" data-en="Mara Vey and the Lost Sunstones">Mara Vey y las Piedras del Sol</h2>
+            <p class="project-meta" data-es="Juego web · 2026 · publicado" data-en="Web game · 2026 · out now">Juego web · 2026 · publicado</p>
+          </div>
+          <div class="project-text">
+            <p class="project-line">
+              <span
+                data-es="Un juego de plataformas en 2.5D hecho con three.js, en unas ruinas en la selva. Se juega en el navegador y en el móvil. El primer mundo, The Jade Coast, ya se puede jugar."
+                data-en="A 2.5D platformer built with three.js, set in jungle ruins. It runs in the browser, on phones too. The first world, The Jade Coast, is playable now."
+                >Un juego de plataformas en 2.5D hecho con three.js, en unas ruinas en la selva. Se juega en el navegador y en el móvil. El primer mundo, The Jade Coast, ya se puede jugar.</span
+              >
+            </p>
+            <p class="project-role">
+              <span
+                data-es="Mi papel: marqué la dirección y las prioridades, elegí entre propuestas y probé el juego en el móvil. Mis notas de juego guiaron las correcciones."
+                data-en="My role: I set the direction and priorities, chose between proposals and playtested on my phone. My playtest notes guided the fixes."
+                >Mi papel: marqué la dirección y las prioridades, elegí entre propuestas y probé el juego en el móvil. Mis notas de juego guiaron las correcciones.</span
+              >
+            </p>
+            <p class="project-role">
+              <span
+                data-es="Los agentes de Claude Code escribieron las especificaciones y el código, y generaron los modelos 3D, el audio y las herramientas de QA."
+                data-en="Claude Code agents wrote the specifications and code, and generated the 3D models, audio and QA tools."
+                >Los agentes de Claude Code escribieron las especificaciones y el código, y generaron los modelos 3D, el audio y las herramientas de QA.</span
+              >
+            </p>
+          </div>
         </div>
         <div class="project-foot section-pad">
           <p>Three.js · Web Audio · PWA</p>
@@ -294,28 +331,33 @@
           </div>
         </div>
       </section>
-      <div class="liana-track" aria-hidden="true"></div>
-      <section
-        class="cinema"
-        id="proyeccion"
-        aria-labelledby="cinema-title"
-      >
-        <div class="cinema-sticky">
-          <div class="cinema-copy">
-            <h2 id="cinema-title" data-es="Del arco al mosaico" data-en="From arch to mosaic">Del arco al mosaico</h2>
-            <p data-beat="foto" data-es="Mara llega al arco esmaltado, saca la cámara y dispara." data-en="Mara reaches the glazed arch, takes out her camera and shoots.">Mara llega al arco esmaltado, saca la cámara y dispara.</p>
-            <p data-beat="visor" data-es="La foto, en la pantalla de su cámara." data-en="The photo, on her camera’s screen.">La foto, en la pantalla de su cámara.</p>
-            <p data-beat="mosaico" data-es="La toma se divide en bloques. Tesela usa los bloques vecinos para predecir el siguiente y guarda la diferencia para reconstruirlo." data-en="The photograph is split into blocks. Tesela predicts each block from its neighbours and stores the difference needed to reconstruct it.">La toma se divide en bloques. Tesela usa los bloques vecinos para predecir el siguiente y guarda la diferencia para reconstruirlo.</p>
-            <button class="cinema-play" type="button" hidden data-es="Reproducir transformación" data-en="Play transformation">Reproducir transformación</button>
+      <section class="film film-tesela" id="proyeccion" data-film="shot2" aria-labelledby="film-tesela-title">
+        <div class="film-stage" data-film-stage>
+          <picture class="film-poster"
+            ><img src="assets/posters/shot2/frames-1440/0000.webp" width="1440" height="810" loading="lazy" decoding="async" alt=""
+          /></picture>
+          <div class="film-panel" data-film-copy="tesela">
+            <p class="film-kicker">02 · Tesela</p>
+            <h2 id="film-tesela-title">Tesela</h2>
+            <p data-es="Un formato de imagen escrito desde cero en Rust que se ve en cualquier navegador gracias a WebAssembly." data-en="An image format written from scratch in Rust that works in any browser through WebAssembly.">Un formato de imagen escrito desde cero en Rust que se ve en cualquier navegador gracias a WebAssembly.</p>
+            <p class="film-note" data-film-copy="note" data-es="Ilustración: el reparto de bloques no es el del codificador." data-en="Illustration: the block layout is not the encoder’s.">Ilustración: el reparto de bloques no es el del codificador.</p>
           </div>
-          <figure class="cinema-visual">
-            <span class="viewfinder-text" aria-hidden="true">1/250 · f8</span>
-            <div class="cinema-stills">
-              <img src="assets/posters/tesela-16x9-960.webp" height="540" width="960" fetchpriority="low" alt="Mara en la plataforma de Tesela, ante el arco esmaltado y el estanque" loading="lazy" />
-              <img src="assets/posters/tesela-photo.webp" height="1000" width="1500" alt="La foto de Mara: el arco esmaltado de Tesela sobre el estanque" loading="lazy" />
-            </div>
+        </div>
+        <div class="film-stills">
+          <figure>
+            <img src="assets/posters/shot2/frames-1440/0090.webp" width="1440" height="810" loading="lazy" decoding="async"
+              alt="Mara baja por la liana hacia la isla de Tesela, al atardecer" data-es-alt="Mara baja por la liana hacia la isla de Tesela, al atardecer" data-en-alt="Mara climbs down the liana towards the Tesela island, at sunset" />
+          </figure>
+          <figure>
+            <img src="assets/posters/shot2/frames-1440/0330.webp" width="1440" height="810" loading="lazy" decoding="async"
+              alt="Mara, de espaldas, fotografía el arco esmaltado junto al estanque" data-es-alt="Mara, de espaldas, fotografía el arco esmaltado junto al estanque" data-en-alt="Mara, seen from behind, photographs the glazed arch by the pool" />
+          </figure>
+          <figure>
+            <img src="assets/posters/shot2/frames-1440/0414.webp" width="1440" height="810" loading="lazy" decoding="async"
+              alt="La foto del arco se levanta en teselas de cerámica" data-es-alt="La foto del arco se levanta en teselas de cerámica" data-en-alt="The photo of the arch lifts into ceramic tiles" />
           </figure>
         </div>
+        <p class="sr-only" data-es="Mara baja por la liana hasta la isla de Tesela, fotografía el arco esmaltado y la foto se divide en teselas: es la imagen del comparador de abajo." data-en="Mara climbs down the liana to the Tesela island, photographs the glazed arch, and the photo splits into tiles: it is the image in the comparator below.">Mara baja por la liana hasta la isla de Tesela, fotografía el arco esmaltado y la foto se divide en teselas: es la imagen del comparador de abajo.</p>
       </section>
       <section
         id="tesela"
@@ -323,7 +365,7 @@
         aria-labelledby="tesela-title"
       >
         <div class="tesela-copy" id="p-tesela">
-          <h2 id="tesela-title">Tesela</h2>
+          <h2 id="tesela-title" data-es="Tesela frente a WebP" data-en="Tesela vs WebP">Tesela frente a WebP</h2>
           <p class="project-line">
             <span
               data-es="Un formato de imagen experimental. Rust por dentro, WebAssembly en el navegador."
@@ -474,13 +516,6 @@
               <li>
                 <span data-es="Del análisis al despliegue y el mantenimiento." data-en="From analysis to deployment and maintenance.">Del análisis al despliegue y el mantenimiento.</span>
               </li>
-              <li>
-                <span
-                  data-es="Prácticas de febrero a junio de 2025; después, contrato formativo y ahora indefinido."
-                  data-en="Internship from February to June 2025; then a training contract, now permanent."
-                  >Prácticas de febrero a junio de 2025; después, contrato formativo y ahora indefinido.</span
-                >
-              </li>
             </ul>
             <p class="primary-tech">React &amp; TypeScript</p>
             <p class="other-tech">
@@ -539,6 +574,7 @@
             <h2 id="contact">
               <span data-es="¿Hablamos?" data-en="Shall we talk?">¿Hablamos?</span>
             </h2>
+            <p class="contact-line" data-es="Busco un puesto full stack; abierto a remoto, híbrido o presencial. Escríbeme o descarga el CV." data-en="I am looking for a full stack role, open to remote, hybrid or on-site. Email me or download my CV.">Busco un puesto full stack; abierto a remoto, híbrido o presencial. Escríbeme o descarga el CV.</p>
             <a class="email" href="mailto:davidpalmerojara@gmail.com"
               >davidpalmerojara@gmail.com</a
             ><button class="copy-email" type="button" hidden>

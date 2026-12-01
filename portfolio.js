@@ -52,31 +52,17 @@
     all("[data-cv]").forEach((el) => {
       el.href = `output/pdf/david-palmero-jara-cv-${lang}.pdf`;
     });
-    const alt = query(".hero-art img");
-    query('.hero-art')?.setAttribute('aria-label', say(
-      'Mara Vey en la escalera del templo, entre el arco y los pilares del juego',
-      'Mara Vey on the temple stairs, between the game’s arch and pillars',
-    ));
+    // Images with both alts in the markup (the film's posters and stills).
+    all("[data-es-alt][data-en-alt]").forEach((img) => {
+      img.alt = img.dataset[`${lang}Alt`];
+    });
     query('.experience-art')?.setAttribute('aria-label', say(
       'Mara Vey trabaja con un portátil en su taller entre las ruinas, de noche',
       'Mara Vey working on a laptop in her workshop among the ruins, at night',
     ));
-    if (alt)
-      alt.alt = say(
-        "Mara Vey en la escalera del templo, entre el arco y los pilares del juego",
-        "Mara Vey on the temple stairs, between the game’s arch and pillars",
-      );
-    all(".cinema-stills img + img").forEach((img) => {
-      img.alt = say(
-        "La foto de Mara: el arco esmaltado de Tesela sobre el estanque",
-        "Mara’s photo: Tesela’s glazed arch over the pool",
-      );
-    });
     const stagePoster = query("[data-demo-stage] > picture img");
     if (stagePoster) stagePoster.alt = say("Mara bajo un arco al inicio del Umbral de la selva", "Mara under an arch at the start of the Jungle Threshold");
-    const teselaPoster = query(".cinema-stills img");
-    if (teselaPoster) teselaPoster.alt = say("Mara en la plataforma de Tesela, ante el arco esmaltado y el estanque", "Mara on the Tesela platform, by the glazed arch and the pool");
-    if (query(".cinema-home")) document.title = say("David Palmero | Desarrollador web full stack", "David Palmero | Full stack web developer");
+    if (query(".cinema-home")) document.title = say("David Palmero · Desarrollador web full stack (React + TypeScript)", "David Palmero · Full stack web developer (React + TypeScript)");
     store.set("portfolio-language", lang);
     syncLanguageUrl();
     document.dispatchEvent(new CustomEvent("portfolio-language", { detail: { lang } }));

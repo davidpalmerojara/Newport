@@ -1,1 +1,0 @@
-import{a as t}from"./chunk-PL7SZLS4.js";import"./chunk-VF472BI5.js";import"./chunk-VC46IEJQ.js";var e=null,o={id:"comparador",async load(){e=await t().catch(()=>null)},enter(r,{jump:a}){e&&(a&&e.setMode("equalSize"),e.activate())},update(){return!1},exit(){},dispose(){e?.destroy(),e=null}};export{o as default};

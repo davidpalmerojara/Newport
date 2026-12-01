@@ -1,4 +1,4 @@
-# Arquitectura de la portada (fase 1)
+# Arquitectura de la portada
 
 Lo que hay debajo de la aventura de Mara en `index.html`. Los contratos y el reparto de carpetas están en
 [AVENTURA.md](AVENTURA.md); aquí se explica cómo está construido el núcleo y cómo se trabaja con él.
@@ -6,17 +6,37 @@ Lo que hay debajo de la aventura de Mara en `index.html`. Los contratos y el rep
 ## Resumen
 
 - **Una página HTML indexable.** Todo el contenido profesional es HTML (`index.html`) y se lee sin JS, sin WebGL y con
-  movimiento reducido. El JS solo añade la aventura encima.
+  movimiento reducido. El JS solo añade la película y los momentos vivos encima.
+- **La historia es una película prerrenderizada** (`docs/DIRECCION.md`). Los planos son secuencias de fotogramas WebP
+  (`assets/posters/shotN/`) que se recorren con el scroll en un `<canvas>` 2D (`src/film`). Sin WebGL y sin three.js.
+  Solo el juego (opcional) y el comparador de Tesela son vivos; el taller y el cierre siguen en 3D hasta que lleguen
+  P09–P12, detrás de la misma interfaz de escena.
 - **Un paquete.** `production/bundle.mjs` compila `src/core/main.js` con esbuild (ESM + `splitting`) en `assets/app/`.
-  La entrada pesa ~12 KB; three.js, cada escena y los adaptadores son trozos aparte que se cargan cuando hacen falta.
-  Todas las escenas comparten el mismo trozo de three.js.
-- **Un director, un bucle.** `src/core/director.js` decide la escena activa, quién tiene la cámara y quién la entrada.
-  Hay un solo `requestAnimationFrame` y duerme cuando ninguna escena pide fotogramas.
-- **Un renderer.** `src/core/renderer.js` crea el único `WebGLRenderer` de la página (al primer uso). Las escenas dibujan
-  con él y copian el resultado a las superficies visibles (ver «Superficies»). Excepción temporal: el nivel precompilado.
-- **Sin pantalla de carga.** El cartel (`assets/plates/mara-stairs-*.webp`) se ve en el primer pintado; la escena 3D se
-  pide tras `load` + `requestIdleCallback` y se funde sobre el cartel. Las escenas siguientes se precargan cuando su
-  tramo está a menos de 1,5 pantallas y el visitante ya se ha movido.
+  La entrada pesa ~16 KB; la película, cada escena viva, three.js y el juego son trozos aparte que se cargan cuando
+  hacen falta. three.js no se pide hasta que el visitante pulsa «Jugar el nivel» o se acerca al taller.
+- **Un director, un bucle.** `src/core/director.js` decide la escena activa (un plano de película o una escena viva),
+  quién tiene la cámara y quién la entrada. Hay un solo `requestAnimationFrame` y duerme cuando nadie pide fotogramas.
+- **Sin pantalla de carga.** El fotograma 0 de P01 es el cartel (LCP) y está en el HTML; los fotogramas se piden después
+  del primer pintado.
+
+## Película (`src/film`)
+
+- `shots.js`: los planos de cada toma (rangos de fotogramas y vh de scroll por plano). Son los valores por defecto con
+  los que se maqueta la página; al llegar `shotN.json` se sustituyen por los suyos (`applyManifest`: claves `pNN` /
+  `pNN_parte`, `scroll_vh`, `sets`; `shot1.json` usa `loop` y `action_end`). Una toma nueva (P09–P12) es una entrada
+  más aquí, su sección en `index.html` y sus tramos en `beats.js`.
+- `player.js`: elige un conjunto por visita (retrato → `720m`; si no, `1440` o `1280` según ancho × DPR, `downlink` y
+  `deviceMemory`), pide primero los fotogramas cercanos a la posición y un esqueleto de 1 de cada 8, suelta los lejanos,
+  dibuja el más cercano que haya llegado mientras falta el exacto (nunca un hueco: debajo está el cartel) y sigue al
+  scroll con amortiguación crítica (k ≈ 12 s⁻¹). P01 empieza con un bucle de reposo (ida y vuelta) en sus primeros 10vh,
+  solo si se ve y la pestaña está activa.
+- `scene.js`: cada toma es una escena del director (`load/enter/update/exit`); sus planos son tramos consecutivos de
+  `beats.js`. También funde el texto de cada plano (`[data-film-copy]`, ventanas en `shots.js`).
+- **Movimiento reducido, Save-Data (o 2g/3g), «Ver sin animación» y sin JS:** no se pide ningún fotograma de película;
+  cada plano es una imagen fija (`.film-stills`, `loading="lazy"`) con su texto.
+- **Relevo P07 → P08:** el último fotograma de P07 es `mara-foto` a *cover*. La escena `comparador` coloca el
+  `.tc-stage` del comparador exactamente sobre la foto de ese fotograma y lo encoge (FLIP) hasta su tarjeta mientras
+  entra el papel (`html[data-handover]`).
 
 ## Archivos
 
@@ -61,20 +81,21 @@ Ya no carga escenas, no muestra la pantalla de carga y no contiene la demo antig
 
 | Tramo | Escena | Sección (reposo) | Estado(s) |
 | --- | --- | --- | --- |
-| `hero` | hero | `#inicio` (arriba) | `hero.intro` → `hero.explore` |
-| `caida` | caida | — | `caida` |
-| `nivel` | nivel | `#mara-vey` (escenario arriba) | `nivel.listo`, `nivel.jugando` ⇄ `nivel.pausa`, `nivel.ganado`, `nivel.saltado` |
-| `liana` | liana | — | `liana` |
-| `tesela-foto` | tesela-foto | `#proyeccion` | `tesela.llegada` → `tesela.foto` |
-| `visor` | visor | — | `visor` |
-| `mosaico` | mosaico | — | `mosaico` |
-| `comparador` | comparador (HTML: `src/tesela/comparator.js`; mantiene el último fotograma del mosaico) | `#tesela` | `comparador` |
-| `pantalla` | pantalla (efecto artístico: imagen → teselas → pantalla del portátil → diorama del taller) | `#pantalla` | `pantalla` |
-| `taller` | taller (diorama del taller, Mara teclea) | `#experiencia` | `taller` |
-| `cierre` | cierre (scrub: cierra el portátil, se levanta, sale; diorama de cierre bajo el arco) | `#contacto` (final del paseo) | `taller.cerrar` → `cierre` |
+| `hero` | película `shot1`, P01 | `#inicio` (arriba) | `hero.intro` (bucle) → `hero.explore` |
+| `caida` | película `shot1`, P02 | — | `caida` |
+| `nivel` | — (fotograma fijo y tarjeta; el juego vivo solo con «Jugar») | `#mara-vey` | `nivel.listo`, `nivel.jugando` ⇄ `nivel.pausa`, `nivel.ganado`, `nivel.saltado` |
+| `ficha` | — (HTML) | — | `nivel.ficha` |
+| `liana` | película `shot2`, P05 | `#proyeccion` | `liana` |
+| `tesela-foto` | película `shot2`, P06 | — | `tesela.llegada` → `tesela.foto` |
+| `visor` | película `shot2`, P07 (empuje) | — | `visor` |
+| `mosaico` | película `shot2`, P07 (teselas y reposo) | — | `mosaico` |
+| `comparador` | comparador (HTML vivo; relevo FLIP desde el último fotograma) | `#tesela` | `comparador` |
+| `pantalla` | pantalla (3D vivo hasta P09) | `#pantalla` | `pantalla` |
+| `taller` | taller (3D vivo hasta P10) | `#experiencia` | `taller` |
+| `cierre` | cierre (3D vivo hasta P11–P12) | `#contacto` | `taller.cerrar` → `cierre` |
 
-El CSS solo añade espacio de scroll mientras la aventura está activa (`html.adventure`): la banda `.nivel-track`
-(55 svh con el nivel fijado, para jugar sin que un poco de scroll lo interrumpa) y el capítulo alto `.cinema`. Con la
+El CSS solo añade espacio de scroll mientras la aventura está activa (`html.adventure`): cada toma fija su escenario
+bajo la cabecera durante sus vh (`--film-scroll`, el mismo total que `shotN.json`) y la banda `.nivel-track`. Con la
 aventura apagada (`html.motion-paused`) la página vuelve a su altura natural.
 
 **El scroll es nativo.** Rueda, trackpad, táctil y teclado mueven la página; el director solo lee `scrollY`. Lo suaviza
@@ -111,11 +132,11 @@ WebGL para el diorama y se pueden componer momentos que atraviesan secciones sin
 
 ## Movimiento reducido y fallos
 
-- `prefers-reduced-motion` arranca con la aventura apagada. El botón de la cabecera («Ver sin animación» /
-  «Ver con animación», en móvil dentro del héroe) cambia entre la aventura y los fotogramas fijos, y la elección se
-  guarda (`localStorage dp-motion`). El nivel se puede jugar en ambos modos con «Tomar el control».
-- Sin WebGL, o si se pierde el contexto, la página pasa a fotogramas fijos sin tocar la preferencia guardada
-  (`<html data-app="webgl-unavailable">`).
+- `prefers-reduced-motion` y Save-Data (o 2g/3g) arrancan con la aventura apagada. El botón «Ver sin animación»
+  (estado en `aria-pressed`) cambia entre la película y los fotogramas fijos, y la elección se guarda
+  (`localStorage dp-motion`). El nivel se puede jugar en ambos modos con «Jugar el nivel».
+- Sin WebGL, o si se pierde el contexto, la película sigue (es 2D); las escenas 3D que quedan conservan su imagen fija
+  y el nivel ofrece el juego completo (`<html data-webgl="off">`). three.js no se descarga.
 - Sin JS: el HTML se lee entero; los anclajes funcionan de forma nativa.
 
 ## Cómo añadir una escena

@@ -11,21 +11,25 @@ import { createTimeline } from './timeline.js';
 import { createStateMachine } from './state.js';
 import { createInput } from './input.js';
 import { createDirector } from './director.js';
-import { TRACKS, measureLayout, sectionFor } from './beats.js';
+import { TRACKS, level, measureLayout, sectionFor } from './beats.js';
 import { adventureWanted, applyAdventureClass, bindMotionToggle, reducedMotion } from './motion.js';
 
+// The story shots are pre-rendered (src/film, 2D canvas: no three.js, no WebGL).
+// Only the live 3D scenes that remain need WebGL; they are imported, three.js
+// with them, when the visitor gets near and the browser can run them.
+const film = id => () => import('../film/scene.js').then(({ filmScene }) => ({ default: filmScene(id) }));
+const live = load => () => {
+  if (webglAvailable()) return load();
+  document.documentElement.dataset.webgl = 'off';
+  return Promise.reject(new Error('WebGL unavailable'));
+};
 const SCENES = {
-  hero: () => import('../scenes/hero.js'),
-  caida: () => import('../scenes/caida.js'),
-  nivel: () => import('../scenes/nivel.js'),
-  liana: () => import('../scenes/liana.js'),
-  'tesela-foto': () => import('../scenes/tesela-foto.js'),
-  visor: () => import('../scenes/visor.js'),
-  mosaico: () => import('../scenes/mosaico.js'),
-  taller: () => import('../scenes/taller.js'),
-  cierre: () => import('../scenes/cierre.js'),
+  shot1: film('shot1'),
+  shot2: film('shot2'),
   comparador: () => import('../scenes/comparador.js'),
-  pantalla: () => import('../scenes/pantalla.js'),
+  pantalla: live(() => import('../scenes/pantalla.js')),
+  taller: live(() => import('../scenes/taller.js')),
+  cierre: live(() => import('../scenes/cierre.js')),
 };
 
 const root = document.documentElement;
@@ -46,7 +50,7 @@ function webglAvailable() {
   }
   return webgl;
 }
-if (document.querySelector('#umbral-mara') && document.querySelector('#proyeccion')) boot();
+if (document.querySelector('#umbral-mara') && document.querySelector('#proyeccion [data-film-stage]')) boot();
 
 function boot() {
   root.dataset.app = 'loading';
@@ -75,16 +79,16 @@ function boot() {
       // three.js (the largest chunk) is never requested before the first contentful
       // paint, nor at all when the browser has no WebGL (QA M7).
       if (!webglAvailable()) {
-        fallBack('webgl-unavailable');
+        noWebGL();
         return (rendererPromise ??= Promise.resolve(null));
       }
       rendererPromise ??= afterFirstPaint().then(() => Promise.all([import('three'), import('./renderer.js')])).then(([three, { createSharedRenderer }]) => {
         ctx.three = three;
-        const renderer = createSharedRenderer({ onLost: () => fallBack('webgl-context-lost'), ...(probe ?? {}) });
+        const renderer = createSharedRenderer({ onLost: () => noWebGL('webgl-context-lost'), ...(probe ?? {}) });
         quality.probe(renderer?.getContext() ?? null);
         root.dataset.quality = quality.tier;
         if (!renderer || quality.tier === 'off') {
-          fallBack('webgl-unavailable');
+          noWebGL();
           return null;
         }
         ctx.renderer = renderer;
@@ -97,14 +101,13 @@ function boot() {
   ctx.director = director;
   quality.onChange(tier => { root.dataset.quality = tier; director.invalidate(); });
 
-  /** WebGL failed: still frames and full content, without changing the visitor's preference,
-   *  and no toggle to switch an adventure that cannot run (QA M7). */
-  function fallBack(reason) {
-    root.dataset.app = reason;
-    if (director.running) setAdventure(false, { persist: false });
-    else applyAdventureClass(false);
-    for (const button of document.querySelectorAll('.motion-toggle')) button.hidden = true;
+  /** No WebGL (or the context was lost): the film keeps playing (2D); the live
+   *  3D moments that remain keep their still frames and the level offers the
+   *  full game instead (QA M7: no three.js, no models). */
+  function noWebGL(reason = 'webgl-unavailable') {
     root.dataset.webgl = 'off';
+    root.dataset.app = reason;
+    webgl = false;
   }
 
   function currentSection() {
@@ -123,7 +126,13 @@ function boot() {
   function setAdventure(on, { persist = true } = {}) {
     const keep = currentSection();
     const wasOn = director.running;
-    if (!on && wasOn) director.stop();
+    if (!on && wasOn) {
+      director.stop();
+      // The film's copy fades are inline styles: the still page shows all its text.
+      for (const el of document.querySelectorAll('[data-film-copy]')) {
+        for (const property of ['opacity', 'translate', 'visibility']) el.style.removeProperty(property);
+      }
+    }
     applyAdventureClass(on);
     if (on && !wasOn) {
       director.start();
@@ -217,14 +226,16 @@ function boot() {
       get tier() { return quality.tier; },
       get gpu() { return quality.gpu; },
       ranges: () => timeline.tracks.map(track => [track.id, ...timeline.range(track).map(Math.round)]),
+      /** Film shots: { shot: { set, frame, plan } } once each has loaded. */
+      films: () => Object.fromEntries(Object.entries(window.__films ?? {}).map(([id, f]) => [id, { set: f.set, frame: f.frame, drawn: Number(f.canvas.dataset.frame ?? -1), plan: f.plan }])),
     }),
   });
 
   // Chapter indicator (also navigation): which part of the story we are in.
   const chapters = document.querySelector('.chapters');
   const CHAPTER = state => (/^(hero|caida)/.test(state) ? 'inicio'
-    : /^(nivel|liana)/.test(state) ? 'mara-vey'
-    : /^(tesela|visor|mosaico|comparador|pantalla)/.test(state) ? 'tesela'
+    : /^nivel/.test(state) ? 'mara-vey'
+    : /^(liana|tesela|visor|mosaico|comparador|pantalla)/.test(state) ? 'tesela'
     : state === 'taller' ? 'experiencia' : 'contacto');
   document.addEventListener('adventure:state', ({ detail }) => {
     if (!chapters || !detail.state) return;
@@ -234,12 +245,11 @@ function boot() {
   const syncChapters = () => { if (chapters) chapters.hidden = !root.classList.contains('adventure'); };
   new MutationObserver(syncChapters).observe(root, { attributes: true, attributeFilter: ['class'] });
 
-  // Reduced motion / stored preference: no WebGL probe, no three.js, no models.
-  const wanted = adventureWanted();
-  const on = wanted && webglAvailable();
+  // Reduced motion, Save-Data or the stored preference: still frames and text,
+  // no film frames at all. The film itself needs no WebGL.
+  const on = adventureWanted() && 'IntersectionObserver' in window && 'ResizeObserver' in window;
   applyAdventureClass(on);
   root.dataset.app = on ? 'adventure' : 'still';
-  if (wanted && !on) fallBack('webgl-unavailable');
   syncChapters();
   if (!on) return;
   const hashId = decodeURIComponent(location.hash.slice(1));
