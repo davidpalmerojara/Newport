@@ -43,7 +43,8 @@ PHOTO = W.ROOT / 'assets/tesela-compare/mara-foto/original.webp'
 # the closing island sits along Mara's P11 heading, across the void (P11 ends at workspace (2.65, -1.77), yaw 0.97)
 HEAD = Vector((math.sin(.97), -math.cos(.97), 0))
 UNDER_ARCH = Vector((0, .65, .02))                                    # closing anchor MARA_under_arch (Blender)
-O = Vector((2.65, -1.77, 0)) + HEAD * 9.5 - UNDER_ARCH                # closing island offset
+O = Vector((2.65, -1.77, 0)) + HEAD * 5.55 - UNDER_ARCH               # closing island offset (shot3-marks.json)
+PLANK = (Vector((2.65, -1.77, 0)) + HEAD * .25, Vector((2.65, -1.77, 0)) + HEAD * 2.85)   # over the 2.2 m gap
 
 
 def b(v3):

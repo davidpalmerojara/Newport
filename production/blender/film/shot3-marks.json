@@ -1,0 +1,70 @@
+{
+ "about": "Shot 3 (P11→P12) marks for the Mara agent. three.js/glTF coordinates (metres, +Y up), relative to the workspace diorama origin. Blender equivalents: (x, -z, y). Produced by production/blender/film/shot3.py.",
+ "p11_walk_end_current": {
+  "position": [
+   2.65,
+   0.0,
+   1.77
+  ],
+  "yawRad": 0.97,
+  "note": "end of p11-cerrar as exported (clip frame 172 @24 fps / 215 @30)"
+ },
+ "plank": {
+  "start": [
+   2.856,
+   0.0,
+   1.911
+  ],
+  "end": [
+   5.001,
+   0.0,
+   3.381
+  ],
+  "width": 0.45,
+  "topY": 0.0,
+  "note": "wooden plank over a 2.2 m gap, straight along yaw 0.97"
+ },
+ "closing_island_offset": [
+  7.228,
+  0.0,
+  5.557
+ ],
+ "MARA_under_arch": [
+  7.228,
+  0.02,
+  4.907
+ ],
+ "p12_saludo_start": {
+  "position": [
+   7.228,
+   0.02,
+   4.907
+  ],
+  "yawRad": 0.97,
+  "note": "p12-saludo frame 0 (closing-island local (0, 0.02, -0.65)) placed with closing_island_offset; same heading as the walk"
+ },
+ "extra_walk_m": 5.55,
+ "path": [
+  [
+   2.65,
+   0.0,
+   1.77
+  ],
+  [
+   3.021,
+   0.0,
+   2.024
+  ],
+  [
+   4.836,
+   0.0,
+   3.268
+  ],
+  [
+   7.228,
+   0.02,
+   4.907
+  ]
+ ],
+ "path_note": "On the closing island the walk comes from behind the arch (local z -2.29 → -0.65), passes through the opening and stops under it facing yaw 0.97; then p12-saludo turns her to the visitor. Obstacles near the path: none closer than ~1.2 m (heliconia at local (-2.9, 0, -1.25))."
+}
