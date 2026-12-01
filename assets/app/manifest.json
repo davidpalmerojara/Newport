@@ -1,5 +1,5 @@
 {
-  "entry": "assets/app/main-OPJTG7MH.js",
+  "entry": "assets/app/main-23ZH7QYS.js",
   "preload": [
     "assets/app/chunks/chunk-KVOIAAJL.js",
     "assets/app/chunks/chunk-GGUC5FOJ.js",
@@ -23,7 +23,7 @@
       ]
     },
     {
-      "file": "assets/app/main-OPJTG7MH.js",
+      "file": "assets/app/main-23ZH7QYS.js",
       "bytes": 11586,
       "imports": [
         "assets/app/chunks/chunk-KVOIAAJL.js",
@@ -62,8 +62,8 @@
       ]
     },
     {
-      "file": "assets/app/chunks/comparador-U27NEUEL.js",
-      "bytes": 1787,
+      "file": "assets/app/chunks/comparador-ZFGKLR7C.js",
+      "bytes": 1795,
       "imports": [
         "assets/app/chunks/chunk-GPRVVYBF.js",
         "assets/app/chunks/chunk-GGUC5FOJ.js",

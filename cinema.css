@@ -1450,6 +1450,7 @@ html[data-handover="cover"] #comparador .tc-stage {
 
 html[data-handover="cover"] #comparador :is(.tc-label, .tc-divider, .tc-zoom, .tc-flip, .tc-busy) {
   opacity: 0;
+  transition-duration: 0s;
 }
 
 /* P03 · the level is offered, not imposed: two equal choices. */
@@ -1803,3 +1804,24 @@ html:not(.adventure) .film-taller .film-poster {
 html:not(.adventure) .film-taller .exp-panel { order: 1; max-width: 44rem; margin: 0; }
 html:not(.adventure) .film-taller .film-stills { order: 2; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
 html:not(.adventure) .film-taller .contact-panel { order: 3; max-width: 44rem; margin: 0; }
+
+/* The experience fits a 720 px-high window without scrolling inside the panel. */
+.exp-panel h2 {
+  font-size: clamp(2rem, 3.4vw, 3.4rem);
+}
+
+@media (max-height: 820px) and (min-width: 761px) {
+  html.adventure .film-taller .exp-panel {
+    padding: 1rem 1.3rem;
+  }
+
+  html.adventure .exp-panel :is(p, li, dd) {
+    font-size: .875rem;
+    line-height: 1.45;
+  }
+
+  html.adventure .exp-panel .exp-facts {
+    margin: .6rem 0 .7rem;
+    padding-top: .6rem;
+  }
+}

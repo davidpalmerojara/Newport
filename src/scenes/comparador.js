@@ -12,6 +12,7 @@ import { SHOTS } from '../film/shots.js';
 
 const ease = x => 1 - (1 - x) ** 3;
 let comparator = null;
+const LAND = .45;
 let flipped = null;
 
 /** The comparator's image surface (the live stage, or the static fallback image). */
@@ -84,7 +85,9 @@ export default {
     }
   },
   update(ctx, dt, progress) {
-    flip(clamp(progress));
+    // The image lands in the first part of the stretch; the text then fades in beside it
+    // while the section scrolls on to its rest (no long empty paper).
+    flip(clamp(progress / LAND));
     return false;
   },
   exit() { clear(); },
