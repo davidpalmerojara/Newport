@@ -1,0 +1,1 @@
+{"frames": 398, "fps": 24, "p09": [0, 93], "p10_loop": [94, 141], "p11": [142, 277], "p12_wave": [278, 349], "p12_loop": [350, 397], "scroll_vh": {"p09": 80, "p10": 100, "p11": 80, "p12": 60}, "sets": {"anim": {"width": 480, "height": 270, "frames": 398, "step": 1}, "animm": {"width": 270, "height": 480, "frames": 199, "step": 2}}}

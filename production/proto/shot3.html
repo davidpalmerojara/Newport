@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planos 9–12 · Taller y contacto</title>
+<style>
+  @font-face { font-family: 'Host Grotesk'; src: url('../../assets/fonts/host-grotesk-latin.woff2') format('woff2'); font-weight: 300 800; font-display: swap; }
+  @font-face { font-family: Manrope; src: url('../../assets/fonts/manrope-latin.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+  :root { --night: #0d1215; --paper: #f1ede4; --amber: #e7a54f; --ink: #15191c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--night); color: var(--paper); font-family: Manrope, system-ui, sans-serif; }
+  /* P01 = 10vh rest + 65vh action, P02 = 70vh (DIRECCION §3.2), plus the sticky viewport */
+  .shot { position: relative; height: calc(100vh + 320vh); }  /* P09 80 + P10 100 + P11 80 + P12 60 */
+  .panel { position: absolute; left: clamp(20px, 5vw, 80px); top: 50%; transform: translateY(-50%); width: min(34vw, 30rem);
+           background: #f1ede4; color: #15191c; border-radius: 6px; padding: 28px 32px; opacity: 0; transition: opacity .24s; }
+  .panel h2 { font-family: 'Host Grotesk', Manrope, sans-serif; font-weight: 500; font-size: clamp(32px, 3.4vw, 48px); margin: .2rem 0 .8rem; letter-spacing: -.03em; }
+  .panel h3 { font-family: 'Host Grotesk', Manrope, sans-serif; font-weight: 500; margin: 0 0 .4rem; font-size: 22px; }
+  .panel p { margin: .5rem 0; font-size: 16px; line-height: 1.55; } .panel .small { font-size: 14px; opacity: .85; }
+  .eyebrow { font: 500 13px 'DM Mono', monospace; letter-spacing: .08em; text-transform: uppercase; margin: 0; }
+  .panel .cta a { color: #15191c; border-color: rgba(21,25,28,.4); }
+  @media (max-aspect-ratio: 1/1) { .panel { top: 4vh; transform: none; width: auto; right: 16px; } }
+  .note { font-size: 13px; opacity: .8; margin-top: .6rem; }
+  .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--night); }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  /* No veil: the render leaves the left 40 % as uniform dark sky for the text (DIRECCION §3.1) */
+  .copy { position: absolute; left: clamp(20px, 5.5vw, 96px); top: 50%; transform: translateY(-50%); width: min(30vw, 30rem); }
+  .role { margin: 0 0 .9rem; color: var(--amber); font-size: clamp(18px, 1.5vw, 22px); font-weight: 500; line-height: 1.45; }
+  h1 { margin: 0; font-family: 'Host Grotesk', Manrope, sans-serif; font-weight: 500; letter-spacing: -.035em; line-height: .92;
+       font-size: clamp(56px, 7vw, 112px); }
+  .value { margin: 1.2rem 0 0; font-size: clamp(16px, 1.15vw, 18px); line-height: 1.55; max-width: 34rem; }
+  .cta { display: flex; gap: 12px; margin-top: 1.6rem; flex-wrap: wrap; }
+  .cta a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 6px; font: 600 15px Manrope, sans-serif;
+           text-decoration: none; color: var(--paper); border: 1px solid rgba(241,237,228,.4); background: rgba(241,237,228,.08); }
+  .cta a.primary { background: var(--amber); color: var(--ink); border-color: var(--amber); }
+  .down { position: absolute; left: 50%; bottom: 10vh; transform: translateX(-50%); text-align: center; opacity: 0;
+          font-family: 'Host Grotesk', Manrope, sans-serif; font-size: clamp(28px, 3vw, 44px); font-weight: 500; letter-spacing: -.02em; }
+  .down small { display: block; margin-top: .4rem; font: 500 14px 'DM Mono', Manrope, monospace; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+  .rail { position: absolute; right: 18px; top: 50%; width: 2px; height: 120px; transform: translateY(-50%); background: rgba(241,237,228,.15); }
+  .rail i { display: block; width: 100%; height: 0; background: var(--amber); }
+  .info { position: absolute; right: 16px; bottom: 12px; font: 400 12px monospace; opacity: .55; }
+  .after { min-height: 70vh; display: grid; place-items: center; background: #3f7f5e; color: #eaf6ee; font-size: 18px; }
+  @media (max-aspect-ratio: 1/1) {
+    .copy { top: 10vh; transform: none; width: auto; right: 20px; }
+    .value { display: none; }
+    .cta { margin-top: 1rem; }   /* the real page puts them in a fixed 76 px strip (§3.3); the proto keeps them inline */
+  }
+</style>
+</head>
+<body>
+<section class="shot" aria-label="Mara trabaja en el taller, cierra el portátil, cruza a la isla del arco y saluda bajo la luna.">
+  <div class="stage">
+    <canvas aria-hidden="true"></canvas>
+    <article class="panel" data-panel="exp">
+      <p class="eyebrow">03 · Experiencia</p>
+      <h2>Dónde trabajo</h2>
+      <h3>SYLTEC · Valladolid</h3>
+      <p>Desarrollador web · jun. 2025 – actualidad · Contrato formativo y, después, indefinido.<br>
+         Desarrollador web (prácticas) · feb. 2025 – jun. 2025</p>
+      <p class="small">CFGS Desarrollo de Aplicaciones Web · Universae · 2023–2025<br>
+         42 Madrid · Fundación Telefónica · 2019–2023</p>
+    </article>
+    <article class="panel" data-panel="contact">
+      <p class="eyebrow">04 · Contacto</p>
+      <h2>¿Hablamos?</h2>
+      <p>Escríbeme o descarga el CV.</p>
+      <p><a href="mailto:davidpalmerojara@gmail.com">davidpalmerojara@gmail.com</a></p>
+      <div class="cta"><a class="primary" href="../../output/pdf/david-palmero-jara-cv-es.pdf">Descargar CV</a>
+        <a href="https://www.linkedin.com/in/davidpalmerojara/">LinkedIn</a><a href="https://github.com/davidpalmerojara">GitHub</a></div>
+    </article>
+    <div class="rail"><i></i></div>
+    <div class="info"></div>
+  </div>
+</section>
+<script>
+// Scroll-scrubbed pre-rendered P01 + P02. ?set=1440 (E1) | 1280 (E0) | anim (480×270 animatic); default by width.
+// ?mode=video scrubs the all-intra MP4 instead.
+const q = new URLSearchParams(location.search);
+const PORTRAIT = innerHeight > innerWidth;
+const SET = q.get('set') || (PORTRAIT ? 'animm'
+  : 'anim');
+const MODE = q.get('mode') || 'frames';
+const BASE = '../../assets/posters/shot3/';
+let LOOP = 0, ACTION_END = 1;         // P01 rest loop (ping-pong), then the action and the fall (film frames)
+const canvas = document.querySelector('canvas');
+const g = canvas.getContext('2d');
+const shot = document.querySelector('.shot');
+const rail = document.querySelector('.rail i');
+const info = document.querySelector('.info');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let COUNT = 398, frames = [], loaded = 0, video = null, last = -1;
+
+function size() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr); last = -1;
+}
+size(); addEventListener('resize', size);
+function draw(src, sw, sh) {
+  const cw = canvas.width, ch = canvas.height, k = Math.max(cw / sw, ch / sh), w = sw * k, h = sh * k;
+  // portrait: keep the island (right part of the 16:9 master) in view until the 9:16 camera exists
+  const ax = cw / ch < 1 && sw > sh ? .72 : .5;   // a 16:9 set on a portrait screen keeps the island in view
+  g.drawImage(src, (cw - w) * ax, (ch - h) * .5, w, h);
+}
+function load(i) {
+  if (frames[i]) return;
+  const img = new Image(); img.decoding = 'async';
+  img.src = `${BASE}frames-${SET}/${String(i).padStart(4, '0')}.webp`;
+  img.onload = () => { loaded++; info.textContent = loaded < COUNT ? `${Math.round(100 * loaded / COUNT)} %` : SET; last = -1; };
+  frames[i] = img;
+}
+const ready = i => frames[i] && frames[i].complete && frames[i].naturalWidth;
+function best(i) { for (let d = 0; d < COUNT; d++) for (const j of [i - d, i + d]) if (j >= 0 && j < COUNT && ready(j)) return frames[j]; return null; }
+async function start() {
+  try {
+    const m = await (await fetch(`${BASE}shot3.json`)).json();
+    const st = m.sets[SET] || {};
+    const step = st.step || 1;                       // mobile: one of every two film frames (DIRECCION §3.1)
+    COUNT = st.frames || m.frames;
+    LOOP = 0; ACTION_END = 1;
+  } catch {}
+  if (MODE === 'video') {
+    video = document.createElement('video');
+    video.src = `${BASE}shot2-1440.mp4`;
+    video.muted = true; video.playsInline = true; video.preload = 'auto';
+    video.addEventListener('seeked', () => { last = -1; });
+    return;
+  }
+  load(0);
+  const order = []; const seen = new Set();
+  for (const s of [8, 4, 2, 1]) for (let i = 0; i < COUNT; i += s) if (!seen.has(i)) { seen.add(i); order.push(i); }
+  let k = 0;
+  (function pump() { for (let n = 0; n < 8 && k < order.length; n++) load(order[k++]); if (k < order.length) setTimeout(pump, 30); })();
+}
+start();
+
+function progress() { const r = shot.getBoundingClientRect(); return Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); }
+const clamp01 = x => Math.min(1, Math.max(0, x));
+let shown = 0, prev = performance.now(), loopT = 0;
+function tick(now) {
+  const dt = Math.min(.05, (now - prev) / 1000); prev = now;
+  const p = reduced ? 0 : progress();
+  const rest = 0;
+  let want;
+  if (LOOP > 1 && p <= rest) {
+    loopT += dt * 24 / (SET === '720m' ? 2 : 1);
+    const t = loopT % (2 * (LOOP - 1));
+    want = reduced ? 0 : (t < LOOP - 1 ? t : 2 * (LOOP - 1) - t);
+    shown = want;
+  } else {
+    want = LOOP + (p - rest) / (1 - rest) * (COUNT - 1 - LOOP);
+    shown += (want - shown) * (1 - Math.exp(-dt * 12));    // critically damped follow, k ≈ 12 s⁻¹ (§5.4)
+    if (Math.abs(want - shown) < .02) shown = want;
+  }
+  const i = Math.max(0, Math.min(COUNT - 1, Math.round(shown)));
+  if (MODE === 'video') {
+    if (video && video.readyState >= 2) {
+      const t = i / 24;
+      if (Math.abs(video.currentTime - t) > .03 && !video.seeking) video.currentTime = t;
+      if (i !== last) { draw(video, video.videoWidth, video.videoHeight); last = i; }
+    }
+  } else if (i !== last) {
+    const img = ready(i) ? frames[i] : best(i);
+    if (img) { draw(img, img.naturalWidth, img.naturalHeight); if (ready(i)) last = i; }
+  }
+  // the hero block leaves between 15 % and 35 % of the action (opacity + 16 px up); "Sigue bajando" on the leaves
+  const st = SET === '720m' || SET === 'animm' ? 2 : 1;
+  const fr = shown * st;                                    // film frame
+  const exp = clamp01((fr - 80) / 10) * (1 - clamp01((fr - 150) / 8));   // P10: experience on paper
+  const con = clamp01((fr - 340) / 10);                                   // P12: after the wave
+  document.querySelector('[data-panel=exp]').style.opacity = exp;
+  document.querySelector('[data-panel=contact]').style.opacity = con;
+  const a = 0;
+
+  rail.style.height = `${p * 100}%`;
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
