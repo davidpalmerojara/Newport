@@ -128,6 +128,7 @@ async function buildDocx(lang) {
       para([run(`${c.labels.role}: `, { bold: true }), run(p.role)], { spacing: { after: 40 } }),
       para([run(p.tech, { color: ACCENT, size: 18 })]),
     ]),
+    ...(c.projectsNote ? [para([run(c.projectsNote, { color: MUTED, size: 18 })], { spacing: { before: 100 } })] : []),
 
     heading(c.labels.skills),
     ...c.skills.map((k) =>

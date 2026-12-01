@@ -3,6 +3,7 @@
 > Desarrollador frontend / full stack en Valladolid, con React y TypeScript. Desde 2025 desarrolla y mantiene aplicaciones web y móviles en SYLTEC.
 
 - [Portfolio](https://davidpalmero.dev/): experiencia, formación, CV en español e inglés y vías de contacto.
-- [Mara Vey](https://davidpalmero.dev/mara-vey.html): plataformas 2.5D para el navegador. David dirigió y probó el juego. Agentes de Claude Code construyeron el código, los modelos 3D y el audio. [Jugar](https://mara.davidpalmero.dev/).
-- [Tesela](https://davidpalmero.dev/tesela.html): formato de imagen en Rust con decodificador WebAssembly. David fijó el objetivo y las reglas de medición. Agentes de Claude Code generaron el código y los bancos de pruebas. [Comparador](https://tesela.davidpalmero.dev/).
+- [Mara Vey](https://davidpalmero.dev/mara-vey.html): plataformas 2.5D para el navegador. [Jugar](https://mara.davidpalmero.dev/).
+- [Tesela](https://davidpalmero.dev/tesela.html): formato de imagen en Rust con decodificador WebAssembly. [Comparador](https://tesela.davidpalmero.dev/).
+- Mara Vey y Tesela son proyectos propios: David los dirigió y los probó, y el código se generó con Claude Code.
 - [Créditos](https://davidpalmero.dev/credits.html): origen de los modelos, capturas, narración visual y licencias.

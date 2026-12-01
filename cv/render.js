@@ -57,7 +57,7 @@
         <p class="tech">${esc(p.tech)}</p>
       </article>`
     )
-    .join("");
+    .join("") + (c.projectsNote ? `<p class="text muted projects-note">${esc(c.projectsNote)}</p>` : "");
 
   const skills = `<dl class="skills">${c.skills
     .map((k) => `<div><dt>${esc(k.label)}</dt><dd>${esc(k.items)}</dd></div>`)

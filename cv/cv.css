@@ -135,7 +135,7 @@ h1 {
   padding: 5mm 15mm 6mm;
   display: flex;
   flex-direction: column;
-  gap: 3.6mm;
+  gap: 3.3mm;
 }
 
 .block h2 {
@@ -266,4 +266,11 @@ h3 .muted {
 
 .extra {
   color: var(--ink-2);
+}
+
+/* One line under the personal projects (how they were built). */
+.projects-note {
+  margin: 1mm 0 0;
+  font-size: 8.6pt;
+  line-height: 1.3;
 }

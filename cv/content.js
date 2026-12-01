@@ -27,7 +27,7 @@
       languages: "Idiomas",
       role: "Mi papel",
     },
-    profile: "Trabajo en SYLTEC, en Valladolid, en aplicaciones web y móviles que ya están en producción. Donde más cómodo estoy es en el frontend, aunque también trabajo en el backend y en el CMS cuando hace falta. Empecé a programar en 42 Madrid, con proyectos en C. Fuera del trabajo hago proyectos propios dirigiendo agentes de IA.",
+    profile: "Trabajo en SYLTEC, en Valladolid, en aplicaciones web y móviles que ya están en producción. Donde más cómodo estoy es en el frontend, aunque también trabajo en el backend y en el CMS cuando hace falta. Empecé a programar en 42 Madrid, con proyectos en C. Fuera del trabajo hago proyectos propios.",
     experience: [
       {
         org: "SYLTEC",
@@ -39,13 +39,14 @@
         text: "Desarrollo web y móvil, entre otros, de portales turísticos e institucionales: frontend, sitios en Drupal y WordPress, apps con Flutter y backends con Django, del análisis al despliegue y el mantenimiento.",
       },
     ],
+    projectsNote: "Proyectos propios desarrollados con Claude Code bajo mi dirección.",
     projects: [
       {
         name: "Mara Vey y las Piedras del Sol",
         meta: "Juego web · 2026 · publicado",
         url: "davidpalmero.dev/mara-vey.html",
         text: "Un juego de plataformas en 2.5D hecho con three.js, en unas ruinas en la selva. Se juega en el navegador y en el móvil.",
-        role: "lo dirigí y lo probé; agentes de Claude Code generaron el código, los modelos 3D y el audio.",
+        role: "Dirección de producto y pruebas.",
         tech: "Three.js · Web Audio · PWA",
       },
       {
@@ -53,7 +54,7 @@
         meta: "Formato de imagen · 2026 · publicado",
         url: "tesela.davidpalmero.dev",
         text: "Un formato de imagen escrito desde cero en Rust que se ve en cualquier navegador gracias a WebAssembly: un 39 % menos que WebP en fotos profesionales a igual calidad perceptual (AVIF, un 30 %).",
-        role: "puse el objetivo y las reglas de medición; agentes de Claude Code escribieron el código.",
+        role: "Dirección de producto y pruebas.",
         tech: "Rust · WebAssembly · Web Workers · Tauri",
       },
       {
@@ -61,7 +62,7 @@
         meta: "Aplicación web · 2026 · próximamente",
         url: "davidpalmero.dev/paxl.html",
         text: "Un editor visual de landing pages: montas la página con bloques, la editas con otras personas a la vez y la publicas.",
-        role: "tomé las decisiones de producto; agentes de Claude Code y Codex escribieron el código y las pruebas.",
+        role: "Dirección de producto y pruebas.",
         tech: "Next.js · TypeScript · Django · Channels",
       },
       {
@@ -69,7 +70,7 @@
         meta: "Extensión de Chrome · 2026 · aún sin publicar",
         url: "davidpalmero.dev/picklet.html",
         text: "Extensión de Chrome para capturas de QA con la URL, el navegador y los errores de consola, y web para mockups.",
-        role: "definí el producto y lo probé con webs reales; agentes de Claude Code y Codex escribieron el código.",
+        role: "Dirección de producto y pruebas.",
         tech: "TypeScript · Manifest V3 · Next.js · Supabase",
       },
     ],
@@ -105,7 +106,7 @@
       languages: "Languages",
       role: "My role",
     },
-    profile: "I work at SYLTEC in Valladolid on web and mobile applications that are already in production. I'm most comfortable on the frontend, but I also work on the backend and the CMS when it's needed. I started programming at 42 Madrid, writing C. Outside work I build my own projects by directing AI coding agents.",
+    profile: "I work at SYLTEC in Valladolid on web and mobile applications that are already in production. I'm most comfortable on the frontend, but I also work on the backend and the CMS when it's needed. I started programming at 42 Madrid, writing C. Outside work I build my own projects.",
     experience: [
       {
         org: "SYLTEC",
@@ -117,13 +118,14 @@
         text: "Web and mobile development for tourism and public-sector portals, among others: frontend, Drupal and WordPress sites, Flutter apps and Django backends, from analysis to deployment and maintenance.",
       },
     ],
+    projectsNote: "Personal projects built with Claude Code under my direction.",
     projects: [
       {
         name: "Mara Vey and the Lost Sunstones",
         meta: "Web game · 2026 · out now",
         url: "davidpalmero.dev/mara-vey.html",
         text: "A 2.5D platformer built with three.js, set in jungle ruins. It runs in the browser, on phones too.",
-        role: "I directed and playtested it; Claude Code agents generated the code, 3D models and audio following my direction.",
+        role: "Product direction and testing.",
         tech: "Three.js · Web Audio · PWA",
       },
       {
@@ -131,7 +133,7 @@
         meta: "Image format · 2026 · out now",
         url: "tesela.davidpalmero.dev",
         text: "An image format written from scratch in Rust that works in any browser through WebAssembly: 39% smaller than WebP on pro photos at equal perceptual quality (AVIF, 30%).",
-        role: "I set the goal and the measurement rules; Claude Code agents wrote the code following my direction.",
+        role: "Product direction and testing.",
         tech: "Rust · WebAssembly · Web Workers · Tauri",
       },
       {
@@ -139,7 +141,7 @@
         meta: "Web app · 2026 · coming soon",
         url: "davidpalmero.dev/paxl.html",
         text: "A visual landing-page editor: you build the page from blocks, edit it with others at the same time and publish it.",
-        role: "I made the product calls; Claude Code and Codex agents wrote the code and tests following my direction.",
+        role: "Product direction and testing.",
         tech: "Next.js · TypeScript · Django · Channels",
       },
       {
@@ -147,7 +149,7 @@
         meta: "Chrome extension · 2026 · not released yet",
         url: "davidpalmero.dev/picklet.html",
         text: "A Chrome extension for QA screenshots with the URL, the browser and the console errors, plus Picklet Studio for mockups.",
-        role: "I defined the product and tested it on real websites; Claude Code and Codex agents wrote the code following my direction.",
+        role: "Product direction and testing.",
         tech: "TypeScript · Manifest V3 · Next.js · Supabase",
       },
     ],
