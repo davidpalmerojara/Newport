@@ -34,8 +34,11 @@ export const loadPhoto = once(async ctx => {
   prop.visible = false;
   d.scene.add(prop);
   // The viewfinder frame and HUD of storyboard 10 (window 3:2 at 200–1400 × 140–940 of 1600×1000).
-  const [frameSvg, hudSvg] = await Promise.all(['frame', 'hud'].map(name =>
-    loadImage(siteUrl(`assets/posters/viewfinder/viewfinder-${name}.svg`)).catch(() => null)));
+  // (literal paths, so the build's reference check sees them)
+  const [frameSvg, hudSvg] = await Promise.all([
+    'assets/posters/viewfinder/viewfinder-frame.svg',
+    'assets/posters/viewfinder/viewfinder-hud.svg',
+  ].map(file => loadImage(siteUrl(file)).catch(() => null)));
   let screen = null;
   prop.getObjectByName('SCREEN')?.traverse(object => { if (!screen && object.isMesh) screen = object; });
   const texture = new THREE.CanvasTexture(photo);

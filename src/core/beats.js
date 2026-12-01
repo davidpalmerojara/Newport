@@ -56,7 +56,7 @@ const tallerStart = L => Math.min(Math.max(pantallaEnd(L), L.experienceTop - .75
 const cierreStart = L => Math.min(L.contactTop - .3 * L.V, L.maxScroll - 2);
 const contactTravel = L => Math.max(1, L.contactH - L.contactStickyH);
 
-/** Projection sub-ranges: photograph [0, .40], viewfinder [.40, .77], mosaic [.77, 1]. */
+/** Projection sub-ranges: photograph [0, .30], viewfinder [.30, .66], mosaic [.66, 1]. */
 export const PROJECTION = { foto: [0, .30], visor: [.30, .66], mosaico: [.66, 1] };
 const sub = ([a, b]) => (y, L) => (cinemaProgress(y, L) - a) / (b - a);
 

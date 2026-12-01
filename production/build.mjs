@@ -47,16 +47,21 @@ for (const file of runtimeFiles) await ship(file);
 
 // Every literal asset path in the shipped pages, styles and scripts (srcset
 // candidates included). Tesela images fall back to a .webp of the same name.
+// (CSS comments are skipped; the .webp beside a .tsl is optional, so it never counts as missing.)
 const referenced = new Set();
+const optional = new Set();
 for (const file of textFiles.filter(f => /\.(html|css|js|txt|webmanifest)$/.test(f))) {
-  const text = await fs.readFile(path.join(root, file), 'utf8');
+  let text = await fs.readFile(path.join(root, file), 'utf8');
+  if (file.endsWith('.css')) text = text.replace(/\/\*[\s\S]*?\*\//g, '');
   for (const [match] of text.matchAll(/assets\/[\w./-]+\.\w+/g)) {
     referenced.add(match);
-    if (match.endsWith('.tsl')) referenced.add(match.replace(/\.tsl$/, '.webp'));
+    if (match.endsWith('.tsl')) optional.add(match.replace(/\.tsl$/, '.webp'));
   }
 }
-let missing = 0;
-for (const file of referenced) if (!(await ship(file)) && !shipped.has(file)) missing++;
+for (const file of optional) await ship(file);
+const missingFiles = [];
+for (const file of referenced) if (!(await ship(file)) && !shipped.has(file)) missingFiles.push(file);
+const missing = missingFiles.length;
 
 const forbidden = ['src', 'production', 'cv', 'node_modules', 'tests', 'docs', '.research', 'tmp'];
 const entries = await fs.readdir(out);
@@ -71,4 +76,4 @@ async function size(dir) {
   return total;
 }
 const bytes = await size(out);
-console.log(`Built static site in ${out}: ${(bytes / 1048576).toFixed(1)} MB, ${shipped.size} entries${missing ? `, ${missing} referenced files not found (external or optional)` : ''}. No deployment performed.`);
+console.log(`Built static site in ${out}: ${(bytes / 1048576).toFixed(1)} MB, ${shipped.size} entries${missing ? `, ${missing} referenced files not found (external or optional: ${missingFiles.join(', ')})` : ''}. No deployment performed.`);

@@ -239,10 +239,11 @@ async function sampleContrast(page, selectors, label) {
       if (!box || box.width < 4 || box.height < 4 || box.y + box.height < 0 || box.y > (page.viewportSize().height)) continue;
       const info = await h.evaluate(el => { const cs = getComputedStyle(el); return { color: cs.color, size: parseFloat(cs.fontSize), weight: +cs.fontWeight, text: el.innerText.trim().slice(0, 30) }; });
       if (!info.text) continue;
-      await h.evaluate(el => { el.dataset.qaColor = el.style.color; el.style.setProperty('color', 'transparent', 'important'); el.style.setProperty('text-shadow', 'none', 'important'); el.querySelectorAll('*').forEach(c => c.style.setProperty('color', 'transparent', 'important')); });
+      // (transition: none — a colour transition, e.g. on .button, would otherwise still paint the text in the shot)
+      await h.evaluate(el => { el.dataset.qaColor = el.style.color; [el, ...el.querySelectorAll('*')].forEach(c => { c.style.setProperty('transition', 'none', 'important'); c.style.setProperty('color', 'transparent', 'important'); }); el.style.setProperty('text-shadow', 'none', 'important'); });
       const clip = { x: Math.max(0, box.x), y: Math.max(0, box.y), width: Math.min(box.width, page.viewportSize().width - Math.max(0, box.x)), height: Math.min(box.height, page.viewportSize().height - Math.max(0, box.y)) };
       const png = await page.screenshot({ clip, timeout: 120000 });
-      await h.evaluate(el => { el.style.removeProperty('color'); el.style.removeProperty('text-shadow'); el.querySelectorAll('*').forEach(c => c.style.removeProperty('color')); });
+      await h.evaluate(el => { el.style.removeProperty('text-shadow'); [el, ...el.querySelectorAll('*')].forEach(c => { c.style.removeProperty('color'); c.style.removeProperty('transition'); }); });
       const stats = await page.evaluate(async ({ b64, color }) => {
         const img = new Image();
         img.src = `data:image/png;base64,${b64}`;
