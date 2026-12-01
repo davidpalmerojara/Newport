@@ -11,7 +11,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--night); color: var(--paper); font-family: Manrope, system-ui, sans-serif; }
   /* P01 = 10vh rest + 65vh action, P02 = 70vh (DIRECCION §3.2), plus the sticky viewport */
-  .shot { position: relative; height: calc(100vh + 320vh); }  /* P09 80 + P10 100 + P11 80 + P12 60 */
+  .shot { position: relative; height: calc(100vh + 370vh); }  /* P09 80 + P10 100 + P11 130 + P12 60 */
   .panel { position: absolute; left: clamp(20px, 5vw, 80px); top: 50%; transform: translateY(-50%); width: min(34vw, 30rem);
            background: #f1ede4; color: #15191c; border-radius: 6px; padding: 28px 32px; opacity: 0; transition: opacity .24s; }
   .panel h2 { font-family: 'Host Grotesk', Manrope, sans-serif; font-weight: 500; font-size: clamp(32px, 3.4vw, 48px); margin: .2rem 0 .8rem; letter-spacing: -.03em; }
@@ -88,7 +88,7 @@ const shot = document.querySelector('.shot');
 const rail = document.querySelector('.rail i');
 const info = document.querySelector('.info');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let COUNT = 398, frames = [], loaded = 0, video = null, last = -1;
+let COUNT = 571, frames = [], loaded = 0, video = null, last = -1;
 
 function size() {
   const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -166,7 +166,7 @@ function tick(now) {
   const st = SET === '720m' || SET === 'animm' ? 2 : 1;
   const fr = shown * st;                                    // film frame
   const exp = clamp01((fr - 80) / 10) * (1 - clamp01((fr - 150) / 8));   // P10: experience on paper
-  const con = clamp01((fr - 340) / 10);                                   // P12: after the wave
+  const con = clamp01((fr - 500) / 10);                                   // P12: after the wave
   document.querySelector('[data-panel=exp]').style.opacity = exp;
   document.querySelector('[data-panel=contact]').style.opacity = con;
   const a = 0;
