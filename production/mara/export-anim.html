@@ -83,7 +83,7 @@ function bakeShot(def) {
 }
 
 /** Skinned glTF: Mara (scale 0.967, root motion on the node), her skeleton, the camera prop under HandR. */
-async function exportClip(name, bake) {
+async function exportClip(name, bake, extra = {}) {
   const root = new THREE.Group(); root.name = 'Mara';
   root.scale.setScalar(SCALE);
   const model = SkeletonUtils.clone(hero.scene);
@@ -96,7 +96,7 @@ async function exportClip(name, bake) {
     hand.add(prop);
   }
   const scene = new THREE.Scene(); scene.add(root);
-  const fr = bake.frames, n = fr.length, times = Float32Array.from({ length: n }, (_, i) => i / FPS);
+  const fr = extra.frames ?? bake.frames, n = fr.length, times = Float32Array.from({ length: n }, (_, i) => i / FPS);
   const rootPos = new Float32Array(n * 3), rootRot = new Float32Array(n * 4), hipsPos = new Float32Array(n * 3);
   const boneRot = bones.map(() => new Float32Array(n * 4));
   const camPos = new Float32Array(n * 3), camRot = new Float32Array(n * 4), camScl = new Float32Array(n * 3);
@@ -127,12 +127,31 @@ async function exportClip(name, bake) {
       }
     }
   }
+  const tracks_extra = [];
   const tracks = [
     new THREE.VectorKeyframeTrack('Mara.position', times, rootPos),
     new THREE.QuaternionKeyframeTrack('Mara.quaternion', times, rootRot),
     new THREE.VectorKeyframeTrack('Hips.position', times, hipsPos),
     ...bones.map((b, j) => new THREE.QuaternionKeyframeTrack(`${b.name}.quaternion`, times, boneRot[j])),
   ];
+  if (extra.laptop) {
+    // the laptop's Lid hinge (laptop.glb: Lid at (0, 0.0125, -0.105), rotation.x −0.35 open → +π/2 closed); placed at
+    // the LAPTOP anchor so its world position matches the diorama
+    const lapNode = new THREE.Group(); lapNode.name = 'Laptop'; lapNode.position.copy(extra.laptop.position);
+    const lid = new THREE.Group(); lid.name = 'Lid'; lid.position.set(0, 0.0125, -0.105);
+    lapNode.add(lid); scene.add(lapNode);
+    const lidRot = new Float32Array(n * 4), X = new THREE.Vector3(1, 0, 0), lq = new THREE.Quaternion();
+    const slot = 7 + bones.length * 4 + 8;
+    let f = 0;
+    for (let i = 0; i < n; i++) {
+      if (fr[i][slot] >= 0) f = fr[i][slot];
+      lq.setFromAxisAngle(X, -0.35 + (Math.PI / 2 + 0.35) * f);
+      lidRot.set([lq.x, lq.y, lq.z, lq.w], i * 4);
+    }
+    lid.quaternion.set(lidRot[0], lidRot[1], lidRot[2], lidRot[3]);
+    tracks_extra.push(new THREE.QuaternionKeyframeTrack('Lid.quaternion', times, lidRot));
+  }
+  tracks.push(...tracks_extra);
   if (prop) tracks.push(
     new THREE.VectorKeyframeTrack('CameraProp.position', times, camPos),
     new THREE.QuaternionKeyframeTrack('CameraProp.quaternion', times, camRot),
@@ -190,6 +209,142 @@ window.preview = (spots, W = 640, H = 360) => {
   });
   scene.remove(mara.object3d);
   return c.toDataURL('image/png');
+};
+
+// ------------------------------------------------------------------------------------------------ phase 2 (P05–P12)
+async function loadSet(name) {
+  const g = await loader.loadAsync(`../../${manifest[name].file}`);
+  g.scene.updateMatrixWorld(true);
+  const meshes = [];
+  g.scene.traverse((o) => { if (o.isMesh && !/GLOW/i.test(o.name)) meshes.push(o); });
+  const rc = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
+  const ground = (x, z) => { rc.ray.origin.set(x, 2.2, z); const h = rc.intersectObjects(meshes, false)[0]; return h ? h.point.y : NaN; };
+  const anchor = (k) => { const n = g.scene.getObjectByName(k); return n ? n.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(...manifest[name].anchors[k]); };
+  return { scene: g.scene, ground, anchor, entry: manifest[name] };
+}
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+/** frames [a, b) of a bake (seconds) */
+const cut = (bake, a, b) => bake.frames.slice(Math.round(a * FPS), Math.round(b * FPS) + 1);
+/** a seamless loop of `dur` s starting at `a`: the last `blend` s fade back into the frames before `a`, so the clip
+ *  starts (and wraps) exactly on frame a — which is also where the previous clip ended */
+function loopCut(bake, a, dur, blend = 0.5) {
+  const i0 = Math.round(a * FPS), n = Math.round(dur * FPS), nb = Math.round(blend * FPS);
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const f = bake.frames[i0 + i].slice();
+    const k = i - (n - nb);
+    if (k > 0) mix(f, bake.frames[i0 + i - n], k / nb);
+    out.push(f);
+  }
+  return out;
+}
+/** frames from `a` to `b`, fading in from frame `from` over `blend` s (continuity after a loop) */
+function blendIn(bake, a, b, fromT, blend = 0.4) {
+  const out = cut(bake, a, b), src = Math.round(fromT * FPS), nb = Math.round(blend * FPS);
+  for (let i = 0; i < Math.min(nb, out.length); i++) {
+    const f = bake.frames[src + i].slice();
+    mix(f, out[i], i / nb);
+    out[i] = f;
+  }
+  return out;
+}
+const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
+function mix(f, g, w) {          // f = lerp(f, g, w) over the frame layout (root, hips, bone quaternions; rest copied)
+  w = w * w * (3 - 2 * w);
+  for (let k = 0; k < 3; k++) f[k] += (g[k] - f[k]) * w;
+  f[3] += Math.atan2(Math.sin(g[3] - f[3]), Math.cos(g[3] - f[3])) * w;
+  for (let k = 4; k < 7; k++) f[k] += (g[k] - f[k]) * w;
+  const nb = (f.length - 7 - 10) / 4;
+  for (let j = 0, k = 7; j < nb; j++, k += 4) {
+    _qa.fromArray(f, k); _qb.fromArray(g, k); _qa.slerp(_qb, w); _qa.toArray(f, k);
+  }
+}
+
+window.exportPhase2 = async () => {
+  const out = {};
+  const put = async (name, bake, frames, extra = {}) => {
+    const r = await exportClip(name, bake, { frames, ...extra });
+    out[name] = { ...r, glb: b64(r.glb), start: Array.from(frames[0].slice(0, 4)), end: Array.from(frames[frames.length - 1].slice(0, 4)), events: [] };
+  };
+
+  // ---- Tesela island: P05 la liana → P06 la foto (one bake, cut in two: the hand-off is the same frame)
+  const tes = await loadSet('tesela');
+  const lj = await fetch('../../assets/models/liana.json').then((r) => r.json());
+  const ropeTop = tes.anchor('LIANA_anchor');
+  const rope = new THREE.CatmullRomCurve3(lj.points.map((p) => V(...p).add(ropeTop)));
+  mara.setGround(tes.ground);
+  const photo = tes.anchor('MARA_photo'), target = tes.anchor('PHOTO_target'), arch = tes.anchor('ARCH_center');
+  const ropeYaw = Math.atan2(photo.x - ropeTop.x, photo.z - ropeTop.z);      // she faces the island while she hangs
+  const photoYaw = Math.atan2(target.x - photo.x, target.z - photo.z);
+  const tBake = new Bake(mara, [
+    ['hang', { rope, startT: 0.66, yaw: ropeYaw }, 0.8],
+    ['descendLiana', { rope, speed: 1.0, cycle: 0.6, until: 1.0 }],
+    ['letGoLand', { rope }],
+    ['glance', { target: arch.clone().add(V(0, 0.8, 0)), hold: 0.5 }],
+    ['walkTo', { point: photo, speed: 1.35, face: photoYaw, settle: false }],
+    ['takeOutCamera', { reach: 0.3, dip: 0.14, lift: 0.4, settle: 0.0 }],
+    ['aimCamera', { target, raise: 0.55, steady: 0.35 }],
+    ['shoot', { review: { lower: 0.45, hold: 0.6 } }],
+  ], { from: { position: ropeTop.clone().setY(3), yaw: ropeYaw }, seed: 5, cameraProp: cameraGltf?.scene });
+  tBake.advance(60);
+  const tWalk = tBake.stepStarts[4];
+  await put('p05-liana', tBake, cut(tBake, 0, tWalk));
+  await put('p06-foto', tBake, cut(tBake, tWalk, tBake.duration));
+
+  // ---- Workspace: P09 la pantalla → P10 el taller (loop) → P11 cerrar y cruzar (one bake)
+  const ws = await loadSet('workspace');
+  const lap = (await loader.loadAsync('../../assets/models/laptop.glb')).scene;
+  lap.position.copy(ws.anchor('LAPTOP'));
+  const stool = (await loader.loadAsync('../../assets/models/stool.glb')).scene;
+  stool.position.copy(ws.anchor('STOOL'));
+  ws.scene.add(lap, stool); ws.scene.updateMatrixWorld(true);
+  const lid = lap.getObjectByName('Lid');
+  lid.rotation.x = -0.35;
+  lap.userData.setLid = (f) => { lid.rotation.x = -0.35 + (Math.PI / 2 + 0.35) * f; };
+  const seat = stool.getObjectByName('SOCKET_Seat').getWorldPosition(V(0, 0, 0));
+  const stand = ws.anchor('MARA_stand'), exit = ws.anchor('WALK_exit').setY(0);
+  const dir = exit.clone().sub(stand).setY(0).normalize();
+  const plankEnd = exit.clone().addScaledVector(dir, 0.3);
+  const notebook = ws.anchor('DESK_center').add(V(0.42, 0.02, 0.12));
+  const screen = lid.localToWorld(V(0, 0.105, 0));
+  mara.setGround(ws.ground);
+  const wBake = new Bake(mara, [
+    ['sitDown', { seat, yaw: Math.PI, instant: true, screen }],
+    ['type', { laptop: lap, screen }, 2.6],
+    ['glance', { target: notebook, hold: 0.25 }],
+    ['type', { laptop: lap, screen }, 0.55],
+    ['type', { laptop: lap, screen }, 2.0],                // P10 loop source (exactly the loop length)
+    ['closeLaptop', { laptop: lap, reach: 0.28, close: 0.42, rest: 0.0, back: 0.2 }],
+    ['standUp', { prep: 0.18, rise: 0.62, settle: 0.0 }],
+    ['walkTo', { point: plankEnd, speed: 1.5, settle: false }],
+    ['idle', { variants: [] }, 0.15],
+  ], { from: { position: stand, yaw: Math.PI }, seed: 5, laptop: lap });
+  wBake.advance(60);
+  const s10 = wBake.stepStarts[4], s11 = wBake.stepStarts[5];
+  await put('p09-pantalla', wBake, cut(wBake, 0, s10), { laptop: lap });
+  await put('p10-taller-loop', wBake, loopCut(wBake, s10, 2.0, 0.5), { laptop: lap });
+  await put('p11-cerrar', wBake, blendIn(wBake, s10 + 2.0, wBake.duration, s10, 0.35), { laptop: lap });
+  const p11End = out['p11-cerrar'].end;
+
+  // ---- Closing island: P12 ¿hablamos? (starts on MARA_under_arch with P11's last heading)
+  const cl = await loadSet('closing');
+  mara.setGround(cl.ground);
+  const under = cl.anchor('MARA_under_arch');
+  const cam = cl.entry.cameras.desktop16x9.position;
+  const visitor = V(cam[0], 1.55, cam[2]);
+  const cBake = new Bake(mara, [
+    ['idle', { variants: [] }, 0.03],
+    ['wave', { target: visitor, waves: 2, period: 0.42, raise: 0.3, lower: 0.45 }],
+    ['idle', { variants: [], look: visitor, shift: 0.6 }, 3.0],
+  ], { from: { position: under, yaw: p11End[3] }, seed: 5 });
+  cBake.advance(60);
+  const sLoop = cBake.stepStarts[2] + 0.5;
+  await put('p12-saludo', cBake, cut(cBake, 0, sLoop));
+  await put('p12-loop', cBake, loopCut(cBake, sLoop, 2.0, 0.6));
+  const st = (b) => b.stepStarts.map((t) => +t.toFixed(2));
+  out.notes = { steps: { tesela: st(tBake), workspace: st(wBake), closing: st(cBake) }, p11End, p12Start: [under.x, under.y, under.z], offset: [p11End[0] - under.x, p11End[1] - under.y, p11End[2] - under.z] };
+  return out;
 };
 window.__ready = true;
 </script>
