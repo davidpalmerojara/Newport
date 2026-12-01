@@ -66,9 +66,10 @@ export default {
     const now = performance.now();
     const { stage } = ctx;
     const node = slot();
-    if (stage.slot === node && now - paintedAt < ctx.quality.paintInterval(isMobile()) && Math.abs(p - this.last) < .002) return true;
+    const previous = this.last;
+    this.last = p; // the state follows the scroll even on throttled frames
+    if (stage.slot === node && now - paintedAt < ctx.quality.paintInterval(isMobile()) && Math.abs(p - previous) < .002) return true;
     paintedAt = now;
-    this.last = p;
     const bounds = stage.prepare(node);
     const aspect = bounds.width / bounds.height;
     const inWorkspace = p < CUT;
@@ -103,7 +104,7 @@ export default {
     stage.canvas.dataset.scene = pan < .5 ? 'workspace-leave' : 'closing';
     return ok;
   },
-  get state() { return this.last !== undefined && this.last < .3 ? 'taller.cerrar' : 'cierre'; },
+  get state() { return (this.last ?? 0) < .3 ? 'taller.cerrar' : 'cierre'; },
   exit() {},
   dispose() {},
 };

@@ -1,5 +1,5 @@
 {
-  "entry": "assets/app/main-FFKN422B.js",
+  "entry": "assets/app/main-6HCQTQEA.js",
   "preload": [
     "assets/app/chunks/chunk-JUO2FZG2.js",
     "assets/app/chunks/chunk-SQ76ZAML.js",
@@ -94,8 +94,8 @@
       ]
     },
     {
-      "file": "assets/app/chunks/cierre-VOORP24W.js",
-      "bytes": 2494,
+      "file": "assets/app/chunks/cierre-ZIIIEXAZ.js",
+      "bytes": 2484,
       "imports": [
         "assets/app/chunks/chunk-2MCMMKVM.js",
         "assets/app/chunks/chunk-REM4GQXX.js",
@@ -151,7 +151,7 @@
       ]
     },
     {
-      "file": "assets/app/main-FFKN422B.js",
+      "file": "assets/app/main-6HCQTQEA.js",
       "bytes": 16300,
       "imports": [
         "assets/app/chunks/chunk-JUO2FZG2.js",
