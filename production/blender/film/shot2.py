@@ -245,8 +245,11 @@ def camera_rig(focus, screen):
 
     def key(f, loc, at, lens):
         loc, at = Vector(loc), Vector(at)
-        if MOBILE:   # same moves, a little higher and further: the vertical frame holds rope / island / sky
+        if MOBILE and f < A06:      # P05 vertical: close on Mara and the rope (the rope is the frame's axis)
+            loc = at + (loc - at) * .5 + Vector((0, 0, .3))
+        elif MOBILE and f < A07:    # P06: a little higher and further, Mara in the lower third, arch above
             loc = at + (loc - at) * 1.12 + Vector((0, 0, .4))
+        # the push (>= A07) is identical to desktop: horizontal sensor fit, so the screen fills the width
         cam.location, aim.location, cam.data.lens = loc, at, lens
         cam.keyframe_insert('location', frame=f)
         aim.keyframe_insert('location', frame=f)
@@ -284,7 +287,7 @@ def camera_rig(focus, screen):
                 o.hide_render = h
                 o.keyframe_insert('hide_render', frame=f)
     hfov = 2 * math.atan(18 / 35)
-    dist = (wdt * .55) / math.tan(hfov / 2) * (16 / 9 if MOBILE else 1.0) * .62
+    dist = (wdt * .55) / math.tan(hfov / 2) * .62
     key(A07 + 5, c + nrm * .45 + right * .7 + Vector((0, 0, .3)), c, 35)   # whip past her right shoulder (blurred)
     key(A07 + 16, c + nrm * .3 + Vector((0, 0, .08)), c, 35)
     key(N_FRAMES, c + nrm * dist, c, 35)
@@ -312,6 +315,34 @@ def quadtree(img, x0, y0, w, h, out, depth=0, thr=.0045, min_px=24):
             quadtree(img, x0 + dx, y0 + dy, ww, hhh, out, depth + 1, thr, min_px)
     else:
         out.append((x0, y0, w, h))
+
+
+def border_tiles(w, ph, fh, rnd, cell=.25):
+    """9:16 only: glazed peach→lilac tiles without image above and below the photo band (DIRECCION P07 móvil);
+    they lift and settle with the photo tiles."""
+    m = W.vc_mat('M_GlazeBorder', rough=.3, bump=0, coat=.5, coat_rough=.2)
+    k = 0
+    for side in (1, -1):
+        y = ph / 2
+        while y < fh / 2 + cell:
+            x = -w / 2
+            while x < w / 2:
+                cx, cy = x + cell / 2, side * (y + cell / 2)
+                bx = K.box(f'border{k}', (cell * .97, cell * .97, .04), loc=(cx, cy, -.02), tag='stone',
+                           bevel=cell * .03, segs=2, res=0)
+                col = W.glaze_color(Vector((cx, 0, cy)), Vector((0, 1, 0)), cell=cell, lo=-w / 2, hi=w / 2, axis=0,
+                                    seed=k % 7, grout=0)
+                W.solid(bx, '#%02x%02x%02x' % tuple(int(min(1, c) * 255) for c in col), .04, k)
+                bx.data.materials.clear()
+                bx.data.materials.append(m)
+                lift = .02 + .06 * rnd.random()
+                start = 12 + int(14 * rnd.random())
+                for f, z in ((0, 0), (start, 0), (start + 10, lift), (46, lift * .9), (56, 0)):
+                    bx.location.z = z - .0
+                    bx.keyframe_insert('location', index=2, frame=f)
+                k += 1
+                x += cell
+            y += cell
 
 
 def build_tiles():
@@ -421,10 +452,9 @@ def build_tiles():
     sc.world = w
     cam = W.camera('TILES', (0, 0, 8), (0, 0, 0), 50)
     cam.data.type = 'ORTHO'
+    cam.data.ortho_scale = Wd                # horizontal fit: the photo fills the width (16:9 cover / 9:16 band)
     if MOBILE:
-        cam.data.ortho_scale = ih * sx       # 9:16: the photo fills the width, tiles above/below (sensor fit auto)
-    else:
-        cam.data.ortho_scale = Wd            # 16:9 cover: full width, top/bottom cropped
+        border_tiles(Wd, ih * sx, Wd * 16 / 9, rnd)
     cam.data.sensor_fit = 'HORIZONTAL'
     cam.rotation_euler = (0, 0, 0)
     sc.camera = cam
