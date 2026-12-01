@@ -1,1 +1,5 @@
-{"frames": 571, "fps": 24, "p09": [0, 93], "p10_loop": [94, 141], "p11": [142, 450], "p11_plank": [288, 350], "p11_arrive": 408, "p12_wave": [451, 522], "p12_loop": [523, 570], "scroll_vh": {"p09": 80, "p10": 100, "p11": 130, "p12": 60}, "sets": {"anim": {"width": 480, "height": 270, "frames": 571, "step": 1}, "animm": {"width": 270, "height": 480, "frames": 286, "step": 2}}}
+{"frames": 571, "fps": 24, "p09": [0, 93], "p10_loop": [94, 141], "p11": [142, 450], "p11_plank": [288, 350], "p11_arrive": 408, "p12_wave": [451, 522], "p12_loop": [523, 570], "scroll_vh": {"p09": 80, "p10": 100, "p11": 130, "p12": 60},
+ "sets": {"1440": {"width": 1440, "height": 810, "frames": 571, "step": 1, "webp_q": 55},
+          "720m": {"width": 720, "height": 1280, "frames": 286, "step": 2, "webp_q": 55},
+          "anim": {"width": 480, "height": 270, "frames": 571, "step": 1},
+          "animm": {"width": 270, "height": 480, "frames": 286, "step": 2}}}

@@ -73,15 +73,14 @@
   </div>
 </section>
 <script>
-// Scroll-scrubbed pre-rendered P01 + P02. ?set=1440 (E1) | 1280 (E0) | anim (480×270 animatic); default by width.
+// Scroll-scrubbed pre-rendered P09–P12. ?set=1440 (desktop final) | 720m (9:16 final) | anim / animm (animatics).
 // ?mode=video scrubs the all-intra MP4 instead.
 const q = new URLSearchParams(location.search);
 const PORTRAIT = innerHeight > innerWidth;
-const SET = q.get('set') || (PORTRAIT ? 'animm'
-  : 'anim');
+const SET = q.get('set') || (PORTRAIT ? '720m' : '1440');
 const MODE = q.get('mode') || 'frames';
 const BASE = '../../assets/posters/shot3/';
-let LOOP = 0, ACTION_END = 1;         // P01 rest loop (ping-pong), then the action and the fall (film frames)
+let LOOP = 0, ACTION_END = 1, STEP = 1;   // no rest loop in shot 3; STEP = film frames per set frame
 const canvas = document.querySelector('canvas');
 const g = canvas.getContext('2d');
 const shot = document.querySelector('.shot');
@@ -114,13 +113,13 @@ async function start() {
   try {
     const m = await (await fetch(`${BASE}shot3.json`)).json();
     const st = m.sets[SET] || {};
-    const step = st.step || 1;                       // mobile: one of every two film frames (DIRECCION §3.1)
+    STEP = st.step || 1;                             // mobile: one of every two film frames (DIRECCION §3.1)
     COUNT = st.frames || m.frames;
     LOOP = 0; ACTION_END = 1;
   } catch {}
   if (MODE === 'video') {
     video = document.createElement('video');
-    video.src = `${BASE}shot2-1440.mp4`;
+    video.src = `${BASE}shot3-1440.mp4`;
     video.muted = true; video.playsInline = true; video.preload = 'auto';
     video.addEventListener('seeked', () => { last = -1; });
     return;
@@ -142,7 +141,7 @@ function tick(now) {
   const rest = 0;
   let want;
   if (LOOP > 1 && p <= rest) {
-    loopT += dt * 24 / (SET === '720m' ? 2 : 1);
+    loopT += dt * 24 / STEP;
     const t = loopT % (2 * (LOOP - 1));
     want = reduced ? 0 : (t < LOOP - 1 ? t : 2 * (LOOP - 1) - t);
     shown = want;
@@ -163,8 +162,7 @@ function tick(now) {
     if (img) { draw(img, img.naturalWidth, img.naturalHeight); if (ready(i)) last = i; }
   }
   // the hero block leaves between 15 % and 35 % of the action (opacity + 16 px up); "Sigue bajando" on the leaves
-  const st = SET === '720m' || SET === 'animm' ? 2 : 1;
-  const fr = shown * st;                                    // film frame
+  const fr = shown * STEP;                                    // film frame
   const exp = clamp01((fr - 80) / 10) * (1 - clamp01((fr - 150) / 8));   // P10: experience on paper
   const con = clamp01((fr - 500) / 10);                                   // P12: after the wave
   document.querySelector('[data-panel=exp]').style.opacity = exp;
