@@ -1853,3 +1853,19 @@ html:not(.adventure) .film-taller .contact-panel { order: 3; max-width: 44rem; m
     padding-top: .5rem;
   }
 }
+
+/* The footer slides over the bottom of the last pinned frame instead of pushing the
+   stage up: at the very end of the page the contact panel stays whole (phones too).
+   --footer-h is the footer's height, kept by src/core/main.js. */
+html.adventure .film-taller {
+  margin-bottom: calc(-1 * var(--footer-h, 0px));
+}
+
+html.adventure .cinema-home .footer {
+  position: relative;
+  z-index: 4;
+}
+
+.contact-mail .copy-email {
+  margin: 0;
+}

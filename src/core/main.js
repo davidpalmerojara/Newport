@@ -155,6 +155,12 @@ function boot() {
     if (panel && Number(getComputedStyle(panel).opacity) < .99) director.jumpTo(panel.id);
   });
 
+  // The footer overlaps the last shot's pinned frame (cinema.css): keep its height in a variable.
+  const footer = document.querySelector('.footer');
+  if (footer) {
+    new ResizeObserver(() => root.style.setProperty('--footer-h', `${footer.offsetHeight}px`)).observe(footer);
+  }
+
   // QA hook (read-only snapshot).
   Object.defineProperty(window, '__adventure', {
     value: Object.freeze({

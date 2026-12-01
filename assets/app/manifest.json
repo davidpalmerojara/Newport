@@ -1,5 +1,5 @@
 {
-  "entry": "assets/app/main-FUBC3K6C.js",
+  "entry": "assets/app/main-AIRC3UJE.js",
   "preload": [
     "assets/app/chunks/chunk-KUB37MG6.js",
     "assets/app/chunks/chunk-LGLHZ4QJ.js",
@@ -23,8 +23,8 @@
       ]
     },
     {
-      "file": "assets/app/main-FUBC3K6C.js",
-      "bytes": 11586,
+      "file": "assets/app/main-AIRC3UJE.js",
+      "bytes": 11720,
       "imports": [
         "assets/app/chunks/chunk-KUB37MG6.js",
         "assets/app/chunks/chunk-LGLHZ4QJ.js",
