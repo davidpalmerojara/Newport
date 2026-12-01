@@ -10,7 +10,9 @@ import { loadMara, maraHolder } from './shared/mara.js';
 import { loadGame } from './shared/game.js';
 import { hero, holdMara, loadHero, paintHero } from './shared/hero-frame.js';
 
-const HANDOVER = .45; // progress where the level takes Mara (game.drop)
+// Progress where the level takes Mara (game.drop): as soon as she has left the
+// hero island, so she is never out of sight in the middle of the fall (QA m3).
+const HANDOVER = .38;
 let game = null;
 let from = null;
 let fallDuration = 2.4;

@@ -1,5 +1,5 @@
 // QA 3 — the playable level «El umbral» on the home page: start, keyboard play (Space / arrows do not scroll the page
-// while playing), Esc pauses, restart, skip, «Seguir el portfolio» without playing, focus loss pauses, touch controls on
+// while playing), Esc pauses, restart, skip (→ the Mara Vey card, nivel.ficha), focus loss pauses, touch controls on
 // mobile, win → full-game link (https://mara.davidpalmero.dev/).
 import { serve, launch, DESKTOP, MOBILE, recorder, watch, shot, settle, adv, waitState } from './lib.mjs';
 
@@ -45,7 +45,7 @@ if (want('desktop')) await r.step('desktop keyboard play', async () => {
   const focusCanvas = await page.evaluate(() => document.activeElement === document.querySelector('[data-demo-stage] canvas'));
   r.check(focusCanvas, 'the level canvas has the keyboard focus while playing', await focusInfo(page));
   const visibleButtons = await page.evaluate(() => [...document.querySelectorAll('.mara-demo-keys button, .mara-demo-keys a')].filter(b => !b.hidden && b.offsetParent).map(b => b.innerText.trim()));
-  for (const b of ['Pausa', 'Reiniciar', 'Saltar el juego', 'Seguir el portfolio']) r.check(visibleButtons.includes(b), `control visible while playing: ${b}`, visibleButtons.join(', '));
+  for (const b of ['Pausa', 'Reiniciar', 'Saltar el juego']) r.check(visibleButtons.some(v => v.startsWith(b)), `control visible while playing: ${b}`, visibleButtons.join(', '));
   await page.waitForFunction(() => document.querySelector('[data-demo-stage]').__level._debug.game.player.grounded, null, { timeout: 60000 }).catch(() => {});
   const p0 = await player(page);
   const y0 = await page.evaluate(() => scrollY);
@@ -130,23 +130,23 @@ if (want('desktop')) await r.step('desktop keyboard play', async () => {
   const why = await page.evaluate(() => { const b = document.querySelector('[data-demo-start]'); const r2 = b.getBoundingClientRect(); const top = document.elementFromPoint(r2.left + r2.width / 2, r2.top + r2.height / 2); return { stage: document.querySelector('[data-demo-stage]').dataset.state, status: document.querySelector('[data-demo-stage]').__level.status, display: getComputedStyle(b).display, covered: top && top !== b && !b.contains(top) ? top.className || top.tagName : null, rect: [Math.round(r2.top), Math.round(r2.height)] }; });
   r.check(resumed, 'after scrolling on to the liana and back, the level can be played again', `${back}; ${JSON.stringify(why)}`);
   if (!resumed) await shot(page, 'game-back-from-liana', { timeout: 120000 }).catch(() => {});
-  // skip → liana
+  // skip → the Mara Vey card (nivel.ficha), then the story continues by scrolling
   await page.click('[data-demo-skip]');
-  s = await waitState(page, ['nivel.saltado', 'liana'], 60000).catch(async () => (await adv(page)).state);
-  r.check(['nivel.saltado', 'liana'].includes(s), '«Saltar el juego» → nivel.saltado', s);
-  const after = await waitState(page, ['liana', 'tesela.llegada'], 90000).catch(async () => (await adv(page)).state);
-  r.check(['liana', 'tesela.llegada'].includes(after), 'after skipping, the story continues to the liana', after);
+  s = await waitState(page, ['nivel.saltado', 'nivel.ficha'], 60000).catch(async () => (await adv(page)).state);
+  r.check(['nivel.saltado', 'nivel.ficha'].includes(s), '«Saltar el juego» → nivel.saltado / the Mara Vey card', s);
+  const after = await waitState(page, ['nivel.ficha', 'liana', 'tesela.llegada'], 90000).catch(async () => (await adv(page)).state);
+  r.check(['nivel.ficha', 'liana', 'tesela.llegada'].includes(after), 'after skipping, the story continues at the Mara Vey card', after);
   r.check(w.errors.length === 0, 'desktop game: no page errors', w.errors.slice(0, 5).join(' | '));
   if (w.csp.length) r.fail('game UI breaks the production CSP (style-src \'self\'): injected <style> and style="" attributes are blocked', [...new Set(w.csp)].length + ' distinct violations');
   await ctx.close();
 });
 
-if (want('continue')) await r.step('«Seguir el portfolio» without playing', async () => {
+if (want('continue')) await r.step('«Saltar el juego ↓» without playing', async () => {
   const { ctx, page } = await openLevel();
   await waitState(page, ['nivel.jugando', 'nivel.listo'], 120000).catch(() => {});
-  await page.click('.mara-demo-keys a[href="#proyeccion"]');
-  const s = await waitState(page, ['tesela.llegada', 'tesela.foto'], 60000).catch(async () => (await adv(page)).state);
-  r.check(['tesela.llegada', 'tesela.foto'].includes(s), '«Seguir el portfolio» jumps to the Tesela island', s);
+  await page.click('[data-demo-skip]');
+  const s = await waitState(page, ['nivel.ficha'], 60000).catch(async () => (await adv(page)).state);
+  r.check(s === 'nivel.ficha', '«Saltar el juego ↓» leads to the Mara Vey card', s);
   const st = await page.evaluate(() => document.querySelector('[data-demo-stage]').__level.status);
   r.check(st !== 'playing', 'the level does not keep playing in the background', st);
   await ctx.close();

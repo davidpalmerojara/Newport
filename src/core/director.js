@@ -28,6 +28,30 @@ export function createDirector({ timeline, scenes, ctx, states, quality }) {
   let anchor = null;
   const release = () => { anchor = null; };
   for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(type, release, { passive: true, capture: true });
+  // Our own jumps go to `expectedY`; any other scroll (scrollbar drag, find in
+  // page, a screen reader) also releases the anchor (QA m5).
+  // During the first moments after a jump the browser's own fragment scroll and
+  // late layout may still move the page: those never release the anchor.
+  let expectedY = null;
+  let graceUntil = 0;
+  addEventListener('scroll', () => {
+    if (anchor && expectedY !== null && performance.now() > graceUntil && Math.abs(scrollY - expectedY) > 4) anchor = null;
+  }, { passive: true });
+  const jumpScroll = y => {
+    expectedY = y;
+    scrollTo({ top: y, behavior: 'instant' });
+  };
+  /** Resting position of the anchor: an inner element (its own top) or a section. */
+  const anchorY = () => {
+    if (anchor?.el?.isConnected) {
+      const H = timeline.layout.H;
+      return Math.max(0, Math.min(timeline.layout.maxScroll, Math.round(anchor.el.getBoundingClientRect().top + scrollY - H - 8)));
+    }
+    const track = anchor && timeline.forSection(anchor.section);
+    return track ? timeline.rest(track) : scrollY;
+  };
+  // Story position before a resize (QA m6): the beat and the progress inside it.
+  let lastWidth = innerWidth;
 
   function record(id) {
     if (!id) return null;
@@ -175,7 +199,22 @@ export function createDirector({ timeline, scenes, ctx, states, quality }) {
 
   function measure() {
     if (!running) return;
+    const widthChanged = innerWidth !== lastWidth;
+    lastWidth = innerWidth;
+    let keep = null;
+    if (widthChanged && !anchor && timeline.layout) {
+      const track = timeline.locate(scrollY);
+      const [start, end] = timeline.range(track);
+      keep = { track, f: end > start ? (scrollY - start) / (end - start) : 0 };
+    }
     timeline.measure();
+    if (keep) {
+      // Keep the visitor at the same point of the story, not the same scrollY.
+      const [start, end] = timeline.range(keep.track);
+      const y = Math.round(start + Math.min(1, Math.max(0, keep.f)) * (Number.isFinite(end) ? end - start : 0));
+      jumpScroll(y);
+      shownY = y;
+    }
     reanchor();
     schedule();
   }
@@ -184,10 +223,9 @@ export function createDirector({ timeline, scenes, ctx, states, quality }) {
    *  browser's own fragment scroll may have moved it after the jump). */
   function reanchor() {
     if (anchor) {
-      const track = timeline.forSection(anchor);
-      const y = track ? timeline.rest(track) : scrollY;
+      const y = anchorY();
       if (Math.abs(y - scrollY) > 1) {
-        scrollTo({ top: y, behavior: 'instant' });
+        jumpScroll(y);
         shownY = y;
         pendingJump = y;
         schedule();
@@ -272,17 +310,21 @@ export function createDirector({ timeline, scenes, ctx, states, quality }) {
      * Go straight to a section's resting state, without replaying the beats in
      * between (jump=true). Used by the menu, deep links and history navigation.
      */
-    jumpTo(sectionId) {
+    jumpTo(sectionId, element = null) {
       if (!running) return false;
       timeline.measure();
       const track = timeline.forSection(sectionId);
       if (!track) return false;
-      const y = timeline.rest(track);
       userMoved = true;
-      anchor = sectionId;
+      anchor = { section: sectionId, el: element };
+      graceUntil = performance.now() + 2500;
+      // Late layout (images, the comparator) can still nudge the page: hold the
+      // resting position a few times during the grace period.
+      for (const ms of [300, 900, 1800, 2400]) setTimeout(() => reanchor(), ms);
+      const y = anchorY();
       exitCurrent(track, 0);
       active = null;
-      scrollTo({ top: y, behavior: 'instant' });
+      jumpScroll(y);
       shownY = clamp(y, 0, timeline.layout.maxScroll);
       pendingJump = shownY;
       if (track.scene) load(track.scene);

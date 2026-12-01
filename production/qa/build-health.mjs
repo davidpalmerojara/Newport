@@ -74,7 +74,7 @@ for (const f of files) {
   }
   if (/\.(js|json)$/.test(f) || f.endsWith('.html')) {
     // Literal site paths in code (relative to the page, i.e. the site root, as siteUrl() resolves them).
-    for (const m of text.matchAll(/["'`](?:\.\/|\/)?(assets\/[\w./-]+\.(?:webp|png|jpg|glb|json|wasm|tsl|js|css|woff2|pdf|mp4|webm|bin))["'`]/g)) {
+    for (const m of text.matchAll(/["'`](?:\.\/|\/)?(assets\/[\w./-]+\.(?:webp|png|jpg|svg|glb|json|wasm|tsl|js|css|woff2|pdf|mp4|webm|bin))["'`]/g)) {
       if (!f.startsWith('assets/tesela-compare/') && !f.startsWith('assets/game/')) add('index.html', `/${m[1]}`);
     }
   }

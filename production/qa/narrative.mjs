@@ -48,11 +48,11 @@ async function open(ctxOpts = {}, url = '', { waitHero = true, init = true } = {
 
 const EXPECT = {
   hero: ['hero.intro', 'hero.explore'], caida: ['caida'],
-  nivel: ['nivel.listo', 'nivel.jugando', 'nivel.pausa', 'nivel.ganado', 'nivel.saltado'],
+  nivel: ['nivel.listo', 'nivel.jugando', 'nivel.pausa', 'nivel.ganado', 'nivel.saltado'], ficha: ['nivel.ficha'],
   liana: ['liana'], 'tesela-foto': ['tesela.llegada', 'tesela.foto'], visor: ['visor'], mosaico: ['mosaico'],
   comparador: ['comparador'], pantalla: ['pantalla'], taller: ['taller'], cierre: ['taller.cerrar', 'cierre'],
 };
-const ORDER = ['hero.intro', 'hero.explore', 'caida', 'nivel.listo', 'nivel.jugando', 'nivel.pausa', 'nivel.ganado', 'nivel.saltado', 'liana', 'tesela.llegada', 'tesela.foto', 'visor', 'mosaico', 'comparador', 'pantalla', 'taller', 'taller.cerrar', 'cierre'];
+const ORDER = ['hero.intro', 'hero.explore', 'caida', 'nivel.listo', 'nivel.jugando', 'nivel.pausa', 'nivel.ganado', 'nivel.saltado', 'nivel.ficha', 'liana', 'tesela.llegada', 'tesela.foto', 'visor', 'mosaico', 'comparador', 'pantalla', 'taller', 'taller.cerrar', 'cierre'];
 const rank = s => ORDER.indexOf(s);
 const nivelStates = new Set(EXPECT.nivel);
 const pauseGame = async page => {
@@ -162,7 +162,8 @@ if (want('scroll')) {
 // ---------------------------------------------------------------- deep links
 const LINKS = {
   '#inicio': EXPECT.hero, '#mara-vey': EXPECT.nivel, '#tesela': ['comparador'], '#experiencia': ['taller'], '#contacto': EXPECT.cierre,
-  '#top': EXPECT.hero, '#projects': EXPECT.nivel, '#umbral-mara': EXPECT.nivel, '#p-mara-vey': EXPECT.nivel, '#proyeccion': EXPECT['tesela-foto'],
+  '#top': EXPECT.hero, '#projects': EXPECT.nivel, '#umbral-mara': EXPECT.nivel, '#p-mara-vey': EXPECT.ficha, // the Mara Vey card (its own beat)
+   '#proyeccion': EXPECT['tesela-foto'],
   '#p-tesela': ['comparador'], '#comparador': ['comparador'], '#pantalla': ['pantalla'], '#experience': ['taller'], '#stack': ['taller'], '#about': ['taller'], '#contact': EXPECT.cierre,
 };
 if (want('deeplinks')) await r.step('deep links', async () => {
@@ -178,8 +179,10 @@ if (want('deeplinks')) await r.step('deep links', async () => {
     await settle(page, 1200);
     const info = await page.evaluate(h => {
       const id = h.slice(1);
-      const sec = document.getElementById(id)?.closest('section[id]') ?? document.getElementById(id);
-      const head = sec?.querySelector('h1, h2');
+      // Inner anchors (#p-mara-vey, #comparador…) land on their own element: check its heading.
+      const el = document.getElementById(id);
+      const sec = el?.closest('section[id]') ?? el;
+      const head = (el && el !== sec ? el.querySelector('h1, h2, h3') ?? el : null) ?? sec?.querySelector('h1, h2');
       const rect = (head ?? sec)?.getBoundingClientRect();
       return { y: Math.round(scrollY), headTop: rect ? Math.round(rect.top) : null, headVisible: rect ? rect.bottom > 0 && rect.top < innerHeight : false, state: document.documentElement.dataset.adventure };
     }, hash);
@@ -374,7 +377,8 @@ if (want('toggle')) await r.step('«Ver sin animación» toggle', async () => {
   // go to #experiencia, switch off: content stays at the same section
   await page.click('#main-nav a[href="#experiencia"]');
   await waitState(page, ['taller'], 60000).catch(() => {});
-  await btn.click();
+  // (a DOM click: Playwright's click first scrolls the sticky header button into view, moving the page)
+  await btn.evaluate(el => el.click());
   await settle(page, 800);
   const off = await page.evaluate(() => ({ cls: document.documentElement.className, app: document.documentElement.dataset.app, pressed: document.querySelector('header .motion-toggle').getAttribute('aria-pressed'), stored: localStorage.getItem('dp-motion'), state: document.documentElement.dataset.adventure ?? null, top: Math.round(document.getElementById('experiencia').getBoundingClientRect().top), label: document.querySelector('header .motion-toggle').innerText.trim() }));
   r.check(off.cls.includes('motion-paused') && off.app === 'still' && off.pressed === 'true' && off.stored === 'paused' && !off.state, 'switching off: still frames, aria-pressed, stored', off);
@@ -386,7 +390,8 @@ if (want('toggle')) await r.step('«Ver sin animación» toggle', async () => {
   r.check(reloaded.cls.includes('motion-paused'), 'the choice survives a reload', reloaded);
   await page.evaluate(() => document.getElementById('contacto').scrollIntoView({ block: 'start', behavior: 'instant' }));
   await settle(page, 400);
-  await btn.click();
+  // (a DOM click: Playwright's click first scrolls the sticky header button into view, moving the page)
+  await btn.evaluate(el => el.click());
   const on = await waitState(page, EXPECT.cierre, 60000).catch(async () => (await adv(page)).state);
   r.check(EXPECT.cierre.includes(on), 'switching on at #contacto resumes the adventure at that section', on);
   const label = await btn.innerText();

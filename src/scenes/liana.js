@@ -95,7 +95,7 @@ function draw(ctx, p) {
   g.globalAlpha = 1;
   // Where the render goes: the whole stage at first, the photo slot at the end.
   const v = visual.getBoundingClientRect();
-  const k = ease(between(p, .55, 1));
+  const k = ease(between(p, .72, 1));
   const rect = { x: mix(0, v.left, k), y: mix(0, v.top - ceiling, k), w: mix(width, v.width, k), h: mix(height, v.height, k) };
   // Fade the sky into the page's dark at the end (the slot has its own sky behind it).
   const aspect = rect.w / rect.h;
@@ -121,6 +121,15 @@ function draw(ctx, p) {
   g.globalAlpha = ease(between(p, .08, .3));
   g.drawImage(frame, rect.x, rect.y, rect.w, rect.h);
   g.globalAlpha = 1;
+  // As the view settles into the photo slot, the sky around it gives way to the
+  // page, so the island is framed by the slot, not cut against the sky (QA m2).
+  if (k > 0) {
+    g.fillStyle = `rgb(16 18 22 / ${k})`;
+    g.fillRect(0, 0, width, rect.y);
+    g.fillRect(0, rect.y + rect.h, width, height - rect.y - rect.h);
+    g.fillRect(0, rect.y, rect.x, rect.h);
+    g.fillRect(rect.x + rect.w, rect.y, width - rect.x - rect.w, rect.h);
+  }
   return true;
 }
 

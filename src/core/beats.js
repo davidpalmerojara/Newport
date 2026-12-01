@@ -53,17 +53,17 @@ const pantallaTravel = L => Math.max(1, L.pantallaH - L.pantallaStickyH);
 const pantallaStart = L => L.pantallaTop - .85 * L.V;
 const pantallaEnd = L => L.pantallaTop - L.H + pantallaTravel(L);
 const tallerStart = L => Math.min(Math.max(pantallaEnd(L), L.experienceTop - .75 * L.V), L.maxScroll - 4);
-const cierreStart = L => Math.min(L.contactTop - .6 * L.V, L.maxScroll - 2);
+const cierreStart = L => Math.min(L.contactTop - .3 * L.V, L.maxScroll - 2);
 const contactTravel = L => Math.max(1, L.contactH - L.contactStickyH);
 
-/** Projection sub-ranges: photograph [0, .40], viewfinder [.40, .77], mosaic [.77, 1]. */
+/** Projection sub-ranges: photograph [0, .30], viewfinder [.30, .66], mosaic [.66, 1]. */
 export const PROJECTION = { foto: [0, .30], visor: [.30, .66], mosaico: [.66, 1] };
 const sub = ([a, b]) => (y, L) => (cinemaProgress(y, L) - a) / (b - a);
 
 export const TRACKS = [
   {
     id: 'hero', scene: 'hero', section: 'inicio',
-    start: () => 0, end: caidaStart, rest: () => 0, state: 'hero.explore',
+    start: () => 0, end: caidaStart, rest: () => 0, state: 'hero.intro',
   },
   { id: 'caida', scene: 'caida', start: caidaStart, end: nivelStart, state: 'caida' },
   {
@@ -96,7 +96,8 @@ export const TRACKS = [
     // The comparator's image → tiles → a screen → Mara's laptop (artistic effect).
     id: 'pantalla', scene: 'pantalla', section: 'pantalla',
     start: pantallaStart, end: pantallaEnd,
-    progress: (y, L) => between(y, L.pantallaTop - L.H, pantallaEnd(L)),
+    // From the moment the section enters (the comparator is still on screen: FLIP).
+    progress: (y, L) => between(y, L.pantallaTop - L.V, pantallaEnd(L)),
     rest: L => L.pantallaTop - L.H + 1, state: 'pantalla',
   },
   {

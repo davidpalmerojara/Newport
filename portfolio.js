@@ -36,7 +36,9 @@
       "aria-label",
       say("Navegación principal", "Main navigation"),
     );
-    query(".languages")?.setAttribute("aria-label", say("Idioma", "Language"));
+    all(".languages, .nav-languages").forEach(el => el.setAttribute("aria-label", say("Idioma", "Language")));
+    const staticCompare = query("#comparador .tc-static img");
+    if (staticCompare) staticCompare.alt = say("La plataforma de Tesela fotografiada por Mara, render de Blender (WebP)", "The Tesela platform photographed by Mara, Blender render (WebP)");
     query('[data-demo-control="left"]')?.setAttribute("aria-label", say("Izquierda", "Left"));
     query('[data-demo-control="right"]')?.setAttribute("aria-label", say("Derecha", "Right"));
     const game = query(".mara-player-frame iframe");
@@ -70,6 +72,11 @@
         "Mara’s photo: Tesela’s glazed arch over the pool",
       );
     });
+    const stagePoster = query("[data-demo-stage] > picture img");
+    if (stagePoster) stagePoster.alt = say("Mara bajo un arco al inicio del Umbral de la selva", "Mara under an arch at the start of the Jungle Threshold");
+    const teselaPoster = query(".cinema-stills img");
+    if (teselaPoster) teselaPoster.alt = say("Mara en la plataforma de Tesela, ante el arco esmaltado y el estanque", "Mara on the Tesela platform, by the glazed arch and the pool");
+    if (query(".cinema-home")) document.title = say("David Palmero | Desarrollador web full stack", "David Palmero | Full stack web developer");
     store.set("portfolio-language", lang);
     syncLanguageUrl();
     document.dispatchEvent(new CustomEvent("portfolio-language", { detail: { lang } }));

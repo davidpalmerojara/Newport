@@ -75,7 +75,12 @@ export default {
     // The fall just ended (or the menu brought us here): Mara is ready and the
     // keyboard goes to the game, so Space jumps instead of scrolling the page.
     const active = document.activeElement;
-    const free = !active || active === document.body || game.stage.contains(active) || jump || active.closest('h2, section > [tabindex]');
+    // A button inside the stage keeps its focus (keyboard users chose it).
+    const onButton = game.stage.contains(active) && active?.matches?.('button, a');
+    // Tabbing to «Tomar el control» brings the level into view without starting
+    // it (the button would hide while focused); a press starts it.
+    if (onButton) return;
+    const free = (!active || active === document.body || game.stage.contains(active) || jump || active.closest('h2, section > [tabindex]'));
     game.start({ focus: Boolean(free && fullyVisible(game.stage)) });
   },
   update(ctx, dt) {

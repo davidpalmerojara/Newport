@@ -5,7 +5,7 @@
  * Scenes and three.js are loaded on demand in separate chunks.
  */
 import { createQuality } from './quality.js';
-import { afterFirstPaint } from './util.js';
+import { afterFirstPaint, whenIdle } from './util.js';
 import { createStage } from './stage.js';
 import { createTimeline } from './timeline.js';
 import { createStateMachine } from './state.js';
@@ -29,6 +29,23 @@ const SCENES = {
 };
 
 const root = document.documentElement;
+
+let webgl;
+let probe = null; // { canvas, context } reused by the renderer: a single WebGL context
+/** Can this browser create the WebGL2 context three.js needs? (no three.js needed) */
+function webglAvailable() {
+  if (webgl !== undefined) return webgl;
+  try {
+    const canvas = document.createElement('canvas');
+    // Same attributes as src/core/renderer.js CONTEXT_ATTRIBUTES.
+    const context = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power', depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false });
+    webgl = Boolean(context);
+    if (context) probe = { canvas, context };
+  } catch {
+    webgl = false;
+  }
+  return webgl;
+}
 if (document.querySelector('#umbral-mara') && document.querySelector('#proyeccion')) boot();
 
 function boot() {
@@ -55,10 +72,15 @@ function boot() {
     stage,
     /** Resolve the shared renderer (null when WebGL is unavailable). */
     getRenderer() {
-      // three.js (the largest chunk) is never requested before the first contentful paint.
+      // three.js (the largest chunk) is never requested before the first contentful
+      // paint, nor at all when the browser has no WebGL (QA M7).
+      if (!webglAvailable()) {
+        fallBack('webgl-unavailable');
+        return (rendererPromise ??= Promise.resolve(null));
+      }
       rendererPromise ??= afterFirstPaint().then(() => Promise.all([import('three'), import('./renderer.js')])).then(([three, { createSharedRenderer }]) => {
         ctx.three = three;
-        const renderer = createSharedRenderer({ onLost: () => fallBack('webgl-context-lost') });
+        const renderer = createSharedRenderer({ onLost: () => fallBack('webgl-context-lost'), ...(probe ?? {}) });
         quality.probe(renderer?.getContext() ?? null);
         root.dataset.quality = quality.tier;
         if (!renderer || quality.tier === 'off') {
@@ -75,17 +97,25 @@ function boot() {
   ctx.director = director;
   quality.onChange(tier => { root.dataset.quality = tier; director.invalidate(); });
 
-  /** WebGL failed: still frames and full content, without changing the visitor's preference. */
+  /** WebGL failed: still frames and full content, without changing the visitor's preference,
+   *  and no toggle to switch an adventure that cannot run (QA M7). */
   function fallBack(reason) {
     root.dataset.app = reason;
-    setAdventure(false, { persist: false });
+    if (director.running) setAdventure(false, { persist: false });
+    else applyAdventureClass(false);
+    for (const button of document.querySelectorAll('.motion-toggle')) button.hidden = true;
+    root.dataset.webgl = 'off';
   }
 
   function currentSection() {
-    const probe = innerHeight * .4;
+    // At the very bottom the visitor is at the contact, whatever the layout.
+    if (scrollY >= document.documentElement.scrollHeight - innerHeight - 4) return 'contacto';
+    // The section under a line just below the header and the anchor padding
+    // (what the visitor is reading, also right after an anchor jump).
+    const line = (document.querySelector('.site-header')?.offsetHeight ?? 76) + 140;
     for (const section of document.querySelectorAll('main > section[id]')) {
       const { top, bottom } = section.getBoundingClientRect();
-      if (top <= probe && bottom > probe) return section.id;
+      if (top <= line && bottom > line) return section.id;
     }
     return 'inicio';
   }
@@ -99,7 +129,11 @@ function boot() {
       director.start();
       if (keep !== 'inicio') director.jumpTo(keep);
     } else if (!on && wasOn) {
-      document.getElementById(keep)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      // A section that only exists with the adventure (pantalla) hands over to the next one.
+      let target = document.getElementById(keep);
+      while (target && !target.offsetHeight) target = target.nextElementSibling;
+      const header = document.querySelector('.site-header')?.offsetHeight ?? 76;
+      if (target) scrollTo({ top: Math.max(0, target.getBoundingClientRect().top + scrollY - header), behavior: 'instant' });
     }
     root.dataset.app = on ? 'adventure' : persist ? 'still' : root.dataset.app;
   }
@@ -117,15 +151,25 @@ function boot() {
     if (!section) return;
     event.preventDefault();
     if (location.hash !== link.hash) history.pushState({ section }, '', link.hash);
-    go(section);
+    go(section, true, id);
   });
   addEventListener('popstate', () => {
-    const section = sectionFor(decodeURIComponent(location.hash.slice(1))) ?? 'inicio';
-    if (director.running) go(section, false);
+    const id = decodeURIComponent(location.hash.slice(1));
+    const section = sectionFor(id) ?? 'inicio';
+    if (director.running) go(section, false, id);
     else document.getElementById(section)?.scrollIntoView({ block: 'start', behavior: 'instant' });
   });
-  function go(section, focus = true) {
-    director.jumpTo(section);
+  /** An inner anchor (e.g. #p-mara-vey, #comparador) lands on its own element;
+   *  sections and the level's own anchors land on the beat's resting state. */
+  const innerTarget = (id, section) => {
+    if (!id || id === section || ['top', 'projects', 'umbral-mara'].includes(id)) return null;
+    // A sticky element moves with the scroll: anchor to its static container.
+    let el = document.getElementById(id);
+    while (el && el.parentElement && getComputedStyle(el).position === 'sticky') el = el.parentElement;
+    return el;
+  };
+  function go(section, focus = true, id = null) {
+    director.jumpTo(section, innerTarget(id, section));
     if (!focus) return;
     const target = document.getElementById(section);
     const heading = target?.querySelector('h1, h2');
@@ -139,6 +183,9 @@ function boot() {
   // modes (it decodes lazily once visible; the comparador scene can start it early).
   const comparatorHost = document.querySelector('#comparador');
   if (comparatorHost) {
+    // Mount early (after load + idle) so the page layout is final long before the
+    // visitor gets there; it only decodes once visible (lazy).
+    whenIdle(2500).then(() => import('../scenes/shared/comparator.js')).then(({ mountTesela }) => mountTesela()).catch(() => {});
     const near = new IntersectionObserver(entries => {
       if (!entries.some(entry => entry.isIntersecting)) return;
       near.disconnect();
@@ -153,6 +200,14 @@ function boot() {
     import('../scenes/nivel.js').then(({ takeControl }) => takeControl(ctx));
   });
   if (startButton) startButton.hidden = false;
+  // Tabbing to «Tomar el control» brings the level to its resting place, fully in
+  // view under the header (QA: focus stop not covered), without moving focus.
+  startButton?.addEventListener('focus', () => {
+    if (!director.running) return;
+    const stage = document.querySelector('[data-demo-stage]');
+    const header = document.querySelector('.site-header').offsetHeight;
+    if (Math.abs(stage.getBoundingClientRect().top - header) > 4) director.jumpTo('mara-vey');
+  });
 
   // QA hook (read-only snapshot).
   Object.defineProperty(window, '__adventure', {
@@ -179,15 +234,19 @@ function boot() {
   const syncChapters = () => { if (chapters) chapters.hidden = !root.classList.contains('adventure'); };
   new MutationObserver(syncChapters).observe(root, { attributes: true, attributeFilter: ['class'] });
 
-  const on = adventureWanted();
+  // Reduced motion / stored preference: no WebGL probe, no three.js, no models.
+  const wanted = adventureWanted();
+  const on = wanted && webglAvailable();
   applyAdventureClass(on);
-  syncChapters();
   root.dataset.app = on ? 'adventure' : 'still';
+  if (wanted && !on) fallBack('webgl-unavailable');
+  syncChapters();
   if (!on) return;
-  const deepLink = sectionFor(decodeURIComponent(location.hash.slice(1)));
+  const hashId = decodeURIComponent(location.hash.slice(1));
+  const deepLink = sectionFor(hashId);
   director.start();
   if (location.hash && deepLink && deepLink !== 'inicio') {
-    director.jumpTo(deepLink);
+    director.jumpTo(deepLink, innerTarget(hashId, deepLink));
     // The browser scrolls to the fragment itself (with scroll-padding) once the
     // page has loaded: put the section back at its resting state afterwards.
     const settle = () => requestAnimationFrame(() => director.reanchor());

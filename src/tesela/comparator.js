@@ -330,7 +330,10 @@ export async function mountComparator(el, options = {}) {
   const links = h('div', { class: 'tc-links' });
   const facts = h('div', { class: 'tc-facts' }, headline, subline, table, more, caveat, links);
   const own = buildOwnPanel();
+  // Keep keyboard focus if it was on the static fallback being replaced (QA M3).
+  const hadFocus = el.contains(document.activeElement);
   el.replaceChildren(toolbar, frame, facts);
+  if (hadFocus) stage.focus({ preventScroll: true });
 
   // ------------------------------------------------------------ helpers
   const current = () => state.image;

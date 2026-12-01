@@ -161,7 +161,7 @@
 /* The level stays pinned for a band of scroll while the visitor plays, so small
    scrolls do not interrupt the game (the director pauses it past the band). */
 .adventure .nivel-track {
-  min-height: calc(100svh - 76px + 100svh);
+  min-height: calc(100svh - 76px + 80svh);
 }
 
 /* overflow: hidden would make the section a scroll container and break sticky. */
@@ -219,7 +219,7 @@
   background: var(--gallery);
 }
 
-[data-demo-stage][data-entry='crossing'] > :is(canvas, picture, .mara-demo-intro) {
+[data-demo-stage][data-entry='crossing'] > :is(canvas, picture, .mara-demo-intro):not(:focus-within) {
   visibility: hidden;
 }
 
@@ -291,7 +291,7 @@
 
 [data-demo-stage]:is([data-state='playing'], [data-state='complete']) .mara-demo-intro,
 [data-demo-stage]:not([data-state='loading']) .mara-demo-loading,
-[data-demo-stage]:is([data-state='loading'], [data-state='unavailable']) [data-demo-start],
+[data-demo-stage][data-state='unavailable'] [data-demo-start],
 [data-demo-stage]:not([data-state='unavailable']) .mara-demo-unavailable,
 [data-demo-stage][data-state='paused'] [data-demo-start] span:first-child,
 [data-demo-stage]:not([data-state='paused']) [data-demo-start] span:last-child {
@@ -413,7 +413,20 @@
 }
 
 .adventure .cinema {
-  min-height: 260svh;
+  position: relative;
+  min-height: 200svh;
+}
+
+/* Mosaic → comparator: the dark chapter fades to the comparator's paper. */
+.adventure .cinema::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 40svh;
+  background: linear-gradient(transparent, var(--paper));
+  pointer-events: none;
 }
 
 .adventure .cinema-sticky {
@@ -582,7 +595,7 @@
   }
 
   .adventure .cinema {
-    min-height: 240svh;
+    min-height: 200svh;
   }
 
   .adventure .cinema-sticky {
@@ -691,7 +704,7 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
 
 .adventure .pantalla {
   display: block;
-  height: 150svh;
+  height: 130svh;
   color: var(--ink);
   background: linear-gradient(var(--paper), #e4e7df 38%);
 }
@@ -787,7 +800,7 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
 }
 
 .adventure .contact {
-  min-height: 180svh;
+  min-height: 160svh;
 }
 
 .adventure .contact-sticky {
@@ -807,7 +820,7 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
 
 @media (max-width: 760px) {
   .adventure .pantalla {
-    height: 140svh;
+    height: 120svh;
   }
 
   .pantalla-note {
@@ -979,7 +992,7 @@ html:not([data-enhanced]) [data-demo-stage] .mara-demo-unavailable {
 
 .adventure .liana-track {
   display: block;
-  height: 100svh;
+  height: 60svh;
   background: var(--gallery);
 }
 
@@ -1169,4 +1182,95 @@ html:is([data-adventure="liana"], [data-adventure^="tesela."], [data-adventure="
 .experience-art,
 .cierre-visual {
   background-blend-mode: screen;
+}
+
+/* Viewfinder HUD text (decorative; the frame and HUD art are drawn on canvas). */
+.viewfinder-text {
+  position: absolute;
+  z-index: 2;
+  left: var(--vf-x, 0);
+  top: var(--vf-y, 0);
+  opacity: var(--vf-alpha, 0);
+  padding: .2rem .45rem;
+  color: #f3efe6;
+  font: 600 .78rem/1 'DM Mono', ui-monospace, monospace;
+  letter-spacing: .06em;
+  text-shadow: 0 1px 2px #0009;
+  pointer-events: none;
+}
+
+/* While the level loads, «Tomar el control» stays in place (and keeps focus). */
+[data-demo-stage][data-state='loading'] [data-demo-start] {
+  opacity: .55;
+  cursor: progress;
+}
+
+/* QA M6: the pantalla note on its own readable card, never cut off. */
+.pantalla-note {
+  top: 1.2rem;
+  bottom: auto;
+  max-width: min(32ch, calc(100% - 2.5rem));
+  padding: .8rem 1rem;
+  border-radius: 6px;
+  background: #e9e7dff0;
+  box-shadow: 0 6px 18px #10121618;
+}
+
+/* QA M5: on touch screens the paused panel sits below the controls bar. */
+@media (pointer: coarse) {
+  [data-demo-stage][data-state='paused'] .mara-demo-intro {
+    top: 5.5rem;
+  }
+}
+
+/* QA M4: a solid scrim behind the whole mobile hero copy (live 3D and poster). */
+@media (max-width: 760px) {
+  .cinema-home .hero-copy {
+    background: linear-gradient(#101216f5 0, #101216ee 88%, #10121600);
+  }
+}
+
+.nav-languages button {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+.nav-languages [aria-pressed="true"] {
+  color: var(--gallery-bronze);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+.motion-toggle[aria-pressed="true"] {
+  color: var(--gallery-bronze);
+  text-decoration: underline;
+  text-underline-offset: .3em;
+}
+
+/* The director anchors sections itself; browser scroll anchoring would fight it. */
+html.adventure,
+html.adventure body {
+  overflow-anchor: none;
+}
+
+/* No-JS: the full-game link inside the dark stage is readable (QA a11y). */
+.mara-demo-unavailable {
+  color: #101216;
+  background: #f3f0e9;
+}
+
+.mara-demo-unavailable span {
+  color: inherit;
+}
+
+/* Comparator muted text on the paper: AA contrast (QA a11y). */
+.cinema-home .tc {
+  --tc-muted: #46564d;
+}
+
+/* The director does the jumps; native smooth scrolling would leave keyboard
+   focus stops mid-flight (QA a11y: footer links focused but off-screen). */
+html.adventure {
+  scroll-behavior: auto;
 }
