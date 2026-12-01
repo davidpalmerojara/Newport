@@ -118,7 +118,7 @@ under her ankles.
 | Action | Options | Events | Notes |
 | --- | --- | --- | --- |
 | `idle` | `duration`, `landmarks`, `variants` (forced order; `[]` = none), `shift` (s: first weight shift), `look` (Vector3: a held gaze, e.g. the horizon) | `idle:variant` | weight shift every 4.5–9 s (sometimes the unloaded foot shuffles); every 2–5 s one of: look at a landmark (turns toward it if > 90° behind), glance, scarf tug, push goggles, hand on belt (toggle), shoulder roll, look at the ground. Seated / hanging: that posture's idle |
-| `walkTo` | `point`, `speed` (1.15 m/s; > 1.6 = jog), `face` (yaw), `look`, `settle` (true), `through` (false: keep going, no stop) | `contact:footL/R`, `arrive` | step-turns first if the target is > 32° off |
+| `walkTo` | `point`, `speed` (1.15 m/s; > 1.6 = jog), `face` (yaw), `look`, `settle` (true), `through` (false: keep going, no stop), `zones` (stretches walked differently: `{ from, to, ramp, speed, stride, stance, balance, look }`, e.g. a plank) | `contact:footL/R`, `arrive` | step-turns first if the target is > 32° off |
 | `turnTo` | `yaw` or `point` | `contact:*` | stepped, the body turning on one continuous ease across all the steps (smooth when scrubbed) |
 | `lookAround` | `points: [{point, hold}]` | | 5 looks, slower head |
 | `glance` | `target`, `hold` | | quick look and back |
@@ -244,7 +244,7 @@ each in its diorama's world space (`dioramas.json`):
 | `p06-foto` | tesela | 242 (8.0 s) | starts on P05's last frame: walks to `MARA_photo`, turns to `PHOTO_target`, pouch → camera (prop `CameraProp` under HandR, scale 1 while out), raise, steady, press + shutter + recoil, then (frames 209–223) brings it out in front of her right hip, screen tilted up toward the push-in over her right shoulder, held frames 223–241 (camera prop ≈ world (−0.73, 1.11, 2.10), screen normal (0.09, 0.68, 0.73)) |
 | `p09-pantalla` | workspace | 118 (3.9 s) | seated at the stool's `SOCKET_Seat` (yaw π), typing; 2.6–3.3 s glance at the desk notebook spot and back |
 | `p10-taller-loop` | workspace | 61 (2.0 s) | seamless typing loop; frame 0 = P09's last frame = its own wrap |
-| `p11-cerrar` | workspace | 243 (8.1 s) | starts on P10's frame 0 (0.35 s blend-in), closes the laptop (lid on a `Laptop/Lid` node, rotation.x −0.35 → +π/2, 0.3–0.9 s), stands, walks to `WALK_exit` + 0.3 m |
+| `p11-cerrar` | workspace | 433 (14.4 s) | starts on P10's frame 0 (0.35 s blend-in), closes the laptop (lid on a `Laptop/Lid` node, rotation.x −0.35 → +π/2, 0.3–0.9 s), stands, then walks on without stopping (1.3 m/s) over the film's plank (`production/blender/film/shot3-marks.json`: first foot on it f227, last f292–296, first foot off f305; slower, shorter steps, arms out for the first ~3 steps, eyes on the arch), through the closing arch, and stops under it (`arrive` f378); the last 0.5 s settle onto p12-saludo frame 0 exactly (closing-island offset (7.228, 0, 5.557)), so the cut is a continuation |
 | `p12-saludo` | closing | 90 (3.0 s) | from `MARA_under_arch` with P11's last heading: turns to the visitor (the desktop camera), waves twice, lowers the hand |
 | `p12-loop` | closing | 61 (2.0 s) | seamless idle (breath, scarf, gaze on the visitor); frame 0 = P12-saludo's last frame |
 

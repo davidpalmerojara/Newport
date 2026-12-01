@@ -10,7 +10,7 @@ build_workspace.py / build_closing.py / build_props.py) and the Mara agent's cli
 p10-taller-loop, p11-cerrar (trimmed in the NLA), p12-saludo, p12-loop (imported at 24 fps: natural timing). The
 laptop and its Lid come from the clips. The laptop screen shows the comparator's photo (mara-foto), so P09 opens on
 the same image P08 ends on.
-Timeline (24 fps): P09 0–93 · P10 loop 94–141 · P11 142–277 · P12 wave 278–349 · P12 loop 350–397.
+Timeline (24 fps): P09 0–93 · P10 loop 94–141 · P11 142–450 · P12 wave 451–522 · P12 loop 523–570.
 """
 import math
 import sys
@@ -31,7 +31,7 @@ ARGS = S.ARGS
 arg = S.arg
 MOBILE = S.MOBILE
 FPS = 24
-P09, P10, P11, P12W, P12L = 94, 48, 136, 72, 48   # P11 = p11-cerrar 0–64 + 100–172 (NLA trim)
+P09, P10, P11, P12W, P12L = 94, 48, 309, 72, 48   # P11 = p11-cerrar 0–64 + 100–345 (NLA trim; over the plank)
 A10 = P09                     # 94
 A11 = A10 + P10               # 142
 A12 = A11 + P11               # 262
@@ -124,6 +124,18 @@ def build():
                     p_ = mw @ v.co
                     if all(lo <= p_[i] <= hi for i, (lo, hi) in enumerate(mug_box)):
                         v.co = inv @ (p_ + Vector((.5, 0, 0)))
+            if mn == 'M_Stone' and off.length > 0:
+                import bmesh as _bm
+                bpy.context.view_layer.update()
+                bm = _bm.new(); bm.from_mesh(o.data)
+                mw = o.matrix_world
+                kill = []
+                for v in bm.verts:
+                    q = mw @ v.co - O
+                    if -.45 <= q.x <= .45 and -2.4 <= q.y <= .95 and -.06 <= q.z <= .06:
+                        kill.append(v)
+                _bm.ops.delete(bm, geom=kill, context='VERTS')
+                bm.to_mesh(o.data); bm.free()
             W.assign(o, {'M_Stone': stone, 'M_Foliage': fol, 'M_Wood': wood, 'M_Cloth': cloth,
                          'M_Metal': W.M('metal')}.get(mn, stone))
     ws = manifest('workspace')
@@ -140,7 +152,22 @@ def build():
 
 
 def plank():
-    """The plank over the 2.2 m gap between the islands (shot3-marks.json)."""
+    """The plank over the 2.2 m gap between the islands (shot3-marks.json), and stepping stones on her line from the
+    plank end to the arch (the closing island's own front path is removed in the film scene)."""
+    import random as _r
+    rnd = _r.Random(12)
+    a0, a1 = PLANK[1] + HEAD * .25, O + UNDER_ARCH - HEAD * .35
+    flags = []
+    n = 5
+    for i in range(n):
+        p_ = a0.lerp(a1, i / (n - 1)) + Vector((rnd.uniform(-.06, .06), rnd.uniform(-.06, .06), 0))
+        w = rnd.uniform(.5, .62)
+        flags.append(K.box(f'stepstone{i}', (w, w * rnd.uniform(.75, .9), .07), loc=(p_.x, p_.y, 0.0), tag='stone_clean',
+                           bevel=.03, segs=1, rot=(0, 0, rnd.uniform(-.5, .5)), res=.3, pv=rnd.random()))
+    for o in flags:
+        K.paint(o, K.Ctx(height=.2, seed=5))
+        K.finalize(o, K.Ctx(height=.2), ao_strength=0)
+        W.assign(o, S.film_stone('F_Stepstone'))
     a, b_ = PLANK
     d = b_ - a
     pl = K.box('PLANK', (d.length, .45, .06), loc=tuple((a + b_) / 2 + Vector((0, 0, -.03))), tag='wood', bevel=.01,
@@ -212,7 +239,7 @@ def lighting(ws):
 def mara():
     sc = bpy.context.scene
     r, objs = S._import_clip(ANIM / 'p09-pantalla.glb', [(0, 0, P09, False)])
-    clips = [('p10-taller-loop', A10, 0, P10, 0), ('p11-cerrar', A11, 0, 64, 2), ('p11-cerrar', A11 + 64, 100, 172, 4),
+    clips = [('p10-taller-loop', A10, 0, P10, 0), ('p11-cerrar', A11, 0, 64, 2), ('p11-cerrar', A11 + 64, 100, 345, 4),
              ('p12-saludo', A12, 0, P12W, 0), ('p12-loop', A12L, 0, P12L, 2)]
     for name, start, a0, a1, blend in clips:
         before = set(bpy.data.objects)
@@ -418,13 +445,23 @@ def camera_rig(focus, screen):
     p12_c = p12_t + (p12_c - p12_t).normalized() * P12_DIST                     # 40 mm: Mara ~32 % of the height
     p12_m = (p12_t + (b(cl['cameras']['mobile9x16']['position']) + O - p12_t).normalized() * P12_DIST_M,
              p12_t + Vector((0, 0, 1.3)), 40)   # Mara ~25 %, arch + lantern in the lower half, sky above for text   # arch + Mara in the lower half, sky above for the text
-    for f in (A11 + 30, A11 + 64, A11 + 96, A11 + 120):
+    for f in (A11 + 30, A11 + 64, A11 + 105):
         sc.frame_set(f)
         bpy.context.view_layer.update()
         m = focus.matrix_world.translation.copy()
         k = (f - A11) / P11
         loc = m + Vector((1.5, -7.6, 2.4)) + HEAD * (1.5 * k)
         key(f, loc, m + Vector((.6, 0, .2)), 45, (m + Vector((.8, -5.4, 2.3)), m + Vector((.2, 0, .9)), 40))
+    # the crossing, seen from the front-left side of her line: the plank, the gap and both islands; then the
+    # camera glides to the P12 framing as she walks in through the arch
+    perp = Vector((-HEAD.y, HEAD.x, 0))
+    if perp.y > 0:
+        perp = -perp
+    pm = (PLANK[0] + PLANK[1]) / 2
+    key(A11 + 135, pm + perp * 8.5 + Vector((0, 0, 2.4)), PLANK[0] + Vector((0, 0, .9)), 40,
+        (pm + perp * 7.5 + Vector((0, 0, 3.0)), PLANK[0] + Vector((0, 0, 1.4)), 40))
+    key(A11 + 215, pm + perp * 8.5 + HEAD * 2.2 + Vector((0, 0, 2.4)), PLANK[1] + HEAD * .8 + Vector((0, 0, .9)), 40,
+        (pm + perp * 7.5 + HEAD * 2.2 + Vector((0, 0, 3.0)), PLANK[1] + HEAD * .8 + Vector((0, 0, 1.4)), 40))
     key(A12 - 1, p12_c + Vector((0, 0, .1)) + (p12_c - p12_t) * .04, p12_t, 40, p12_m, P12_SHIFT)
     # P12: settles with a 4 % dolly-in, then rests
     key(A12 + 40, p12_c, p12_t, 40, (p12_t + (p12_m[0] - p12_t) * .96, p12_m[1], 40), P12_SHIFT)
