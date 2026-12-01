@@ -98,8 +98,12 @@ async function scrollThrough(label, ctxOpts) {
   if (tooShort.length) r.warn(`${label}: beats shorter than a quarter screen of scroll (blink and you miss them)`, tooShort.map(([id, [a, b]]) => `${id} ${Math.min(b, max) - a}px`).join(', '));
   const downOk = [], downBad = [];
   let i = 0;
-  for (const [id, [a, b0]] of Object.entries(tr)) {
-    const b = Math.min(b0, max);
+  for (const id of Object.keys(tr)) {
+    // Late layout (the comparator mounting, fonts) moves the beats: read them now, not at load.
+    const now = Object.fromEntries((await page.evaluate(() => window.__adventure.ranges())).map(([k, a1, b1]) => [k, [a1, b1 ?? Infinity]]));
+    const maxNow = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    const [a, b0] = now[id] ?? tr[id];
+    const b = Math.min(b0, maxNow);
     const y = Math.round(a + (b - a) * 0.5);
     const cur = await page.evaluate(() => scrollY);
     // wheel-like steps (< 1.5 screens) so the director eases instead of jumping
@@ -133,8 +137,11 @@ async function scrollThrough(label, ctxOpts) {
   const upBad = [];
   const ids = Object.keys(tr).reverse();
   for (const id of ids) {
-    const [a, b0] = tr[id];
-    const b = Math.min(b0, max);
+    // Late layout (the comparator mounting, fonts) moves the beats: read them now, not at load.
+    const now = Object.fromEntries((await page.evaluate(() => window.__adventure.ranges())).map(([k, a1, b1]) => [k, [a1, b1 ?? Infinity]]));
+    const maxNow = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    const [a, b0] = now[id] ?? tr[id];
+    const b = Math.min(b0, maxNow);
     const y = Math.round(a + (b - a) * 0.5);
     const cur = await page.evaluate(() => scrollY);
     for (let s = cur; s > y; s = Math.max(y, s - V * 0.6)) { await page.evaluate(v => scrollTo({ top: v, behavior: 'instant' }), s); await page.waitForTimeout(150); }

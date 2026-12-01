@@ -34,9 +34,10 @@ Lo que hay debajo de la aventura de Mara en `index.html`. Los contratos y el rep
   `beats.js`. También funde el texto de cada plano (`[data-film-copy]`, ventanas en `shots.js`).
 - **Movimiento reducido, Save-Data (o 2g/3g), «Ver sin animación» y sin JS:** no se pide ningún fotograma de película;
   cada plano es una imagen fija (`.film-stills`, `loading="lazy"`) con su texto.
-- **Relevo P07 → P08:** el último fotograma de P07 es `mara-foto` a *cover*. La escena `comparador` coloca el
-  `.tc-stage` del comparador exactamente sobre la foto de ese fotograma y lo encoge (FLIP) hasta su tarjeta mientras
-  entra el papel (`html[data-handover]`).
+- **Relevo P07 → P08:** el último fotograma de P07 es `mara-foto` a *cover* (en escritorio y en el conjunto `720m`, la
+  foto ocupa el ancho del cuadro, centrada). La escena `comparador` coloca el `.tc-stage` del comparador exactamente
+  sobre la foto de ese fotograma y lo encoge (FLIP) hasta su tarjeta mientras entra el papel (`html[data-handover]`).
+  El texto del comparador y la columna de Tesela solo aparecen cuando la imagen ha llegado: nunca hay texto sobre ella.
 
 ## Archivos
 
@@ -118,17 +119,23 @@ resuelven a su sección. Con un `#hash` al cargar, la página abre directamente 
 Las escenas dibujan con el renderer compartido y copian `renderer.domElement` a estas superficies. Así hay un contexto
 WebGL para el diorama y se pueden componer momentos que atraviesan secciones sin que el lienzo «nade» con el scroll.
 
-## Entrada
+## El nivel (P03)
 
-`input.js` solo actúa cuando alguien reclama la entrada (`input.claim(owner)`; hoy, el nivel al empezar):
+El nivel es una oferta, no un peaje. `#mara-vey` muestra su fotograma fijo y una tarjeta con «Jugar el nivel (15–20 s)»
+y «Seguir la historia ↓». Solo «Jugar» importa `src/scenes/nivel.js`, que monta la variante corta con
+`mountLevel(host, { variant: 'short', onFinish, onSkip })` (`src/game/mount.js`): three.js, el motor, Mara y el nivel se
+descargan entonces (unos 379 KB gz de código), nunca antes.
 
-- Si el foco está dentro del escenario del juego, Espacio, flechas y WASD van al juego y no desplazan la página; Esc
-  pausa y devuelve el foco a «Continuar la prueba».
-- Con el foco en la página, Espacio sigue desplazando. Una flecha horizontal toma el control solo si el escenario llena
-  la pantalla.
-- Al terminar la caída (o al llegar con el menú) el nivel arranca y el lienzo recibe el foco, así que Espacio salta.
-  Siempre están visibles «Pausa», «Saltar el juego» y «Seguir el portfolio» (y «Reiniciar» cuando el motor lo ofrezca).
-- Perder el foco, cambiar de ventana u ocultar la pestaña pausan el juego.
+- El nivel trae su propio HUD (Pausa · Reiniciar · Salir del juego · juego completo), sus paneles y sus botones táctiles.
+  Las teclas son del juego solo con el foco dentro; la rueda y el arrastre siguen moviendo la página; se pausa solo por
+  debajo del 35 % de visibilidad, con la pestaña oculta y al perder el foco de la ventana.
+- «Salir del juego» y «Seguir la historia ↓» del panel de victoria desmontan el nivel (`destroy()`) y la historia sigue
+  en P05 (`director.jumpTo('proyeccion')`). El panel de victoria enlaza el juego completo
+  (`https://mara.davidpalmero.dev/`).
+- Sin WebGL, «Jugar» muestra el enlace al juego completo (`data-state="unavailable"`).
+- **Relevo P02 → P03:** la sección del nivel se desliza por debajo del escenario fijo del héroe (opaco) y queda fijada en
+  su sitio los últimos `--film-handoff` vh de P02; en los últimos 6vh el escenario se funde sobre el nivel mientras las
+  hojas llenan el cuadro (regla `stage` de `shots.js`).
 
 ## Movimiento reducido y fallos
 
