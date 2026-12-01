@@ -294,8 +294,9 @@ if (want('hidden')) await r.step('tab hidden / visible', async () => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') });
     document.dispatchEvent(new Event('visibilitychange'));
   }, h);
+  // «Jugar» downloads the short level then (src/game/mount.js): give it time on SwiftShader.
   if (s0 !== 'nivel.jugando') await page.click('[data-demo-start]').catch(() => {});
-  await waitState(page, ['nivel.jugando'], 60000).catch(() => {});
+  await waitState(page, ['nivel.jugando'], 180000).catch(() => {});
   await setHidden(true);
   const sHidden = await waitState(page, ['nivel.pausa'], 20000).catch(async () => (await adv(page)).state);
   r.check(sHidden === 'nivel.pausa', 'hiding the tab pauses the game', sHidden);
