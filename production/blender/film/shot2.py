@@ -74,9 +74,9 @@ def film_water():
     m = bpy.data.materials.new('F_Water')
     m.use_nodes = True
     bb = m.node_tree.nodes['Principled BSDF']
-    bb.inputs['Base Color'].default_value = (*W.lin('#0b3b44'), 1)
-    bb.inputs['Roughness'].default_value = .03
-    bb.inputs['Specular IOR Level'].default_value = .9
+    bb.inputs['Base Color'].default_value = (*W.lin('#082a32'), 1)
+    bb.inputs['Roughness'].default_value = .12
+    bb.inputs['Specular IOR Level'].default_value = .35   # no blown-out sky at grazing angles
     W._out(m, bb.outputs[0])
     return m
 
@@ -124,7 +124,7 @@ def build():
             W.assign(o, fol if o.name.startswith(('LEAVES', 'LEAF')) else wood)
             if o.name.startswith('LEAF') and not o.name.startswith('LEAVES'):
                 o.hide_render = True
-    far = P.distant_islands([(-34, 50, -6, 2.0), (26, 40, -5, 1.6), (40, 70, 9, 2.6)], seed=5, palms=False)
+    far = P.distant_islands([(26, 40, -5, 1.6), (40, 70, 9, 2.6)], seed=5, palms=False)
     fm = S.far_material()
     for o in far:
         W.assign(o, fm)
@@ -154,6 +154,9 @@ def lighting():
         el.color = (*W.lin(c), 1)
     nt.nodes['GLOW'].inputs['B'].default_value = (*W.lin('#ffd2a6'), 1)
     W.set_fog('#b98597', 18, .03, .7)
+    for o in bpy.data.objects:          # big soft lights must not show up as white patches in the pond
+        if o.type == 'LIGHT' and o.data.type == 'AREA':
+            o.visible_glossy = False
     g = bpy.data.node_groups['DepthFog']
     if g.animation_data:
         g.animation_data_clear()
@@ -264,25 +267,26 @@ def camera_rig(focus, screen):
     mp = b(m['anchors']['MARA_photo'])
     fwd = (tgt_photo - mp); fwd.z = 0; fwd.normalize()
     right = Vector((fwd.y, -fwd.x, 0))
-    ots = mp + Vector((0, 0, 1.95)) - fwd * 1.75 + right * .75   # medium over-the-shoulder (§5.5)
+    ots = mp + Vector((0, 0, 2.05)) - fwd * 2.3 + right * 1.0    # medium over-the-shoulder, ~2.3 m (§5.5)
     c, nrm, wdt = screen_frame(screen, A07 - 1)
     if nrm.dot(Vector((0, 0, 1))) < 0 and nrm.dot(-fwd) < 0:
         nrm = -nrm
-    ots2 = mp + Vector((0, 0, 2.1)) - fwd * .95 + right * .6        # higher, looking down onto the screen she checks
+    ots2 = mp + Vector((0, 0, 2.2)) - fwd * .6 + right * 1.75      # beside her right shoulder: the prop's lit screen in view
     key(A06 + 60, (3.2, -10.4, 2.6), mara_at(A06 + 60) + Vector((0, 0, .4)), 30)
     key(A06 + 120, mp + Vector((0, 0, 1.9)) - fwd * 2.6 + right * 1.6, mp + Vector((0, 0, 1.3)) + fwd * 1.5, 33)
-    key(A06 + 165, ots, mp + Vector((0, 0, 1.15)) + fwd * .6, 35)
+    key(A06 + 165, ots, mp + Vector((0, 0, 1.2)) + fwd * .9, 38)
     key(A07 - 1, ots2, c, 35)
     # P07 push: onto the camera's screen until the photo fills the frame (3:2 cover); Mara leaves the frame (hidden
     # from 0.3 s, DIRECCION: «fuera de cuadro desde el 1,0 s») so the push never passes through her
     for o in bpy.data.objects:
         if o.type == 'MESH' and o.name.startswith('Hero'):
-            for f, h in ((0, False), (A07 + 11, False), (A07 + 12, True)):
+            for f, h in ((0, False), (A07 + 4, False), (A07 + 5, True)):
                 o.hide_render = h
                 o.keyframe_insert('hide_render', frame=f)
     hfov = 2 * math.atan(18 / 35)
     dist = (wdt * .55) / math.tan(hfov / 2) * (16 / 9 if MOBILE else 1.0) * .62
-    key(A07 + 14, c + nrm * .35 + Vector((0, 0, .05)), c, 35)
+    key(A07 + 5, c + nrm * .45 + right * .7 + Vector((0, 0, .3)), c, 35)   # whip past her right shoulder (blurred)
+    key(A07 + 16, c + nrm * .3 + Vector((0, 0, .08)), c, 35)
     key(N_FRAMES, c + nrm * dist, c, 35)
     cam.data.dof.use_dof = True
     cam.data.dof.aperture_fstop = 4.0
@@ -343,15 +347,15 @@ def build_tiles():
     l.new(mp.outputs['Vector'], tex.inputs['Vector'])
     l.new(tex.outputs['Color'], bb.inputs['Base Color'])
     bb.inputs['Roughness'].default_value = .22
-    bb.inputs['Coat Weight'].default_value = 1.0
-    bb.inputs['Coat Roughness'].default_value = .06
+    bb.inputs['Coat Weight'].default_value = .25
+    bb.inputs['Coat Roughness'].default_value = .25
     em = n.new('ShaderNodeEmission'); l.new(tex.outputs['Color'], em.inputs['Color'])
     mix = n.new('ShaderNodeMixShader'); mix.name = 'LIT'
     l.new(em.outputs[0], mix.inputs[1]); l.new(bb.outputs[0], mix.inputs[2])
     l.new(mix.outputs[0], n['Material Output'].inputs['Surface'])
     # the blend between pure photo (0) and lit ceramic (1) is animated on the node
     fac = mix.inputs[0]
-    for f, v in ((0, 0.0), (11, 0.0), (20, .75), (46, .75), (56, 0.0), (TILES - 1, 0.0)):
+    for f, v in ((0, 0.0), (11, 0.0), (20, .4), (46, .4), (56, 0.0), (TILES - 1, 0.0)):
         fac.default_value = v
         fac.keyframe_insert('default_value', frame=f)
     rnd = random.Random(3)
@@ -362,7 +366,7 @@ def build_tiles():
         bmesh.ops.create_cube(bm, size=1.0)
         bmesh.ops.scale(bm, vec=Vector((w * sx, h * sx, .04)), verts=bm.verts)
         bmesh.ops.translate(bm, vec=Vector((0, 0, -.02)), verts=bm.verts)
-        K.bevel_sharp(bm, min(w, h) * sx * .06, 2)
+        K.bevel_sharp(bm, min(w, h) * sx * .02, 2)   # thin glaze bevel, tinted by the tile, not a grout line
         me = bpy.data.meshes.new(f'tile{k}')
         bm.to_mesh(me); bm.free()
         ob = W.link(bpy.data.objects.new(f'tile{k}', me))
@@ -377,7 +381,7 @@ def build_tiles():
         rot = math.radians(15) * (1 - .7 * big)
         start = 12 + int(14 * ((cx / Wd + .5) * .6 + rnd.random() * .4))
         for f, z, rx, ry, s_ in ((0, 0, 0, 0, 1), (start, 0, 0, 0, 1), (start + 10, lift, rnd.uniform(-rot, rot),
-                                 rnd.uniform(-rot, rot), .94), (46, lift * .9, 0, 0, .95), (56, 0, 0, 0, 1),
+                                 rnd.uniform(-rot, rot), .985), (46, lift * .9, 0, 0, .99), (56, 0, 0, 0, 1),
                                 (TILES - 1, 0, 0, 0, 1)):
             ob.location.z, ob.rotation_euler = z, (rx, ry, 0)
             ob.scale = (s_, s_, 1)
@@ -412,7 +416,7 @@ def build_tiles():
         W.aim_at(key, (0, 0, 0))
         key.keyframe_insert('rotation_euler', frame=f)
     w = bpy.data.worlds.new('Paper'); w.use_nodes = True
-    w.node_tree.nodes['Background'].inputs['Color'].default_value = (*W.lin('#f1ede4'), 1)
+    w.node_tree.nodes['Background'].inputs['Color'].default_value = (*W.lin('#8a7aa6'), 1)   # lilac sky in the glaze
     w.node_tree.nodes['Background'].inputs['Strength'].default_value = .4
     sc.world = w
     cam = W.camera('TILES', (0, 0, 8), (0, 0, 0), 50)
@@ -454,6 +458,8 @@ def main():
     if arg('--stills'):
         for f in [int(x) for x in arg('--stills').split(',')]:
             sc.frame_set(f)
+            sc.render.use_motion_blur = not tiles and A07 <= f <= A07 + 10
+            sc.render.motion_blur_shutter = .8
             sc.render.filepath = str(OUT / f'still-{tag0}-{f:04d}.png')
             t = time.time()
             bpy.ops.render.render(write_still=True)
@@ -468,6 +474,8 @@ def main():
         if path.exists() and '--force' not in ARGS:
             continue
         sc.frame_set(f)
+        sc.render.use_motion_blur = not tiles and A07 <= f <= A07 + 10   # the whip past her shoulder
+        sc.render.motion_blur_shutter = .8
         sc.render.filepath = str(path)
         t = time.time()
         bpy.ops.render.render(write_still=True)
