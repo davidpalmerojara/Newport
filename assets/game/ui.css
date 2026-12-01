@@ -13,7 +13,7 @@
 .mg-coins i{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6b0 0,#ffc21a 55%,#c77800 100%);
   border:2px solid #6a3a00;display:inline-block}
 .mg-bar{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.mg-btn{border:0;cursor:pointer;padding:7px 12px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
+.mg-btn{border:0;cursor:pointer;padding:7px 12px;min-height:44px;min-width:44px;justify-content:center;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
 .mg-btn:hover{background:rgba(25,60,48,.9)}
 .mg-btn:focus-visible,.mg-panel button:focus-visible,.mg-panel a:focus-visible{outline:3px solid #ffd36a;outline-offset:2px}
 .mg-btn svg{width:14px;height:14px}
@@ -42,7 +42,7 @@
 .mg-panel h3{margin:0 0 6px;font-size:22px;font-weight:800;letter-spacing:-.01em}
 .mg-panel p{margin:0 0 14px;color:rgba(255,251,233,.85)}
 .mg-panel .mg-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.mg-panel button,.mg-panel a{border:0;cursor:pointer;border-radius:999px;padding:9px 15px;background:rgba(255,251,233,.14);text-decoration:none;font-weight:700}
+.mg-panel button,.mg-panel a{border:0;cursor:pointer;border-radius:999px;padding:9px 15px;min-height:44px;display:inline-flex;align-items:center;background:rgba(255,251,233,.14);text-decoration:none;font-weight:700}
 .mg-panel .mg-primary{background:#ffd36a;color:#1d2a16}
 .mg-win{top:auto;bottom:16px;transform:translateX(-50%)}
 .mg-touch{position:absolute;left:0;right:0;bottom:0;height:0;pointer-events:none}
@@ -66,11 +66,11 @@
 .mg-root.coins-low .mg-coins{padding:4px 10px 4px 6px;font-size:12px;gap:5px}
 .mg-root.coins-low .mg-coins i{width:13px;height:13px}
 /* the level's own toolbar (test page) sits top-right: the chips go one row lower */
-.mg-root.has-toolbar .mg-goal{top:54px}.mg-root.has-toolbar .mg-hint{top:96px}
+.mg-root.has-toolbar .mg-goal{top:64px}.mg-root.has-toolbar .mg-hint{top:106px}
 @media (max-width:560px){.mg-bar .mg-label{display:none}.mg-btn{padding:8px 10px}.mg-help{font-size:12px;bottom:auto;top:56px}
   .mg-intro{top:38%;padding:16px 18px 14px}.mg-intro h3{font-size:18px}.mg-intro p{font-size:14px}
-  .mg-root:not(.coins-low) .mg-goal{top:calc(var(--mg-top,0px) + 54px)}
-  .mg-root:not(.coins-low) .mg-hint{top:calc(var(--mg-top,0px) + 96px)}}
+  .mg-root:not(.coins-low) .mg-goal{top:calc(var(--mg-top,0px) + 64px)}
+  .mg-root:not(.coins-low) .mg-hint{top:calc(var(--mg-top,0px) + 106px)}}
 @media (pointer:coarse){.mg-help .mg-keys{display:none}}
 @media (pointer:fine){.mg-help .mg-touchhelp{display:none}}
 @media (prefers-reduced-motion:reduce){.mg-help,.mg-intro,.mg-goal{transition:none}}

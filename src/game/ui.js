@@ -22,6 +22,8 @@ const STR = {
     ropeTouch: 'Mantén → para balancearte · Saltar para soltarte',
     left: 'Izquierda', right: 'Derecha', jump: 'Saltar', run: 'Correr', runShort: 'Correr', sound: 'Sonido',
     newTab: '(se abre en otra pestaña)',
+    exit: 'Salir del juego', wonTotem: 'Has llegado al tótem', wonTotemBody: 'El primer mundo de Mara Vey sigue en el juego completo.',
+    playWorld: 'Juega el primer mundo completo', story: 'Seguir la historia ↓',
   },
   en: {
     region: 'Mara Vey playable level: The Threshold',
@@ -39,6 +41,8 @@ const STR = {
     ropeTouch: 'Hold → to swing · Jump to let go',
     left: 'Left', right: 'Right', jump: 'Jump', run: 'Run', runShort: 'Run', sound: 'Sound',
     newTab: '(opens in a new tab)',
+    exit: 'Leave the game', wonTotem: 'You reached the totem', wonTotemBody: 'Mara Vey\'s first world goes on in the full game.',
+    playWorld: 'Play the whole first world', story: 'Continue the story ↓',
   },
 };
 
@@ -68,10 +72,11 @@ export function loadUiCss(href) {
 
 /**
  * @param {HTMLElement} host the level's container
- * @param {{lang?:string, toolbar?:boolean, coinsLow?:boolean, onAction:(a:string)=>void}} o
+ * @param {{lang?:string, toolbar?:boolean, coinsLow?:boolean, finish?:boolean, skipLabel?:'skip'|'exit', onAction:(a:string)=>void}} o
+ *   finish: the win panel offers «Seguir la historia ↓» (action 'finish') next to the full-game link (the film's variant)
  *   coinsLow: on touch layouts put the coin counter low and centred (the page's own bar is at the top)
  */
-export function createUi(host, { lang = 'es', toolbar = true, coinsLow = false, onAction }) {
+export function createUi(host, { lang = 'es', toolbar = true, coinsLow = false, finish = false, skipLabel = 'skip', onAction }) {
   let S = STR[lang] ?? STR.es;
   const t = (k) => S[k] ?? STR.es[k] ?? k;
   const k = (key) => `data-k="${key}"`;
@@ -86,7 +91,7 @@ export function createUi(host, { lang = 'es', toolbar = true, coinsLow = false, 
       <div class="mg-bar" ${toolbar ? '' : 'hidden'}>
         <button type="button" class="mg-chip mg-btn" data-a="pause">${ICON.pause}<span class="mg-label" ${k('pause')}></span></button>
         <button type="button" class="mg-chip mg-btn" data-a="restart">${ICON.restart}<span class="mg-label" ${k('restart')}></span></button>
-        <button type="button" class="mg-chip mg-btn" data-a="skip">${ICON.skip}<span class="mg-label" ${k('skip')}></span></button>
+        <button type="button" class="mg-chip mg-btn" data-a="skip">${ICON.skip}<span class="mg-label" ${k(skipLabel === 'exit' ? 'exit' : 'skip')}></span></button>
         <a class="mg-chip mg-btn" href="${FULL_GAME_URL}" target="_blank" rel="noopener">${ICON.ext}<span class="mg-label" ${k('full')}></span><span class="mg-vh" ${k('newTab')}></span></a>
       </div>
     </div>
@@ -106,14 +111,15 @@ export function createUi(host, { lang = 'es', toolbar = true, coinsLow = false, 
       <div class="mg-actions">
         <button type="button" class="mg-primary" data-a="resume" ${k('resume')}></button>
         <button type="button" data-a="restart" ${k('restart')}></button>
-        <button type="button" data-a="skip" ${k('skip')}></button>
+        <button type="button" data-a="skip" ${k(skipLabel === 'exit' ? 'exit' : 'skip')}></button>
       </div>
     </div>
     <div class="mg-panel mg-win" role="status" hidden>
-      <h3 ${k('won')}></h3>
-      <p><span ${k('wonBody')}></span> <span class="mg-wcoins"></span></p>
+      <h3 ${k(finish ? 'wonTotem' : 'won')}></h3>
+      <p><span ${k(finish ? 'wonTotemBody' : 'wonBody')}></span> <span class="mg-wcoins"></span></p>
       <div class="mg-actions">
-        <a class="mg-primary" href="${FULL_GAME_URL}" target="_blank" rel="noopener"><span ${k('playFull')}></span> ↗<span class="mg-vh" ${k('newTab')}></span></a>
+        <a class="mg-primary" href="${FULL_GAME_URL}" target="_blank" rel="noopener"><span ${k(finish ? 'playWorld' : 'playFull')}></span> ↗<span class="mg-vh" ${k('newTab')}></span></a>
+        ${finish ? `<button type="button" data-a="finish" ${k('story')}></button>` : ''}
         <button type="button" data-a="restart" ${k('again')}></button>
       </div>
     </div>`;

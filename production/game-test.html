@@ -6,7 +6,8 @@
 <title>Prueba del nivel · El umbral</title>
 <!-- Standalone test page for src/game (not deployed): `node production/build-mara-demo.mjs`, then serve the repo root
      and open /production/game-test.html. Options: ?shared (the page's own renderer, as the portfolio will pass it),
-     ?q=low|med|high, ?lang=en, ?auto (start at once), ?notoolbar, ?introms=N (intro card time). -->
+     ?q=low|med|high, ?lang=en, ?auto (start at once), ?notoolbar, ?introms=N (intro card time),
+     ?variant=short (the film's «Corto» level), ?mount (the film's mountLevel API: loads on «Jugar»). -->
 <style>
   :root { color-scheme: light; font-family: Manrope, system-ui, sans-serif; }
   html, body { margin: 0; height: 100%; background: #10291f; color: #fffbe9; }
@@ -28,7 +29,28 @@
   const q = new URLSearchParams(location.search);
   const log = (s) => { const el = document.getElementById('log'); el.textContent = `${s}\n${el.textContent}`; };
   const events = (window.__events = []);
-  const { mountGame, THREE } = await import('../tmp/game-test/mara-game.js');
+  const { mountGame, mountLevel, shortLevel, THREE } = await import('../tmp/game-test/mara-game.js');
+  const short = q.get('variant') === 'short';
+  if (q.has('mount')) {
+    // the film's API (src/game/mount.js): nothing loads until «Jugar»
+    const stage = document.getElementById('stage');
+    const btn = document.createElement('button');
+    btn.id = 'start'; btn.type = 'button'; btn.textContent = 'Jugar el nivel';
+    stage.appendChild(btn);
+    window.__finished = null; window.__skipped = false;
+    btn.addEventListener('click', async () => {
+      btn.remove();
+      const handle = (window.__handle = mountLevel(stage, {
+        variant: short ? 'short' : 'long', assetBase: '../assets/game/', maraUrl: '../assets/mara/hero.glb', quality: q.get('q') || undefined,
+        onFinish: (s) => { window.__finished = s; log(`onFinish ${JSON.stringify(s)}`); },
+        onSkip: () => { window.__skipped = true; log('onSkip'); },
+        onEvent: (type, detail) => { events.push({ type, detail, t: performance.now() }); log(`${type} ${JSON.stringify(detail)}`); },
+      }));
+      await handle.ready;
+      window.__game = handle.game;
+    });
+    if (q.has('auto')) btn.click();
+  } else {
   const stage = document.getElementById('stage');
   const ctx = { quality: q.get('q') || undefined };
   if (q.has('shared')) {
@@ -42,6 +64,7 @@
   const t0 = performance.now();
   const game = await mountGame(ctx, {
     container: stage, lang: q.get('lang') || 'es', toolbar: !q.has('notoolbar'), assetBase: '../assets/game/',
+    ...(short ? { level: shortLevel, finishLabel: true, skipLabel: 'exit' } : null),
     preserveDrawingBuffer: true,
     introMs: q.has('introms') ? +q.get('introms') : undefined,
     onEvent(type, detail) { events.push({ type, detail, t: performance.now() }); log(`${type} ${JSON.stringify(detail)}`); },
@@ -53,6 +76,7 @@
   btn.addEventListener('click', () => { btn.remove(); game.start({ fromDrop: true }); });
   stage.appendChild(btn);
   if (q.has('auto')) btn.click();
+  }
 </script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // Vendored from plataformgame (github.com/davidpalmerojara/plataformgame) src/game/entities/index.js
 // revision b48bd46 (branch w1/playtest, 2026-10-05). Trimmed copy for davidpalmero.dev: do not edit the game repo.
-// Trimmed: only Entity, Coin, Checkpoint, Goal, GlyphSign and the Liana spawn are kept (no enemies, blocks,
+// Trimmed: only Entity, Coin, Checkpoint, Goal, MovingPlatform, GlyphSign and the Liana spawn are kept (no enemies, blocks,
 // slabs, rafts, seals, boss).
 import * as THREE from 'three';
 import { stoneEntityMaterial } from '../../render/env/propGrade.js';
@@ -119,6 +119,112 @@ export class Goal extends Entity {
 }
 
 
+// It runs after the player in the fixed step, so it carries a rider by its own displacement and lands a
+// falling player on its top (calling Player.onLand so LAND juice and the jump buffer behave as on tiles).
+// cfg: { x (left tile), y (top surface), w (tiles), dx, dy (travel in tiles), period (s), phase (0..1) }
+let _platGeo = null;
+function platformGeo() {
+  if (_platGeo) return _platGeo;
+  const stone = PALETTE.stoneLight, dark = PALETTE.stoneDark, moss = PALETTE.mossJade, lime = PALETTE.mossLime;
+  const parts = [];
+  // one carved block per tile, slightly irregular, with a moss lip on top
+  for (let i = 0; i < 4; i++) {
+    const x = i + 0.5;
+    parts.push(part(new THREE.BoxGeometry(0.97, 0.52, 1.25), i % 2 ? stone : PALETTE.stoneCream, { p: [x, -0.3, 0], r: [0, 0, (i % 2 ? 1 : -1) * 0.012] }));
+    parts.push(part(new THREE.BoxGeometry(0.99, 0.1, 1.3), moss, { p: [x, -0.03, 0.01] }));
+    parts.push(part(new THREE.SphereGeometry(0.16, 6, 4), lime, { p: [x - 0.25, -0.02, 0.55], s: [1.4, 0.45, 1] }));
+    parts.push(part(new THREE.BoxGeometry(0.62, 0.07, 0.05), dark, { p: [x, -0.33, 0.64] }));
+    // underside: soft moss drips + a hanging root per tile (the old dark cone "keels" read as spikes: QA P2-2)
+    parts.push(part(new THREE.SphereGeometry(0.2, 8, 5, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), moss, { p: [x + (i % 2 ? 0.12 : -0.1), -0.55, 0.05], s: [1.5, 0.75, 1.9] }));
+    parts.push(part(new THREE.SphereGeometry(0.1, 6, 4), i % 2 ? lime : moss, { p: [x + (i % 2 ? -0.22 : 0.26), -0.63, 0.42], s: [1, 1.5, 1] }));
+    parts.push(part(new THREE.CylinderGeometry(0.014, 0.03, i % 2 ? 0.34 : 0.22, 5), 0x7a5234, { p: [x + (i % 2 ? 0.3 : -0.28), i % 2 ? -0.7 : -0.64, 0.3], r: [0, 0, (i % 2 ? 0.2 : -0.16)] }));
+    parts.push(part(new THREE.SphereGeometry(0.12, 7, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), moss, { p: [x + (i % 2 ? -0.3 : 0.1), -0.56, -0.35], s: [1.6, 0.9, 1.3] }));
+  }
+  _platGeo = parts; // per-width merge happens in the constructor (widths vary)
+  return parts;
+}
+const _platCache = new Map();
+function platformMesh(w) {
+  if (!_platCache.has(w)) {
+    const per = platformGeo().length / 4;
+    const parts = [];
+    for (let i = 0; i < w; i++) for (let k = 0; k < per; k++) parts.push(platformGeo()[(i % 4) * per + k].clone().translate(Math.floor(i / 4) * 4, 0, 0));
+    _platCache.set(w, bake(parts));
+  }
+  return _platCache.get(w);
+}
+
+export class MovingPlatform extends Entity {
+  constructor(game, cfg) {
+    super(game, cfg.x + cfg.w / 2, cfg.y);
+    this.cfg = cfg; this.w = cfg.w; this.h = 0.6; this.isPlatform = true;
+    this.x0 = this.x; this.y0 = this.y; this.riding = false;
+    this.period = cfg.period ?? 4; this.phase = cfg.phase ?? 0;
+    const mesh = new THREE.Mesh(platformMesh(cfg.w), bakedMat());
+    mesh.material = stoneEntityMaterial(mesh.material);   // weathered carved stone (object-space; no 'gummy' slab)
+    mesh.position.x = -cfg.w / 2; mesh.castShadow = true; mesh.receiveShadow = true;
+    addOutlines(mesh, 0x1e140c, 0.018);
+    // glowing glyph runes (the mechanism reads as "ancient and alive")
+    const rune = new THREE.Mesh(runeGeo(cfg.w), glowMat());
+    rune.position.x = -cfg.w / 2; rune.userData.noOutline = true;
+    this.obj.add(mesh, rune);
+    this.place(game.t);
+    this.px = this.x; this.py = this.y;
+  }
+  /** eased ping-pong (slow at the ends so hops on/off are comfortable) */
+  place(t) {
+    const k = 0.5 - 0.5 * Math.cos(((t / this.period) + this.phase) * Math.PI * 2);
+    this.x = this.x0 + (this.cfg.dx ?? 0) * k;
+    this.y = this.y0 + (this.cfg.dy ?? 0) * k;
+  }
+  get aabb() { return { x0: this.x - this.w / 2, x1: this.x + this.w / 2, y0: this.y - this.h, y1: this.y }; }
+  step() {
+    const g = this.game, p = g.player;
+    const ox = this.x, oy = this.y;
+    this.px = ox; this.py = oy;
+    this.place(g.t);
+    const nx = this.x, ny = this.y;
+    if (!p || p.dead || p.liana) { this.riding = false; return; }   // never carries or lands a hanging player
+    const hw = PP.width / 2;
+    const half = this.w / 2;
+    const overX = p.x + hw > ox - half + 0.04 && p.x - hw < ox + half - 0.04;
+    const tol = 0.08 + Math.abs(ny - oy);
+    const on = overX && p.vy <= 0.01 && p.py >= oy - tol && p.y <= ny + tol && p.y >= ny - 0.7;
+    if (!on) { this.riding = false; return; }
+    const fallSpeed = -p.vy;
+    const wasRiding = this.riding;
+    if (wasRiding && nx !== ox) p.moveX(nx - ox, g.map);          // carried sideways (walls still block)
+    const oyP = p.y;
+    p.y = ny;
+    if (!p.bodyFree()) { p.y = oyP; this.riding = false; return; } // never push the rider into a ceiling
+    p.vy = 0;
+    this.riding = true;
+    if (!p.grounded) {
+      p.grounded = true;
+      if (!wasRiding) p.onLand(fallSpeed);
+    }
+  }
+  sync(alpha) { super.sync(alpha); }
+}
+
+let _runeGeo = new Map();
+function runeGeo(w) {
+  if (_runeGeo.has(w)) return _runeGeo.get(w);
+  const parts = [];
+  for (let i = 0; i < w; i++) {
+    const x = i + 0.5;
+    parts.push(part(new THREE.BoxGeometry(0.34, 0.06, 0.02), 0xffffff, { p: [x, -0.24, 0.64] }));
+    parts.push(part(new THREE.BoxGeometry(0.06, 0.22, 0.02), 0xffffff, { p: [x, -0.3, 0.64] }));
+    parts.push(part(new THREE.CircleGeometry(0.05, 8), 0xffffff, { p: [x + 0.2, -0.38, 0.655] }));
+    parts.push(part(new THREE.CircleGeometry(0.05, 8), 0xffffff, { p: [x - 0.2, -0.38, 0.655] }));
+  }
+  const g = bake(parts);
+  _runeGeo.set(w, g);
+  return g;
+}
+
+// ---------------- Carved glyph sign (arrow) ----------------
+
 // ---------------- Carved glyph sign (arrow) ----------------
 /** Background stone tablet with a glowing jade arrow ('A' = up, '>' = right, 'V' = down: ground pound). Pure presentation. */
 export class GlyphSign extends Entity {
@@ -181,6 +287,10 @@ export function spawnExtra(game, sp) {
     case 'A': return new GlyphSign(game, sp, 'up');
     case '>': return new GlyphSign(game, sp, 'right');
     case 'V': return new GlyphSign(game, sp, 'down');
+    case 'H': {
+      const cfg = (game.level?.def?.movers || []).find((m) => m.x === sp.tx && m.y === sp.ty + 1);
+      return cfg ? new MovingPlatform(game, cfg) : null;
+    }
     case 'L': {
       const cfg = game.level?.def?.lianas?.find((l) => l.x === sp.tx && l.y === sp.ty);
       return cfg ? new Liana(game, cfg) : null;
@@ -211,6 +321,7 @@ function part(geo, color, { p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1] } = {}) 
 }
 function bake(parts) { const g = mergeGeometries(parts, false); for (const p of parts) p.dispose(); g.computeBoundingSphere(); return g; }
 let _bakedMat = null, _glowMat = null;
+function glowMat() { return (_glowMat ??= new THREE.MeshBasicMaterial({ color: PALETTE.glyphGlow })); }
 function bakedMat(own = false) {
   if (own) return toonMaterial({ vertexColors: true, rim: 0.7, spec: 0.25 });
   return (_bakedMat ??= toonMaterial({ vertexColors: true, rim: 0.6, spec: 0.2 }));

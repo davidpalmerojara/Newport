@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 const require = createRequire(import.meta.url);
 let playwright;
@@ -90,6 +91,58 @@ async function hold(page, keys, ms) {
  * spots, and lets go of the liana on the forward swing. Every step is checked in the page: her body never inside a
  * solid tile, no step moves her more than 0.5 tile (tunnelling), progress at least every 2.5 s of game time.
  */
+/**
+ * The short level's bot («Corto», src/game/level-short.js), installed on the level's fixed-step hook: it walks right,
+ * jumps the step and the pool gap, waits at the edge for the gliding platform, walks onto it, rides, leaps to the
+ * ledge, walks to the totem. Same checks per step as scriptedRun. `idle` s of standing first (the intro card shows).
+ */
+function shortBot(page, { idle = 0 } = {}) {
+  return page.evaluate((idle) => new Promise((resolve) => {
+    const dbg = window.__game._debug, g = dbg.game, m = g.map;
+    const key = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true }));
+    const mover = g.entities.find((e) => e.isPlatform);
+    const jumps = [{ at: 13.7, hold: 0.14 }, { at: 22.3, hold: 0.30 }];
+    const out = { problems: [], t: 0, steps: 0, maxStep: 0, playT: 0, waits: 0 };
+    let next = 0, jumpUntil = -1, phase = 'idle', px = g.player.x, py = g.player.y, lastX = px, lastProgT = 0, wasOn = false;
+    dbg.onStep((dt) => {
+      const p = g.player;
+      out.t += dt; out.steps++;
+      if (phase !== 'idle') out.playT += dt;
+      const onPlat = !!mover?.riding, jumpOn = onPlat !== wasOn; wasOn = onPlat;
+      if (g.state === 'play' && !jumpOn) {
+        const d = Math.hypot(p.x - px, p.y - py);
+        out.maxStep = Math.max(out.maxStep, d);
+        if (d > 0.5) out.problems.push(`tunnel ${d.toFixed(2)} at x ${px.toFixed(2)}`);
+        for (const x of [p.x - 0.25, p.x, p.x + 0.25]) for (const y of [p.y + 0.15, p.y + 0.8, p.y + 1.4]) {
+          if (m.isSolid(Math.floor(x), Math.floor(y))) { out.problems.push(`inside solid at ${p.x.toFixed(2)},${p.y.toFixed(2)}`); break; }
+        }
+        if (p.x > lastX + 0.5) { lastX = p.x; lastProgT = out.t; }
+        if (phase !== 'wait' && phase !== 'ride' && phase !== 'idle' && out.t - lastProgT > 4.5) { out.problems.push(`stuck at ${p.x.toFixed(2)},${p.y.toFixed(2)}`); lastProgT = out.t; }
+      } else lastProgT = out.t;
+      if (phase === 'wait' || phase === 'ride' || phase === 'idle') lastProgT = out.t;
+      px = p.x; py = p.y;
+      if (g.state === 'rescue') { out.falls = (out.falls ?? 0) + (out.inRescue ? 0 : 1); out.inRescue = true; next = jumps.findIndex((q) => q.at >= g.safeGround.x - 0.01); if (next < 0) next = jumps.length; phase = 'run'; key('keydown', 'ArrowRight'); return; }
+      out.inRescue = false;
+      if (jumpUntil >= 0 && out.t >= jumpUntil) { key('keyup', 'Space'); jumpUntil = -1; }
+      if (phase === 'idle') { if (out.t >= idle) { phase = 'run'; key('keydown', 'ArrowRight'); } return; }
+      const j = jumps[next];
+      if (j && p.grounded && p.x >= j.at && g.state === 'play') { key('keydown', 'Space'); jumpUntil = out.t + j.hold; next++; }
+      const left = mover.x - mover.w / 2, right = mover.x + mover.w / 2;
+      if (phase === 'run' && p.x > 30.4 && p.x < 31 && p.grounded) { key('keyup', 'ArrowRight'); phase = 'wait'; out.waits++; }
+      if (phase === 'wait' && left < 31.15 && mover.x <= mover.px) { key('keydown', 'ArrowRight'); phase = 'board'; }
+      if (phase === 'board' && p.x > left + 1.6 && p.grounded) { key('keyup', 'ArrowRight'); phase = 'ride'; }
+      if (phase === 'ride' && right > 38.85) { key('keydown', 'ArrowRight'); key('keydown', 'Space'); jumpUntil = out.t + 0.25; phase = 'leap'; }
+      if (phase === 'leap' && p.grounded && p.x > 40.5) phase = 'goal';
+      if (g.state === 'clear' || out.t > 60) {
+        key('keyup', 'ArrowRight'); key('keyup', 'Space');
+        dbg.onStep(null);
+        out.clearT = out.playT;
+        resolve(out);
+      }
+    });
+  }), idle);
+}
+
 function scriptedRun(page) {
   return page.evaluate(() => new Promise((resolve) => {
     const dbg = window.__game._debug, g = dbg.game, m = g.map;
@@ -358,6 +411,86 @@ try {
     assert.deepEqual(errors, []);
     ok('page: back in the level she is the level\'s again at the edge; no page errors');
     await ctx.close();
+  }
+
+  // ============================================================ the film's short level («Corto»): API, run, timing
+  if (!only || only === 'short') {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    const { errors } = await open(page, '?variant=short&q=low&introms=600000');
+    await page.click('#start');
+    await page.waitForFunction(() => window.__game._debug.game.player.grounded && window.__game.status === 'playing');
+    const mover = await page.evaluate(() => window.__game._debug.game.entities.some((e) => e.isPlatform));
+    assert.ok(mover, 'the gliding stone platform is in the level');
+    const run = await shortBot(page);
+    assert.deepEqual(run.problems, [], 'path problems');
+    await page.waitForFunction(() => window.__game.status === 'won');
+    const end = await st(page);
+    ok('short: scripted run to the totem', `${run.clearT.toFixed(1)} s of game time (bot, walking; ${run.waits} wait for the platform, ${run.falls ?? 0} falls), `
+      + `${end.coins} coins, ${run.steps} steps checked (max ${run.maxStep.toFixed(3)} tile/step)`);
+    fs.writeFileSync(path.join(shots, 'short-run.json'), JSON.stringify({ clearT: run.clearT, steps: run.steps, coins: end.coins }));
+    await page.waitForFunction(() => !document.querySelector('.mg-win').hidden);
+    assert.ok(await page.locator('.mg-win a[href="https://mara.davidpalmero.dev/"]').isVisible(), 'win: full-game link');
+    assert.ok(await page.locator('.mg-win [data-a="finish"]').isVisible(), 'win: «Seguir la historia»');
+    await shot(page, 'short-won');
+    await page.click('.mg-win [data-a="finish"]');
+    assert.ok(await page.evaluate(() => window.__events.some((e) => e.type === 'finish')), 'finish event');
+    ok('short: win panel → full game link + «Seguir la historia» (finish)');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+
+    // the film's API (src/game/mount.js): mountLevel on «Jugar», onSkip, destroy releases everything
+    const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+    const page2 = await ctx2.newPage();
+    page2.setDefaultTimeout(600000);
+    const errors2 = [];
+    page2.on('pageerror', (e) => errors2.push(e.message));
+    page2.on('response', (r) => { if (r.status() >= 400) errors2.push(`${r.status()} ${r.url()}`); });
+    await page2.goto(`${base}?mount&variant=short&q=low`);
+    await page2.waitForSelector('#start');
+    assert.equal(await page2.evaluate(() => document.querySelectorAll('canvas').length), 0, 'no canvas before «Jugar»');
+    await page2.click('#start');
+    await page2.waitForFunction(() => window.__game?.status === 'playing');
+    assert.ok(await page2.evaluate(() => document.activeElement?.closest('#stage') != null), 'focus in the level');
+    await page2.click('.mg-bar [data-a="skip"]');
+    await page2.waitForFunction(() => window.__skipped === true);
+    await page2.evaluate(() => window.__handle.destroy());
+    const left = await page2.evaluate(() => ({ canvases: document.querySelectorAll('canvas').length, hud: !!document.querySelector('.mg-root'), status: window.__handle.status }));
+    assert.deepEqual(left, { canvases: 0, hud: false, status: 'destroyed' });
+    assert.deepEqual(errors2, []);
+    ok('short: mountLevel(container, {variant:"short", onFinish, onSkip}) → «Salir del juego» calls onSkip; destroy() leaves nothing');
+    await ctx2.close();
+  }
+
+  // ============================================================ recordings of the short level (frame-stepped, 30 fps)
+  if (only === 'record') {
+    const rec = process.env.GAME_REC || '/tmp/claude-0/-home-user/8946d022-efb6-5bc6-b911-4e854715e542/scratchpad/juego';
+    for (const [name, size] of [['short-1280x720', { viewport: { width: 1280, height: 720 } }], ['short-390x844', { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } }]]) {
+      if (process.env.REC_ONLY && !name.includes(process.env.REC_ONLY)) continue;
+      const ctx = await browser.newContext({ ...size, deviceScaleFactor: 1 });
+      const page = await ctx.newPage();
+      await open(page, '?variant=short&q=low&introms=600000');
+      await page.evaluate(() => { document.getElementById('log').style.display = 'none'; });
+      if (size.isMobile) await page.tap('#start'); else await page.click('#start');
+      await page.waitForFunction(() => window.__game._debug.game.player.grounded && window.__game.status === 'playing');
+      await page.evaluate(() => window.__game._debug.freeze(true));   // from here every frame is stepped by hand
+      const dir = path.join(rec, `${name}-frames`);
+      fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+      const botP = shortBot(page, { idle: 1.0 });
+      let n = 0, wonAt = -1;
+      for (;;) {
+        const state = await page.evaluate(() => { window.__game.update(1 / 30); window.__game._debug.flush(); return window.__game.status; });
+        await page.screenshot({ path: path.join(dir, `${String(n).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 88, timeout: 600000 });
+        n++;
+        if (state === 'won' && wonAt < 0) wonAt = n;
+        if ((wonAt > 0 && n - wonAt > 75) || n > 30 * 40) break;
+      }
+      await botP;
+      const mp4 = path.join(rec, `${name}.mp4`);
+      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '30', '-i', path.join(dir, '%04d.jpg'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', mp4]);
+      ok(`recording ${name}`, `${n} frames → ${mp4}`);
+      await ctx.close();
+    }
   }
 
   // ============================================================ beauty shots, high tier (each part of the level)
