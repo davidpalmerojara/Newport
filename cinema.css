@@ -1651,3 +1651,155 @@ html[data-handover] .tesela-section :is(.tesela-copy, .tc-toolbar, .tc-facts, .t
 [data-demo-stage]:is([data-state='playing'], [data-state='paused']) .mara-demo-intro {
   display: none;
 }
+
+/* ==== Shot 3 · P09–P12 (taller y contacto) ====================================
+   One take: the laptop screen, the workshop loop with the experience on paper,
+   the plank, and Mara waving under the arch with the contact on paper. */
+#pantalla { --film-scroll: 335; }
+
+.film-taller {
+  background: #0f1526;
+}
+
+.film-paper h2 {
+  margin: .2rem 0 .7rem;
+}
+
+.film-paper h3 {
+  margin: 0 0 .35rem;
+  font-family: Host Grotesk, Manrope, sans-serif;
+  font-size: 1.375rem;
+  font-weight: 500;
+}
+
+.film-paper .button {
+  min-height: 44px;
+}
+
+.film-paper .button.plain {
+  color: #15191c;
+  border: 1px solid #15191c66;
+  background: #15191c0d;
+}
+
+.film-paper .button.solid {
+  color: #15191c;
+  background: #e7a54f;
+  border: 1px solid #e7a54f;
+}
+
+.job-roles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.job-roles li + li {
+  margin-top: .25rem;
+}
+
+.film-paper .job-text {
+  margin-top: .6rem;
+}
+
+.exp-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: .35rem 1rem;
+  margin: .9rem 0 1rem;
+  padding-top: .8rem;
+  border-top: 1px solid #15191c26;
+  font-size: .9375rem;
+  line-height: 1.5;
+}
+
+.exp-facts dt {
+  font: 500 .8125rem/1.6 'DM Mono', ui-monospace, monospace;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #5b4a2e;
+}
+
+.exp-facts dd {
+  margin: 0;
+}
+
+.contact-panel h2 {
+  font-size: clamp(2.6rem, 4.4vw, 4.5rem);
+}
+
+.contact-mail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .8rem;
+  margin-top: .8rem;
+}
+
+.contact-panel .email {
+  font-size: clamp(1.1rem, 1.6vw, 1.4rem);
+  font-weight: 600;
+  color: #15191c;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.contact-panel .contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: 1rem;
+}
+
+.contact-panel .contact-line,
+.contact-panel .contact-location {
+  color: #2b3135;
+}
+
+.contact-panel .contact-location {
+  margin-top: .8rem;
+  font-size: .875rem;
+}
+
+/* With the film: the panels sit on the left over the render's empty sky; the
+   experience panel scrolls inside itself if the screen is short. */
+/* (they stay focusable while faded: visible but not taking the pointer) */
+html.adventure .film-taller .film-panel {
+  visibility: visible;
+  pointer-events: none;
+  width: min(31rem, 38vw);
+  max-height: calc(100% - 2rem);
+  overflow: auto;
+}
+
+@media (max-width: 760px), (orientation: portrait) {
+  html.adventure .film-taller .film-panel {
+    width: auto;
+    max-height: 62%;
+  }
+
+  .exp-facts {
+    grid-template-columns: 1fr;
+    gap: .1rem;
+  }
+}
+
+/* Without the film: experience, the stills, then the contact, in the flow. */
+html:not(.adventure) .film-taller {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: clamp(2rem, 5vw, 4rem) clamp(1.25rem, 5vw, 5rem);
+}
+
+html:not(.adventure) .film-taller .film-stage {
+  display: contents;
+}
+
+html:not(.adventure) .film-taller .film-poster {
+  display: none;
+}
+
+html:not(.adventure) .film-taller .exp-panel { order: 1; max-width: 44rem; margin: 0; }
+html:not(.adventure) .film-taller .film-stills { order: 2; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+html:not(.adventure) .film-taller .contact-panel { order: 3; max-width: 44rem; margin: 0; }

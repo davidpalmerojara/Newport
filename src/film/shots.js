@@ -8,7 +8,7 @@
  * The plans below are the defaults the page is laid out with before the JSON
  * arrives (CSS mirrors the totals); `applyManifest` replaces them with the
  * JSON's values, so a re-render with other ranges or lengths needs no code.
- * Later shots (P09–P12) land here as new entries with the same format.
+ * Until the finals land, shot 3 (P09–P12) plays its animatic (frames-anim / animm).
  */
 
 /** Scroll length (vh) of each plan when its shotN.json does not say (DIRECCION §3.2). */
@@ -65,6 +65,31 @@ export const SHOTS = {
     // (3:2) spans the frame's width. The comparator starts from that exact rect.
     handover: { aspect: 3 / 2 },
   },
+  shot3: {
+    id: 'shot3',
+    // The wrapper keeps the legacy #pantalla anchor; #experiencia and #contacto are
+    // the paper panels inside its stage.
+    section: 'pantalla',
+    base: 'assets/posters/shot3/',
+    focusX: .5,
+    restVh: 0,
+    plans: [
+      { id: 'p09', from: 0, to: 93, vh: 80 },
+      { id: 'p10_loop', from: 94, to: 141, vh: 100, cycle: true },
+      { id: 'p11', from: 142, to: 277, vh: 80 },
+      { id: 'p12_wave', from: 278, to: 349, vh: 36 },
+      { id: 'p12_loop', from: 350, to: 397, vh: 24, cycle: true },
+    ],
+    // The last frame stays pinned while the footer comes in (the contact stays whole).
+    holdVh: 15,
+    stills: { p10: 120, p12: 320 },
+    // Experience on paper over the workshop loop (P10); contact once the wave ends (P12).
+    // Both are reachable by keyboard: focusing them brings the scroll to their rest.
+    copy: [
+      { key: 'exp', enter: ['p10_loop', 0, .12], leave: ['p11', 0, .12], focusable: true },
+      { key: 'contact', enter: ['p12_wave', .7, 1], focusable: true },
+    ],
+  },
 };
 
 const PLAN_KEY = /^p\d\d(?:_[a-z]+)?$/;
@@ -96,7 +121,8 @@ export function applyManifest(shot, json) {
         const total = parts.reduce((sum, key) => sum + json[key][1] - json[key][0] + 1, 0);
         const groupVh = vhOf(group) ?? PLAN_VH[group] ?? 80;
         const vh = vhOf(plan.id) ?? (parts.length > 1 ? groupVh * (plan.to - plan.from + 1) / total : groupVh);
-        return { ...plan, vh };
+        // `pNN_loop`: a cycle played by time while the scroll is inside it (P10, P12).
+        return { ...plan, vh, cycle: /_loop$/.test(plan.id) };
       });
   } else if (json.action_end) {
     // shot1.json: a rest loop, then the action up to `action_end`, then the fall.

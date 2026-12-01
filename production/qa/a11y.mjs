@@ -279,13 +279,12 @@ if (want('contrast')) await r.step('contrast of text over 3D / posters', async (
     const ctx = await browser.newContext({ ...DESKTOP, ...opts });
     const page = await ctx.newPage();
     await page.goto(srv.base, { waitUntil: 'load' });
-    await page.waitForSelector('.hero-art[data-rendering]', { timeout: 90000 }).catch(() => {});
+    await page.waitForSelector('#inicio .film-stage[data-film-ready]', { timeout: 90000 }).catch(() => {});
     await settle(page, 2500);
     await sampleContrast(page, ['.hero-copy .role', '.hero-copy h1', '.hero-specialty', '.hero-work', '.hero-actions a', '.hero-bottom a, .hero-bottom span'], `${mode} hero`);
     for (const [hash, sels] of [
-      ['#proyeccion', ['.cinema-copy h2', '.cinema-copy p']],
-      ['#pantalla', ['.pantalla-note h2', '.pantalla-note p']],
-      ['#contacto', ['#contact', '.contact .email', '.contact-links a', '.contact-location']],
+      ['#experiencia', ['#experiencia h2', '#experiencia h3', '#experiencia .job-text', '#experiencia dd']],
+      ['#contacto', ['#contact', '#contacto .email', '#contacto .contact-links a', '#contacto .contact-location']],
     ]) {
       await page.evaluate(h => { const a = document.createElement('a'); a.href = h; document.body.append(a); a.click(); a.remove(); }, hash);
       await settle(page, 3500);

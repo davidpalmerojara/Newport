@@ -52,6 +52,14 @@ export function filmScene(shotId) {
       if (!rule.still && el.contains(document.activeElement)) a = 1;
       const shown = a > .001;
       el.style.opacity = String(a);
+      // A panel people can Tab into stays in the tab order while faded out (src/core/main.js
+      // brings its section to rest on focus); it only stops taking the pointer.
+      if (rule.focusable) {
+        el.style.pointerEvents = shown ? 'auto' : 'none';
+        el.style.visibility = 'visible';
+        if (!rule.still) el.style.translate = `0 ${(1 - a) * -16}px`;
+        continue;
+      }
       if (!rule.still) el.style.translate = `0 ${(1 - a) * -16}px`;
       el.style.visibility = shown ? 'visible' : 'hidden';
     }

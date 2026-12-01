@@ -12,7 +12,7 @@
 import { clamp, mix } from './util.js';
 import { FREE_STATES } from './state.js';
 
-export function createDirector({ timeline, scenes, ctx, states, quality }) {
+export function createDirector({ timeline, scenes, ctx, states }) {
   const records = new Map();
   let raf = 0;
   let running = false;
@@ -167,12 +167,7 @@ export function createDirector({ timeline, scenes, ctx, states, quality }) {
     if (rec?.ready && entered === rec) {
       try {
         const dt = Math.min(elapsed, 100) / 1000;
-        // The shared Mara advances once per frame, only for scenes that show her.
-        if (rec.scene.usesMara && ctx.mara) ctx.mara.update(dt);
-        if (rec.scene.update?.(ctx, dt, progress)) {
-          more = true;
-          quality.sample(elapsed);
-        }
+        if (rec.scene.update?.(ctx, dt, progress)) more = true;
       } catch (error) {
         console.error(error);
       }
@@ -303,7 +298,6 @@ export function createDirector({ timeline, scenes, ctx, states, quality }) {
       removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);
       layoutObserver.disconnect();
-      ctx.stage.reset();
       states.set(null);
     },
     /**

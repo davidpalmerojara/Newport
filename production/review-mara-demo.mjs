@@ -349,7 +349,9 @@ try {
     ok('mobile: overlay hides when the level is over; no page errors');
     await ctx.close();
   }
-  // ============================================================ the portfolio page (index.html): one renderer, the beats
+  // ============================================================ the portfolio page (index.html): the opt-in short level at P03
+  // The page mounts src/game/mount.js (variant 'short') only on «Jugar el nivel»; the level brings its own canvas and
+  // HUD; «Salir del juego» unmounts it and the page goes on at the Mara Vey card. (production/qa/game.mjs checks more.)
   if (!only || only === 'page') {
     const ctx = await browser.newContext({ viewport: { width: 900, height: 560 }, deviceScaleFactor: 1 });
     await ctx.addInitScript(() => {
@@ -366,50 +368,35 @@ try {
     const errors = [];
     page.on('pageerror', (e) => errors.push(`pageerror ${e.message}`));
     page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
-    await page.goto(base.replace('production/game-test.html', 'index.html?quality=low'), { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(3000);
-    const L = () => page.evaluate(() => {
-      const st = document.querySelector('[data-demo-stage]'), l = st.__level, g = l?._debug.game;
-      return { state: st.dataset.state, status: l?.status, x: g?.player.x, y: g?.player.y, claimed: g?.hero.claimed,
-        scene: window.__adventure?.scene, adv: window.__adventure?.state, gl: window.__gl, mara: !!g?.hero.mara };
-    });
-    // the story's own scroll ranges (src/core/beats.js): through the fall, then the start of the level's band
-    const tr = await page.evaluate(() => Object.fromEntries(window.__adventure.ranges().map(([id, a, b]) => [id, [a, b]])));
-    const top = tr.nivel[0] + 2;
-    for (const f of [0.35, 0.7, 0.9]) { await page.evaluate((y) => scrollTo(0, y), Math.round(tr.caida[0] + (tr.caida[1] - tr.caida[0]) * f)); await page.waitForTimeout(3000); }
-    await shot(page, 'p1-caida');
-    await page.evaluate((y) => scrollTo(0, y), top);
+    await page.goto(base.replace('production/game-test.html', 'index.html#mara-vey'), { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__adventure?.state === 'nivel.listo');
+    const before = await page.evaluate(() => ({ gl: window.__gl, engine: performance.getEntriesByType('resource').some((e) => /\/game\/|three/.test(e.name)) }));
+    assert.ok(before.gl <= 1 && !before.engine, `nothing of the level before «Jugar»: ${JSON.stringify(before)}`);
+    await page.click('[data-demo-start]');
     await page.waitForFunction(() => document.querySelector('[data-demo-stage]').__level?.status === 'playing');
+    const L = () => page.evaluate(() => {
+      const st = document.querySelector('[data-demo-stage]'), h = st.__level, g = h?.game?._debug.game;
+      return { state: st.dataset.state, status: h?.status ?? null, x: g?.player.x, adv: window.__adventure?.state, gl: window.__gl };
+    });
     let s = await L();
-    assert.equal(s.gl, 1, 'one WebGL context on the page');
-    assert.ok(s.claimed && s.mara, 'the level drives the shared Mara');
-    const o = await overlay(page);
-    assert.ok(o.intro || o.goal, `the page shows the intro card (or, after it, the goal chip): ${JSON.stringify(o)}`);
-    assert.ok(Math.abs(s.x - 4.5) < 0.1 && Math.abs(s.y - 3) < 0.05, `she starts where the fall lands her: ${s.x}, ${s.y}`);
-    ok('page: the fall lands on the level start, the level plays with the shared renderer and Mara', `1 WebGL context, ${s.adv}`);
-    await page.focus('[data-demo-stage] canvas');
+    assert.equal(s.adv, 'nivel.jugando');
+    ok('page: «Jugar el nivel» mounts the short level and it plays', `${s.adv}, ${s.gl} WebGL context(s) on the page`);
     await page.keyboard.down('ArrowRight');
-    await page.waitForFunction(() => document.querySelector('[data-demo-stage]').__level._debug.game.player.x > 6);
+    await page.waitForFunction(() => document.querySelector('[data-demo-stage]').__level.game._debug.game.player.x > 6);
     await page.keyboard.up('ArrowRight');
     await shot(page, 'p2-nivel');
-    ok('page: the page keyboard (src/core/input.js) drives her', `x ${(await L()).x.toFixed(2)}`);
+    ok('page: the keyboard drives her while the level has the focus', `x ${(await L()).x.toFixed(2)}`);
     await page.keyboard.press('Escape');
-    s = await L(); assert.equal(s.status, 'paused'); assert.equal(s.state, 'paused');
-    ok('page: Esc pauses (stage state paused)');
-    await page.click('[data-demo-skip]');
-    await page.waitForFunction(() => window.__adventure?.scene === 'liana' || window.__adventure?.scene !== 'nivel');
-    await page.waitForTimeout(6000);
+    await page.waitForFunction(() => window.__adventure?.state === 'nivel.pausa');
+    ok('page: Esc pauses (nivel.pausa)');
+    await page.click('[data-demo-stage] .mg-pause [data-a="skip"]');
+    await page.waitForFunction(() => window.__adventure?.state === 'nivel.ficha');
     s = await L();
-    await shot(page, 'p3-liana');
-    ok('page: skip → the story moves on', `${s.adv}, level ${s.status}, Mara held by the level: ${s.claimed}`);
-    await page.evaluate((y) => scrollTo(0, y), top);
-    await page.waitForFunction(() => window.__adventure?.scene === 'nivel');
-    await page.waitForTimeout(6000);
-    s = await L();
-    assert.ok(s.claimed && Math.abs(s.x - 140.6) < 0.05, `back in the level she stands at the edge: ${JSON.stringify(s)}`);
-    await shot(page, 'p4-back');
+    assert.equal(s.status, null, 'the level is unmounted');
+    assert.equal(await page.locator('[data-demo-stage] canvas').count(), 0, 'its canvas is gone');
+    await shot(page, 'p3-ficha');
     assert.deepEqual(errors, []);
-    ok('page: back in the level she is the level\'s again at the edge; no page errors');
+    ok('page: «Salir del juego» unmounts it and the page goes on at the Mara Vey card; no page errors');
     await ctx.close();
   }
 

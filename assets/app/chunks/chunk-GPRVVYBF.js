@@ -1,0 +1,1 @@
+function n(e){let t;return(...o)=>t??=Promise.resolve().then(()=>e(...o)).catch(r=>{throw t=void 0,r})}var s=n(async()=>{let e=document.querySelector("#comparador");if(!e)return null;let{mountComparator:t}=await import("./comparator-XYAXT2XE.js");return t(e,{manifestUrl:"assets/tesela-compare/manifest.json",lazy:!0})});export{s as a};

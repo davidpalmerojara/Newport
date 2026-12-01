@@ -22,34 +22,26 @@ export function measureLayout() {
     stageH: stage.offsetHeight,
     trackH: nivelTrack.offsetHeight,
     filmTop: docTop($('#proyeccion')),
+    tallerTop: docTop($('#pantalla')),
     teselaTop: docTop($('#tesela')),
-    pantallaTop: docTop($('#pantalla')),
-    pantallaH: $('#pantalla').offsetHeight,
-    pantallaStickyH: $('#pantalla .pantalla-sticky').offsetHeight,
-    contactH: $('#contacto').offsetHeight,
-    contactStickyH: $('#contacto .contact-sticky').offsetHeight,
-    experienceTop: docTop($('#experiencia')),
-    contactTop: docTop($('#contacto')),
   };
 }
 
 // Film shots (src/film): a plan's scroll range is its vh on the shot's track,
 // counted from the moment the shot's stage pins under the header.
-const filmOrigin = (shotId, L) => (shotId === 'shot1' ? L.heroTop : L.filmTop) - L.H;
+const ORIGIN = { shot1: 'heroTop', shot2: 'filmTop', shot3: 'tallerTop' };
+const filmOrigin = (shotId, L) => L[ORIGIN[shotId]] - L.H;
 const planY = (shotId, at) => L => filmOrigin(shotId, L) + (at(SHOTS[shotId]) * L.V) / 100;
 const planStart = (shotId, id) => planY(shotId, () => planOf(shotId, id)?.start ?? 0);
 const planEnd = (shotId, id) => planY(shotId, () => planOf(shotId, id)?.end ?? 0);
 /** Where the shot's stage unpins (its last frame, after the hold). */
 const shotEnd = shotId => planY(shotId, shot => shot.totalVh);
+/** A point inside a plan (fraction f of its scroll). */
+const planAt = (shotId, id, f) => L => planStart(shotId, id)(L) + (planEnd(shotId, id)(L) - planStart(shotId, id)(L)) * f;
 
 const nivelStart = L => L.stageTop - L.H;
 const nivelEnd = L => nivelStart(L) + Math.max(0, L.trackH - L.stageH);
-const pantallaTravel = L => Math.max(1, L.pantallaH - L.pantallaStickyH);
-const pantallaStart = L => L.pantallaTop - .85 * L.V;
-const pantallaEnd = L => L.pantallaTop - L.H + pantallaTravel(L);
-const tallerStart = L => Math.min(Math.max(pantallaEnd(L), L.experienceTop - .75 * L.V), L.maxScroll - 4);
-const cierreStart = L => Math.min(L.contactTop - .3 * L.V, L.maxScroll - 2);
-const contactTravel = L => Math.max(1, L.contactH - L.contactStickyH);
+const clampY = (y, L) => Math.min(y, L.maxScroll);
 
 /** The rest loop of P01 (its first vh): «hero.intro»; the action: «hero.explore». */
 const restShare = () => {
@@ -92,33 +84,31 @@ export const TRACKS = [
   {
     // P08 · the live comparator takes over from the last frame (same image, same crop).
     id: 'comparador', scene: 'comparador', section: 'tesela',
-    start: shotEnd('shot2'), end: pantallaStart, rest: L => L.teselaTop - L.H, state: 'comparador',
+    start: shotEnd('shot2'), end: L => filmOrigin('shot3', L), rest: L => L.teselaTop - L.H, state: 'comparador',
     progress: (y, L) => between(y, shotEnd('shot2')(L), L.teselaTop - L.H),
   },
+  // P09 · La pantalla (film): from the laptop screen back to the workshop.
+  { id: 'pantalla', scene: 'shot3', start: L => filmOrigin('shot3', L), end: planEnd('shot3', 'p09'), state: 'pantalla' },
   {
-    // Live until P09 is rendered: the comparator's image → tiles → Mara's laptop.
-    id: 'pantalla', scene: 'pantalla', section: 'pantalla',
-    start: pantallaStart, end: pantallaEnd,
-    progress: (y, L) => between(y, L.pantallaTop - L.V, pantallaEnd(L)),
-    rest: L => L.pantallaTop - L.H + 1, state: 'pantalla',
+    // P10 · El taller (film loop) with the experience on paper.
+    id: 'taller', scene: 'shot3', section: 'experiencia',
+    start: planStart('shot3', 'p10_loop'), end: planEnd('shot3', 'p10_loop'),
+    rest: L => clampY(planAt('shot3', 'p10_loop', .3)(L), L), state: 'taller',
   },
   {
-    // Live until P10 is rendered.
-    id: 'taller', scene: 'taller', section: 'experiencia',
-    start: tallerStart, end: cierreStart, rest: L => L.experienceTop - L.H, state: 'taller',
-  },
-  {
-    // Live until P11–P12 are rendered.
-    id: 'cierre', scene: 'cierre', section: 'contacto',
-    start: cierreStart, end: () => Infinity,
-    progress: (y, L) => between(y, L.contactTop - L.H, L.contactTop - L.H + contactTravel(L)),
-    rest: L => L.contactTop - L.H + contactTravel(L), state: 'cierre',
+    // P11 · Cerrar y cruzar, then P12 · ¿Hablamos? (the contact once the wave ends).
+    id: 'cierre', scene: 'shot3', section: 'contacto',
+    start: planStart('shot3', 'p11'), end: () => Infinity,
+    progress: (y, L) => between(y, planStart('shot3', 'p11')(L), planEnd('shot3', 'p11')(L)),
+    rest: L => clampY(planEnd('shot3', 'p12_wave')(L) + 1, L),
+    state: p => (p < 1 ? 'taller.cerrar' : 'cierre'),
   },
 ];
 
 /** Legacy and inner anchors resolve to the section that contains them. */
 export function sectionFor(id) {
   if (!id || id === 'top') return 'inicio';
+  if (id === 'pantalla') return 'experiencia';
   const target = document.getElementById(id);
   if (!target) return null;
   return target.closest('section[id]')?.id ?? (target === document.body ? 'inicio' : null);

@@ -10,7 +10,7 @@
  * game's only while the focus is inside it. Wheel and touch-drag still scroll
  * the page; it pauses by itself below 35 % visibility, on a hidden tab and on
  * blur. «Seguir la historia ↓» on the win panel and «Salir del juego» unmount it
- * and the story goes on at P05.
+ * and the story goes on at the Mara Vey card (#p-mara-vey).
  * The level's state feeds the narrative state through `level` (src/core/beats.js).
  */
 import { level } from '../core/beats.js';
@@ -34,7 +34,7 @@ function report(ctx, status) {
   ctx.director.invalidate();
 }
 
-/** Unmount the level and go on with the story at P05 (the liana). */
+/** Unmount the level and go on with the story at the Mara Vey card (P04). */
 function finish(ctx, how) {
   if (ending) return;
   ending = true;
@@ -47,12 +47,14 @@ function finish(ctx, how) {
     el.dataset.state = 'idle';
     el.querySelector('.mara-level')?.replaceChildren();
     level.state = how === 'won' ? 'nivel.ganado' : 'nivel.saltado';
-    const next = document.getElementById('proyeccion');
-    if (ctx.director.running) ctx.director.jumpTo('proyeccion');
-    else next?.scrollIntoView({ block: 'start' });
-    if (next) {
-      if (!next.hasAttribute('tabindex')) next.setAttribute('tabindex', '-1');
-      next.focus({ preventScroll: true });
+    // The story goes on at the Mara Vey card (what the game is), right under the level.
+    const card = document.getElementById('p-mara-vey');
+    if (ctx.director.running) ctx.director.jumpTo('mara-vey', card);
+    else card?.scrollIntoView({ block: 'start' });
+    const heading = document.getElementById('mara-title');
+    if (heading) {
+      if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
     }
     ctx.director.invalidate();
   });

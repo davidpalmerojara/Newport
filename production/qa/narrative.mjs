@@ -155,7 +155,7 @@ async function scrollThrough(label, ctxOpts) {
   await settle(page, 1500);
   await shot(page, `narr-${label}-up-hero-again`, { timeout: 120000 }).catch(() => {});
   const counts = await page.evaluate(() => ({ canvases: document.querySelectorAll('canvas').length, contexts: window.__qa.contexts }));
-  r.check(counts.contexts <= 1, `${label}: one WebGL context after a full round trip`, counts);
+  r.check(counts.contexts === 0, `${label}: no WebGL context after a full round trip (the story is 2D film)`, counts);
   r.check(w.errors.length === 0, `${label}: no page errors`, w.errors.slice(0, 6).join(' | '));
   r.check(w.notFound.length === 0, `${label}: no 404s`, w.notFound.slice(0, 6).join(' | '));
   if (w.csp.length) r.fail(`${label}: CSP violations (production _headers)`, [...new Set(w.csp)].slice(0, 4).join(' | '));
@@ -171,7 +171,7 @@ const LINKS = {
   '#inicio': EXPECT.hero, '#mara-vey': EXPECT.nivel, '#tesela': ['comparador'], '#experiencia': ['taller'], '#contacto': EXPECT.cierre,
   '#top': EXPECT.hero, '#projects': EXPECT.nivel, '#umbral-mara': EXPECT.nivel, '#p-mara-vey': EXPECT.ficha, // the Mara Vey card (its own beat)
    '#proyeccion': ['liana'], // the Tesela chapter starts with the liana (P05, film)
-  '#p-tesela': ['comparador'], '#comparador': ['comparador'], '#pantalla': ['pantalla'], '#experience': ['taller'], '#stack': ['taller'], '#about': ['taller'], '#contact': EXPECT.cierre,
+  '#p-tesela': ['comparador'], '#comparador': ['comparador'], '#pantalla': ['taller'], '#experience': ['taller'], '#stack': ['taller'], '#about': ['taller'], '#contact': EXPECT.cierre,
 };
 if (want('deeplinks')) await r.step('deep links', async () => {
   const bad = [], good = [];

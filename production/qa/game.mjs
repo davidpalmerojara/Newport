@@ -2,7 +2,7 @@
 // loads before «Jugar el nivel»; «Seguir la historia ↓» goes on without it; «Jugar» mounts the short level
 // (src/game/mount.js) with the keyboard inside it (Space / arrows never scroll the page while playing, the wheel
 // always does); Esc pauses; scrolling it out of view pauses it; «Salir del juego» and the win panel's «Seguir la
-// historia ↓» unmount it and the story goes on at P05; the win panel links the full game. The level's own mechanics
+// historia ↓» unmount it and the story goes on at the Mara Vey card; the win panel links the full game. The level's own mechanics
 // are covered by production/review-mara-demo.mjs (am-juego).
 import { serve, launch, DESKTOP, MOBILE, recorder, watch, shot, settle, adv, waitState } from './lib.mjs';
 
@@ -98,8 +98,9 @@ if (want('desktop')) await r.step('desktop: play, pause, scroll, exit', async ()
   s = await waitState(page, ['nivel.jugando'], 30000).catch(async () => (await adv(page)).state);
   r.check(s === 'nivel.jugando', 'back in view, «Continuar» on the pause panel resumes', s);
   await page.click(`${STAGE} .mg-bar [data-a="skip"]`);
-  s = await waitState(page, ['liana'], 60000).catch(async () => (await adv(page)).state);
-  r.check(s === 'liana', '«Salir del juego» goes on at P05 (liana)', s);
+  s = await waitState(page, ['nivel.ficha'], 60000).catch(async () => (await adv(page)).state);
+  const card = await page.evaluate(() => Math.round(100 * document.getElementById('p-mara-vey').getBoundingClientRect().top / innerHeight));
+  r.check(s === 'nivel.ficha' && card >= 0 && card < 50, '«Salir del juego» goes on at the Mara Vey card', `${s}, card top at ${card} % of the viewport`);
   const gone = await page.evaluate(s2 => ({ handle: document.querySelector(s2).__level?.status ?? null, canvases: document.querySelectorAll(`${s2} canvas`).length }), STAGE);
   r.check((gone.handle === null || gone.handle === 'destroyed') && gone.canvases === 0, '«Salir del juego» unmounts the level', JSON.stringify(gone));
   r.check(w.errors.length === 0, 'desktop game: no page errors', w.errors.slice(0, 5).join(' | '));
@@ -128,8 +129,8 @@ if (want('win')) await r.step('win → full-game link, «Seguir la historia ↓�
   r.check(panel.story, 'win: «Seguir la historia ↓» is offered');
   await shot(page, 'game-won', { timeout: 120000 }).catch(() => {});
   await page.click(`${STAGE} .mg-win [data-a="finish"]`);
-  const after = await waitState(page, ['liana'], 60000).catch(async () => (await adv(page)).state);
-  r.check(after === 'liana', '«Seguir la historia ↓» goes on at P05 (liana) and unmounts the level', `${after}, ${await status(page)}`);
+  const after = await waitState(page, ['nivel.ficha'], 60000).catch(async () => (await adv(page)).state);
+  r.check(after === 'nivel.ficha', '«Seguir la historia ↓» goes on at the Mara Vey card and unmounts the level', `${after}, ${await status(page)}`);
   r.check(w.errors.length === 0, 'win: no page errors', w.errors.slice(0, 4).join(' | '));
   await ctx.close();
 });

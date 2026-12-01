@@ -21,22 +21,23 @@ const rootFiles = [
 // template strings, the prebuilt level and its models, the comparator's worker
 // and wasm). assets/tesela is the old decoder that paxl/picklet still use
 // through script.js; the home page no longer loads it.
-const runtimeDirs = ['assets/app', 'assets/game', 'assets/mara', 'assets/tesela', 'assets/fonts', 'assets/licenses', 'assets/tesela-compare', 'assets/models'];
+const runtimeDirs = ['assets/app', 'assets/game', 'assets/mara', 'assets/tesela', 'assets/fonts', 'assets/licenses', 'assets/tesela-compare'];
 const runtimeFiles = [
   'output/pdf/david-palmero-jara-cv-es.pdf', 'output/pdf/david-palmero-jara-cv-en.pdf',
 ];
-// Film shots (src/film): each assets/posters/shotN/ ships its shotN.json and its
-// frame sets (frames-1440, frames-1280, frames-720m), never the 480×270 animatic
-// (frames-anim*) nor the MP4s; production/anim stays out like all of production/.
+// Film shots (src/film): each assets/posters/shotN/ ships its shotN.json and the
+// frame sets it lists, never the MP4s. The 480×270 animatic (anim / animm) ships
+// only while a shot has nothing else (shot 3 until its finals land).
 async function filmFiles() {
   const base = 'assets/posters';
   const files = [];
   for (const shot of await fs.readdir(path.join(root, base)).catch(() => [])) {
     if (!/^shot\d+$/.test(shot)) continue;
+    const manifest = JSON.parse(await fs.readFile(path.join(root, base, shot, `${shot}.json`), 'utf8'));
+    const sets = Object.keys(manifest.sets ?? {});
+    const finals = sets.filter(id => !/^anim/.test(id));
     files.push(`${base}/${shot}/${shot}.json`);
-    for (const entry of await fs.readdir(path.join(root, base, shot))) {
-      if (/^frames-(?!anim)/.test(entry)) files.push(`${base}/${shot}/${entry}`);
-    }
+    for (const id of finals.length ? finals : sets) files.push(`${base}/${shot}/frames-${id}`);
   }
   return files;
 }
