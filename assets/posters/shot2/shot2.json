@@ -38,6 +38,14 @@
    "quality": "55 (island) / 48 (tiles)",
    "frames": 220,
    "step": 2
+  },
+  "1280": {
+   "width": 1280,
+   "height": 720,
+   "quality": 45,
+   "frames": 440,
+   "step": 1,
+   "derived": "frames-1440 (production/film/derive-set.py)"
   }
  },
  "scroll_vh": {
