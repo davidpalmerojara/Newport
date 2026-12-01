@@ -56,7 +56,7 @@
 // ?mode=video scrubs the all-intra MP4 instead.
 const q = new URLSearchParams(location.search);
 const PORTRAIT = innerHeight > innerWidth;
-const SET = q.get('set') || (PORTRAIT ? 'anim'
+const SET = q.get('set') || (PORTRAIT ? '720m'
   : innerWidth >= 1100 && !(navigator.connection && navigator.connection.downlink < 5) ? '1440' : '1280');
 const MODE = q.get('mode') || 'frames';
 const BASE = '../../assets/posters/shot2/';

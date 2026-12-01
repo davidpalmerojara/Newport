@@ -263,7 +263,9 @@ function mix(f, g, w) {          // f = lerp(f, g, w) over the frame layout (roo
 
 window.exportPhase2 = async () => {
   const out = {};
+  const only = window.__only;
   const put = async (name, bake, frames, extra = {}) => {
+    if (only && !only.includes(name)) return;
     const r = await exportClip(name, bake, { frames, ...extra });
     out[name] = { ...r, glb: b64(r.glb), start: Array.from(frames[0].slice(0, 4)), end: Array.from(frames[frames.length - 1].slice(0, 4)), events: [] };
   };
@@ -285,12 +287,26 @@ window.exportPhase2 = async () => {
     ['walkTo', { point: photo, speed: 1.35, face: photoYaw, settle: false }],
     ['takeOutCamera', { reach: 0.3, dip: 0.14, lift: 0.4, settle: 0.0 }],
     ['aimCamera', { target, raise: 0.55, steady: 0.35 }],
-    ['shoot', { review: { lower: 0.45, hold: 0.6 } }],
+    ['shoot', { review: { lower: 0.45, hold: 0.6, pose: 'out' } }],
   ], { from: { position: ropeTop.clone().setY(3), yaw: ropeYaw }, seed: 5, cameraProp: cameraGltf?.scene });
   tBake.advance(60);
   const tWalk = tBake.stepStarts[4];
   await put('p05-liana', tBake, cut(tBake, 0, tWalk));
   await put('p06-foto', tBake, cut(tBake, tWalk, tBake.duration));
+  {
+    // the review hold (for the film's push-in): frames relative to the clip, camera prop world transform mid-hold
+    const ev = tBake.events.find((e) => e.name === 'camera:review');
+    const lowerStart = tBake.events.find((e) => e.name === 'shutter').t + 0.32;
+    const f0 = Math.round((lowerStart - tWalk) * FPS), f1 = Math.round((ev.t - tWalk) * FPS), f2 = Math.round(tBake.duration - tWalk) * FPS;
+    const mid = tBake.frames[Math.round((ev.t + 0.3) * FPS)];
+    const nb = (mid.length - 7 - 10) / 4, k = 7 + nb * 4;
+    const pos = [mid[k + 1], mid[k + 2], mid[k + 3]], q = new THREE.Quaternion(mid[k + 4], mid[k + 5], mid[k + 6], mid[k + 7]);
+    const screenNormal = V(0, 0, -1).applyQuaternion(q);       // the LCD faces the camera's −Z
+    const e = new THREE.Euler().setFromQuaternion(q, 'YXZ');
+    window.__p06 = { blendFrames: [f0, f1], holdFrames: [f1, Math.round((tBake.duration - tWalk) * FPS)], cameraWorld: pos.map((v) => +v.toFixed(3)),
+      cameraQuat: q.toArray().map((v) => +v.toFixed(4)), cameraEulerYXZdeg: [e.x, e.y, e.z].map((v) => +(v * 180 / Math.PI).toFixed(1)),
+      screenNormal: screenNormal.toArray().map((v) => +v.toFixed(3)), maraRoot: Array.from(mid.slice(0, 4)).map((v) => +v.toFixed(3)) };
+  }
 
   // ---- Workspace: P09 la pantalla → P10 el taller (loop) → P11 cerrar y cruzar (one bake)
   const ws = await loadSet('workspace');
@@ -325,7 +341,7 @@ window.exportPhase2 = async () => {
   await put('p09-pantalla', wBake, cut(wBake, 0, s10), { laptop: lap });
   await put('p10-taller-loop', wBake, loopCut(wBake, s10, 2.0, 0.5), { laptop: lap });
   await put('p11-cerrar', wBake, blendIn(wBake, s10 + 2.0, wBake.duration, s10, 0.35), { laptop: lap });
-  const p11End = out['p11-cerrar'].end;
+  const p11End = Array.from(wBake.frames[wBake.frames.length - 1].slice(0, 4));
 
   // ---- Closing island: P12 ¿hablamos? (starts on MARA_under_arch with P11's last heading)
   const cl = await loadSet('closing');
@@ -343,7 +359,7 @@ window.exportPhase2 = async () => {
   await put('p12-saludo', cBake, cut(cBake, 0, sLoop));
   await put('p12-loop', cBake, loopCut(cBake, sLoop, 2.0, 0.6));
   const st = (b) => b.stepStarts.map((t) => +t.toFixed(2));
-  out.notes = { steps: { tesela: st(tBake), workspace: st(wBake), closing: st(cBake) }, p11End, p12Start: [under.x, under.y, under.z], offset: [p11End[0] - under.x, p11End[1] - under.y, p11End[2] - under.z] };
+  out.notes = { p06: window.__p06, steps: { tesela: st(tBake), workspace: st(wBake), closing: st(cBake) }, p11End, p12Start: [under.x, under.y, under.z], offset: [p11End[0] - under.x, p11End[1] - under.y, p11End[2] - under.z] };
   return out;
 };
 window.__ready = true;
