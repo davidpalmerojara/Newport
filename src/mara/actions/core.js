@@ -83,9 +83,12 @@ export function* turnInPlace(m, yawTarget, opts = {}) {
 
 // ---------------------------------------------------------------------------- walkTo
 /**
- * walkTo { point: Vector3, speed?: m/s, face?: yaw at arrival, look?: Vector3 | 'path' }
+ * walkTo { point: Vector3, speed?: m/s, face?: yaw at arrival, look?: Vector3 | 'path', zones?: [...] }
  * Walk-cycle phase is driven by the root's actual displacement; each foot lands where the root will be plus half a
  * step, so planted feet never slide. Starts with a step-turn when the target is off to the side, ends with a settle.
+ * zones: stretches of the path walked differently (e.g. a plank), each { from, to (Vector3, projected on the path),
+ * ramp = 0.5 m, speed ×, stride ×, stance × (foot spacing), balance 0..1 (arms a little out), look: Vector3 }; the
+ * factors ease in over `ramp` before `from` and out over `ramp` after `to`.
  */
 export function* walkTo(m, opts = {}) {
   const b = m.body, s = m.scale;
@@ -107,6 +110,30 @@ export function* walkTo(m, opts = {}) {
     const vMax = T.speed * s;
     let L = (T.speed > 1.6 ? 0.62 + 0.07 * (T.speed - 1.6) : 0.3 + 0.2 * T.speed) * s;   // step length (a jog shortens it)
     if (S < 2 * L) L = Math.max(0.22 * s, S / 2);         // short hops: two short steps, not a lunge
+    const along = (p) => (p.isVector3 ? (p.x - start.x) * dir.x + (p.z - start.z) * dir.z : p);
+    const zones = (opts.zones ?? []).map((z) => ({ ...z, a: along(z.from), b: along(z.to), r: (z.ramp ?? 0.5) * s }));
+    const Z = { speed: 1, stride: 1, stance: 1, balance: 0, lookW: 0, look: null };
+    const zoneAt = (d) => {
+      Z.speed = Z.stride = Z.stance = 1; Z.balance = 0; Z.lookW = 0; Z.look = null;
+      for (const z of zones) {
+        const w = sstep(z.a - z.r, z.a, d) * (1 - sstep(z.b, z.b + z.r, d));
+        if (w <= 0) continue;
+        Z.speed *= lerp(1, z.speed ?? 1, w); Z.stride *= lerp(1, z.stride ?? 1, w); Z.stance *= lerp(1, z.stance ?? 1, w);
+        Z.balance = Math.max(Z.balance, (z.balance ?? 0) * w);
+        if (z.look && w > Z.lookW) { Z.lookW = w; Z.look = z.look; }
+      }
+      return Z;
+    };
+    let bal = 0;
+    const balL = zones.some((z) => z.balance) ? m.layer('walk-balance', {
+      fade: 0.15,
+      pre: (P, w) => {
+        // careful footing: arms a touch out from the sides and slightly forward, elbows soft, chest quiet
+        const k = bal * w;
+        for (const sd of ['L', 'R']) { P.a(`UpperArm.${sd}`, -0.12 * k, 0, 0.42 * k); P.a(`LowerArm.${sd}`, 0.22 * k); P.a(`Hand.${sd}`, 0, 0, 0.12 * k); }
+        P.a('Spine', 0.03 * k); P.a('Head', 0.04 * k);
+      },
+    }) : null;
     const through = !!opts.through;                       // run through the point (no stop): e.g. a take-off
     const acc = vMax / T.accel;
     const stopDist = T.stopDist * s * (T.speed / 1.15);
@@ -123,7 +150,10 @@ export function* walkTo(m, opts = {}) {
     for (;;) {
       const dt = yield;
       const remaining = S - dist;
-      const vT = through ? vMax : Math.min(vMax, Math.sqrt(2 * dec * Math.max(0, remaining)));
+      zoneAt(dist);
+      const vZ = vMax * Z.speed, Lz = L * Z.stride;
+      bal = damp(bal, Z.balance, 6, dt);
+      const vT = through ? vZ : Math.min(vZ, Math.sqrt(2 * dec * Math.max(0, remaining)));
       v = v < vT ? Math.min(vT, v + acc * dt) : vT;
       const ds = Math.min(v * dt, remaining);
       dist += ds;
@@ -133,26 +163,29 @@ export function* walkTo(m, opts = {}) {
       // arriving with a final facing: the last steps already curve toward it (the rest is a short step-turn)
       const pre = opts.face != null ? clamp(wrap(opts.face - heading), -0.6, 0.6) * sstep(1.6 * L, 0.3 * L, S - dist) : 0;
       b.yaw = dampAngle(b.yaw, heading + pre, 6, dt);
-      phase += ds / L;
+      phase += ds / Lz;
       b.gait.w = Math.PI * phase + wOff;
       b.gait.kT = clamp(v / (0.75 * vMax), 0, 1);
       b.gait.run = clamp((v / s - 1.6) / 1.2, 0, 1);
       // eyes a few metres ahead along the path, a little down; the last metre goes to what she walks to
       if (lookUser) lookAhead.copy(lookUser);
       else eyePoint(m, dir, 3.2, -0.25, lookAhead);
+      if (Z.look) lookAhead.lerp(Z.look, Z.lookW);
       // feet
       if (swing && swing.done) swing = null;
       if (!swing && phase >= nextStep && S - dist > 0.04 * s) {
-        const sLand = Math.min(dist + 0.8 * L, S);
-        let footS = Math.min(sLand + 0.5 * L, S);
-        if (S - footS < 0.3 * L) footS = S;
+        const sLand = Math.min(dist + 0.8 * Lz, S);
+        let footS = Math.min(sLand + 0.5 * Lz, S);
+        if (S - footS < 0.3 * Lz) footS = S;
+        const st = GEOM.stance * s * (footS < S ? zoneAt(footS).stance : 1);
+        zoneAt(dist);
         const pt = new Vector3().copy(start).addScaledVector(dir, footS)
-          .addScaledVector(left(heading, side0), (side === 'L' ? 1 : -1) * GEOM.stance * s);
+          .addScaledVector(left(heading, side0), (side === 'L' ? 1 : -1) * st);
         pt.y = m.groundY(pt.x, pt.z, b.pos.y);
         const phase0 = phase;
-        const dur = (0.8 * L) / Math.max(v, 0.45 * vMax);
+        const dur = (0.8 * Lz) / Math.max(v, 0.45 * vZ);
         const fy = heading + (opts.face != null ? clamp(wrap(opts.face - heading), -0.6, 0.6) * sstep(1.6 * L, 0.3 * L, S - footS) : 0);
-        if (fy !== heading) { pt.copy(start).addScaledVector(dir, footS).addScaledVector(left(fy, side0), (side === 'L' ? 1 : -1) * GEOM.stance * s); pt.y = m.groundY(pt.x, pt.z, b.pos.y); }
+        if (fy !== heading) { pt.copy(start).addScaledVector(dir, footS).addScaledVector(left(fy, side0), (side === 'L' ? 1 : -1) * st); pt.y = m.groundY(pt.x, pt.z, b.pos.y); }
         swing = b.step(side, pt, b.stanceYaw(side, fy), dur, T.stepHeight * (0.7 + 0.3 * clamp(v / vMax, 0, 1)), () => (phase - phase0) / 0.8);
         nextStep = Math.floor(phase) + 1;
         side = other(side);
@@ -163,6 +196,7 @@ export function* walkTo(m, opts = {}) {
       if (through && dist >= S) { m._runV = v; return; }
       if (dist >= S && !b.swinging()) break;
     }
+    balL?.off(0.3);
     for (const f of b.feet) f.heelRise = 0;
     b.gait.kT = 0;
     m._emit('arrive', { position: b.pos.clone() });
@@ -174,6 +208,7 @@ export function* walkTo(m, opts = {}) {
   } finally {
     for (const f of b.feet) f.heelRise = 0;
     b.gait.kT = 0; b.gait.run = 0;
+    m.getLayer('walk-balance')?.off(0.3);
     if (!opts.through) m.look.action = null;
   }
 }
