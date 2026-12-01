@@ -877,11 +877,11 @@ def camera_rig(focus):
             # sight, the aim raised so the island sits in the lower ~48 % and the sky above holds the text
             if f <= A1:
                 aim = aim + Vector((0, 0, 1.3))
-                loc = aim + (loc - aim) * .6
+                loc = aim + (loc - aim) * .52
                 lens = 40
             else:
                 aim = aim + Vector((0, 0, .3))
-                loc = aim + (loc - aim) * .62
+                loc = aim + (loc - aim) * .55
                 lens = min(lens, 26)
             shift = 0
         cam.location, tgt.location = loc, aim
