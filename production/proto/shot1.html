@@ -15,7 +15,7 @@
   .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--night); }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   /* No veil: the render leaves the left 40 % as uniform dark sky for the text (DIRECCION §3.1) */
-  .copy { position: absolute; left: clamp(20px, 5.5vw, 96px); top: 50%; transform: translateY(-50%); width: min(36vw, 34rem); }
+  .copy { position: absolute; left: clamp(20px, 5.5vw, 96px); top: 50%; transform: translateY(-50%); width: min(30vw, 30rem); }
   .role { margin: 0 0 .9rem; color: var(--amber); font-size: clamp(18px, 1.5vw, 22px); font-weight: 500; line-height: 1.45; }
   h1 { margin: 0; font-family: 'Host Grotesk', Manrope, sans-serif; font-weight: 500; letter-spacing: -.035em; line-height: .92;
        font-size: clamp(56px, 7vw, 112px); }
@@ -56,9 +56,10 @@
 </section>
 <section class="after"><p>Corte de hojas → primer fotograma del nivel «El umbral de la selva».</p></section>
 <script>
-// Scroll-scrubbed pre-rendered P01 + P02. ?set=anim (480×270 animatic) | 1600 (final) · ?mode=video (MP4 scrub).
+// Scroll-scrubbed pre-rendered P01 + P02. ?set=1440 (E1) | 1280 (E0) | anim (480×270 animatic); default by width.
+// ?mode=video scrubs the all-intra MP4 instead.
 const q = new URLSearchParams(location.search);
-const SET = q.get('set') || 'anim';
+const SET = q.get('set') || (innerWidth >= 1100 && !(navigator.connection && navigator.connection.downlink < 5) ? '1440' : '1280');
 const MODE = q.get('mode') || 'frames';
 const BASE = '../../assets/posters/shot1/';
 const LOOP = 48;                         // P01 rest loop (ping-pong), then the action and the fall
@@ -96,7 +97,7 @@ async function start() {
   try { const m = await (await fetch(`${BASE}shot1.json`)).json(); COUNT = m.frames; } catch {}
   if (MODE === 'video') {
     video = document.createElement('video');
-    video.src = `${BASE}shot1-${innerWidth > 1300 ? 1600 : 1280}.mp4`;
+    video.src = `${BASE}shot1-${SET === '1280' ? 1280 : 1440}.mp4`;
     video.muted = true; video.playsInline = true; video.preload = 'auto';
     video.addEventListener('seeked', () => { last = -1; });
     return;

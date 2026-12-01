@@ -1,1 +1,23 @@
-{"frames": 272, "fps": 24, "sets": {"anim": {"width": 480, "height": 270, "quality": 70}}}
+{
+ "frames": 272,
+ "fps": 24,
+ "loop": 48,
+ "action_end": 200,
+ "sets": {
+  "1440": {
+   "width": 1440,
+   "height": 810,
+   "quality": 55
+  },
+  "1280": {
+   "width": 1280,
+   "height": 720,
+   "quality": 50
+  },
+  "anim": {
+   "width": 480,
+   "height": 270,
+   "quality": 70
+  }
+ }
+}
