@@ -7,17 +7,28 @@
   "1440": {
    "width": 1440,
    "height": 810,
-   "quality": 55
+   "quality": 55,
+   "frames": 272,
+   "step": 1
   },
   "1280": {
    "width": 1280,
    "height": 720,
-   "quality": 50
+   "quality": 50,
+   "frames": 272,
+   "step": 1
   },
   "anim": {
    "width": 480,
    "height": 270,
    "quality": 70
+  },
+  "720m": {
+   "width": 720,
+   "height": 1280,
+   "quality": 55,
+   "frames": 136,
+   "step": 2
   }
  }
 }

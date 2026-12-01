@@ -239,7 +239,7 @@ Los scripts antiguos (`build_mara_plate.py`, `build_tesela_plate.py`, `build_cin
 La dirección de `docs/DIRECCION.md` pasa la historia a planos de Cycles que el scroll recorre fotograma a fotograma.
 El prototipo es `production/blender/film/shot1.py` (P01 «El umbral» y P02 «El vacío» en una sola toma, 269 fotogramas
 a 24 fps): el mismo diorama del héroe con materiales de película (piedra procedural con grietas y rugosidad, hojas
-translúcidas), Mara con las animaciones del agente de personaje (`assets/models/anim/shot1-*.glb`), material toon con
+translúcidas), Mara con las animaciones del agente de personaje (`production/anim/shot1-*.glb`), material toon con
 contorno de tinta y luz de recorte, chaqueta ocre `#c49752` solo en la web, nubes en tarjetas y borrado de hojas al
 final. `encode_shot.sh` saca la secuencia WebP (ffmpeg/libwebp) y el MP4 todo-intra. La página de prueba es
 `production/proto/shot1.html`. Sin volúmenes: cuestan de 1,4 a 3 veces el tiempo de render (medido).

@@ -8,7 +8,7 @@ Same layout as the web hero diorama (production/blender/aventura/build_hero.py) 
 subdivided game meshes, procedural stone (crevice AO, two-scale bump, roughness breakup), translucent foliage,
 toon Mara with rim light and ink outline, warm low sun + cool sky, light shafts in a thin volume, the far
 islands, a sea of clouds below and a camera that arcs, then follows Mara over the edge and down into the mist.
-If assets/models/anim/shot1-intro.glb / shot1-leap.glb exist (Mara agent), they replace the blocked-in poses.
+If production/anim/shot1-intro.glb / shot1-leap.glb exist (Mara agent), they replace the blocked-in poses.
 Frames go to $ARTE_SCRATCH/shot1/####.png.
 """
 import math
@@ -44,7 +44,7 @@ FALL = 72                             # P02 · El vacío
 N_FRAMES = A1 + FALL - 1
 OUT = W.SCRATCH / 'shot1'
 OUT.mkdir(parents=True, exist_ok=True)
-ANIM = W.ROOT / 'assets/models/anim'
+ANIM = W.ROOT / 'production/anim'  # Mara agent clips: production inputs, not shipped
 MOBILE = '--mobile' in ARGS   # DIRECCION §3.1: 9:16 master 720×1280, its own camera (40 mm, island in the lower half)
 FAST = '--slow' not in ARGS   # production setting: no AO shader node, no render subdivision (see the benchmark)
 

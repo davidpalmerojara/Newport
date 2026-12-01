@@ -34,7 +34,7 @@
   @media (max-aspect-ratio: 1/1) {
     .copy { top: 10vh; transform: none; width: auto; right: 20px; }
     .value { display: none; }
-    .cta { position: fixed; left: 0; right: 0; bottom: 0; height: 76px; margin: 0; padding: 16px 20px; background: var(--night); }
+    .cta { margin-top: 1rem; }   /* the real page puts them in a fixed 76 px strip (§3.3); the proto keeps them inline */
   }
 </style>
 </head>
@@ -59,10 +59,12 @@
 // Scroll-scrubbed pre-rendered P01 + P02. ?set=1440 (E1) | 1280 (E0) | anim (480×270 animatic); default by width.
 // ?mode=video scrubs the all-intra MP4 instead.
 const q = new URLSearchParams(location.search);
-const SET = q.get('set') || (innerWidth >= 1100 && !(navigator.connection && navigator.connection.downlink < 5) ? '1440' : '1280');
+const PORTRAIT = innerHeight > innerWidth;
+const SET = q.get('set') || (PORTRAIT ? '720m'
+  : innerWidth >= 1100 && !(navigator.connection && navigator.connection.downlink < 5) ? '1440' : '1280');
 const MODE = q.get('mode') || 'frames';
 const BASE = '../../assets/posters/shot1/';
-const LOOP = 48;                         // P01 rest loop (ping-pong), then the action and the fall
+let LOOP = 48, ACTION_END = 200;         // P01 rest loop (ping-pong), then the action and the fall (film frames)
 const canvas = document.querySelector('canvas');
 const g = canvas.getContext('2d');
 const shot = document.querySelector('.shot');
@@ -81,7 +83,7 @@ size(); addEventListener('resize', size);
 function draw(src, sw, sh) {
   const cw = canvas.width, ch = canvas.height, k = Math.max(cw / sw, ch / sh), w = sw * k, h = sh * k;
   // portrait: keep the island (right part of the 16:9 master) in view until the 9:16 camera exists
-  const ax = cw / ch < 1 ? .72 : .5;
+  const ax = cw / ch < 1 && sw > sh ? .72 : .5;   // a 16:9 set on a portrait screen keeps the island in view
   g.drawImage(src, (cw - w) * ax, (ch - h) * .5, w, h);
 }
 function load(i) {
@@ -94,7 +96,14 @@ function load(i) {
 const ready = i => frames[i] && frames[i].complete && frames[i].naturalWidth;
 function best(i) { for (let d = 0; d < COUNT; d++) for (const j of [i - d, i + d]) if (j >= 0 && j < COUNT && ready(j)) return frames[j]; return null; }
 async function start() {
-  try { const m = await (await fetch(`${BASE}shot1.json`)).json(); COUNT = m.frames; } catch {}
+  try {
+    const m = await (await fetch(`${BASE}shot1.json`)).json();
+    const st = m.sets[SET] || {};
+    const step = st.step || 1;                       // mobile: one of every two film frames (DIRECCION §3.1)
+    COUNT = st.frames || m.frames;
+    LOOP = Math.round((m.loop || 48) / step);
+    ACTION_END = Math.round((m.action_end || 200) / step);
+  } catch {}
   if (MODE === 'video') {
     video = document.createElement('video');
     video.src = `${BASE}shot1-${SET === '1280' ? 1280 : 1440}.mp4`;
@@ -119,7 +128,7 @@ function tick(now) {
   const rest = 10 / 145;                                 // 10vh of 145vh: the loop plays while at rest
   let want;
   if (p <= rest) {
-    loopT += dt * 24;
+    loopT += dt * 24 / (SET === '720m' ? 2 : 1);
     const t = loopT % (2 * (LOOP - 1));
     want = reduced ? 0 : (t < LOOP - 1 ? t : 2 * (LOOP - 1) - t);
     shown = want;
@@ -140,7 +149,7 @@ function tick(now) {
     if (img) { draw(img, img.naturalWidth, img.naturalHeight); if (ready(i)) last = i; }
   }
   // the hero block leaves between 15 % and 35 % of the action (opacity + 16 px up); "Sigue bajando" on the leaves
-  const action = clamp01((p - rest) / (1 - rest) * (COUNT - LOOP) / (200 - LOOP));
+  const action = clamp01((p - rest) / (1 - rest) * (COUNT - LOOP) / (ACTION_END - LOOP));
   const a = 1 - clamp01((action - .15) / .2);
   copy.style.opacity = a;
   copy.style.translate = `0 ${(1 - a) * -16}px`;
