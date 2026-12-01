@@ -1625,3 +1625,20 @@ html[data-handover] .tesela-section :is(.tesela-copy, .tc-toolbar, .tc-facts, .t
   transition-duration: .12s;
   transition-delay: 0s;
 }
+
+/* P03 · the short level (src/game/mount.js) fills the stage over its still frame
+   once the visitor asks to play; it brings its own HUD and panels. */
+.mara-level {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: none;
+}
+
+[data-demo-stage]:is([data-state='playing'], [data-state='paused']) .mara-level {
+  display: block;
+}
+
+[data-demo-stage]:is([data-state='playing'], [data-state='paused']) .mara-demo-intro {
+  display: none;
+}

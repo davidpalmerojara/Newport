@@ -1,68 +1,107 @@
 /**
  * nivel — #mara-vey (P03). The level is an offer, never a toll (DIRECCION §2.2):
- * the page shows its still frame and a card, «Jugar el nivel» or «Seguir la
- * historia». three.js and the engine load only when the visitor asks to play.
+ * the page shows the level's still frame and a card, «Jugar el nivel» or «Seguir
+ * la historia». Only «Jugar» mounts the short level (src/game/mount.js,
+ * variant 'short', 15–20 s): three.js, the engine, Mara and the level download
+ * then, never before.
  *
- * Playing never blocks the scroll: the keyboard belongs to the game only while
- * its canvas has focus (src/core/input.js), and the level pauses by itself as
- * soon as the stage leaves the view. Pausa · Reiniciar · Saltar el juego.
- * The level's state (nivel.jugando, …) feeds the narrative state through
- * `level` (src/core/beats.js).
+ * The level owns its HUD (toolbar: Pausa · Reiniciar · Salir del juego · juego
+ * completo; pause and win panels; touch buttons) and its keys, which are the
+ * game's only while the focus is inside it. Wheel and touch-drag still scroll
+ * the page; it pauses by itself below 35 % visibility, on a hidden tab and on
+ * blur. «Seguir la historia ↓» on the win panel and «Salir del juego» unmount it
+ * and the story goes on at P05.
+ * The level's state feeds the narrative state through `level` (src/core/beats.js).
  */
 import { level } from '../core/beats.js';
-import { loadGame } from './shared/game.js';
 
-let game = null;
-let skipped = false;
-let bound = false;
+const STATE = { playing: 'nivel.jugando', paused: 'nivel.pausa', won: 'nivel.ganado', skipped: 'nivel.saltado' };
+let handle = null;
+let ending = false;
 
-function report(ctx) {
-  level.state = !game ? 'nivel.listo'
-    : game.finished ? 'nivel.ganado'
-    : skipped ? 'nivel.saltado'
-    : game.playing ? 'nivel.jugando'
-    : game.started ? 'nivel.pausa' : 'nivel.listo';
+const stage = () => document.querySelector('[data-demo-stage]');
+
+function webgl() {
+  try {
+    return Boolean(document.createElement('canvas').getContext('webgl2'));
+  } catch {
+    return false;
+  }
+}
+
+function report(ctx, status) {
+  level.state = STATE[status] ?? (handle ? 'nivel.listo' : level.state ?? 'nivel.listo');
   ctx.director.invalidate();
 }
 
-function bind(ctx) {
-  if (bound) return;
-  bound = true;
-  ctx.assets.gameEvents = type => {
-    if (type === 'skipped') skipped = true;
-    if (type === 'started') skipped = false;
-    report(ctx);
-  };
-  const stage = document.querySelector('[data-demo-stage]');
-  stage.querySelector('[data-demo-pause]')?.addEventListener('click', () => game?.pause({ returnFocus: true }));
-  stage.querySelector('[data-demo-restart]')?.addEventListener('click', () => game?.restart?.());
-  stage.querySelector('[data-demo-skip]')?.addEventListener('click', () => {
-    game?.skip();
-    // Continue the story at the Mara Vey card, right after the level.
-    const track = ctx.director.timeline.byId('ficha');
-    const range = ctx.director.running && track && ctx.director.timeline.range(track);
-    if (range) scrollTo({ top: range[0] + 2, behavior: 'smooth' });
-    else document.getElementById('p-mara-vey')?.scrollIntoView({ block: 'start' });
+/** Unmount the level and go on with the story at P05 (the liana). */
+function finish(ctx, how) {
+  if (ending) return;
+  ending = true;
+  const el = stage();
+  // Let the level's own handler return before it is torn down.
+  queueMicrotask(() => {
+    handle?.destroy();
+    handle = null;
+    ending = false;
+    el.dataset.state = 'idle';
+    el.querySelector('.mara-level')?.replaceChildren();
+    level.state = how === 'won' ? 'nivel.ganado' : 'nivel.saltado';
+    const next = document.getElementById('proyeccion');
+    if (ctx.director.running) ctx.director.jumpTo('proyeccion');
+    else next?.scrollIntoView({ block: 'start' });
+    if (next) {
+      if (!next.hasAttribute('tabindex')) next.setAttribute('tabindex', '-1');
+      next.focus({ preventScroll: true });
+    }
+    ctx.director.invalidate();
   });
-  for (const button of stage.querySelectorAll('[data-demo-pause], [data-demo-skip]')) button.hidden = false;
-  // The story goes on when the visitor scrolls away: the level pauses itself.
-  new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting && game?.playing) game.pause();
-  }, { threshold: .35 }).observe(stage);
 }
 
 /** «Jugar el nivel» / «Continuar la prueba» (with or without the adventure). */
 export async function takeControl(ctx) {
-  bind(ctx);
-  try {
-    game ??= await loadGame(ctx);
-  } catch {
+  const el = stage();
+  if (!el) return;
+  if (handle) {
+    handle.resume();
+    handle.focus();
     return;
   }
-  const restart = document.querySelector('[data-demo-restart]');
-  if (restart) restart.hidden = typeof game.restart !== 'function';
-  const { bottom } = game.stage.getBoundingClientRect();
-  if (bottom <= document.querySelector('.site-header').offsetHeight) return;
-  game.start({ focus: true });
-  report(ctx);
+  if (!webgl()) {
+    el.dataset.state = 'unavailable';
+    return;
+  }
+  let host = el.querySelector('.mara-level');
+  if (!host) {
+    host = document.createElement('div');
+    host.className = 'mara-level';
+    el.append(host);
+  }
+  el.dataset.state = 'loading';
+  const { mountLevel } = await import('../game/mount.js');
+  handle = mountLevel(host, {
+    variant: 'short',
+    lang: document.documentElement.lang === 'en' ? 'en' : 'es',
+    onEvent(type) {
+      if (type === 'started' || type === 'resumed' || type === 'restarted') el.dataset.state = 'playing';
+      else if (type === 'paused') el.dataset.state = 'paused';
+      report(ctx, handle?.status);
+    },
+    onFinish: () => finish(ctx, 'won'),
+    onSkip: () => finish(ctx, 'skipped'),
+  });
+  Object.defineProperty(el, '__level', { get: () => handle, configurable: true }); // (QA: production/qa/game.mjs)
+  try {
+    await handle.ready;
+  } catch (error) {
+    console.warn('[nivel] level unavailable', error);
+    handle?.destroy();
+    handle = null;
+    el.dataset.state = 'unavailable';
+    return;
+  }
+  if (!handle) return;
+  el.dataset.state = 'playing';
+  handle.focus();
+  report(ctx, handle.status);
 }

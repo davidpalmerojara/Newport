@@ -29,7 +29,7 @@ import { createTouch } from './touch.js';
 import { createUi, loadUiCss, FULL_GAME_URL } from './ui.js';
 import { wireJuice, createSfx } from './juice.js';
 import { makeHero } from './hero.js';
-import level from './level.js';
+import longLevel from './level.js';
 
 export { FULL_GAME_URL };
 const FIXED = 1 / 120;
@@ -43,13 +43,17 @@ const INTRO_MS = 6000;      // the first-play card stays until the first input o
  * @param {{container:HTMLElement, onEvent?:(type:string, detail?:object)=>void, assetBase?:string, lang?:'es'|'en',
  *          surface?:HTMLCanvasElement, maxDpr?:number, focusTarget?:HTMLElement, keyboard?:boolean, touch?:boolean,
  *          toolbar?:boolean, panels?:boolean, help?:boolean, loop?:'own'|'external', driveMara?:boolean,
- *          onClaimMara?:()=>void, intro?:boolean, introMs?:number, coinsLow?:boolean, preserveDrawingBuffer?:boolean}} opts
+ *          onClaimMara?:()=>void, intro?:boolean, introMs?:number, coinsLow?:boolean, preserveDrawingBuffer?:boolean,
+ *          level?:object, maraUrl?:string, finishLabel?:boolean, skipLabel?:'skip'|'exit'}} opts
+ *   level: the level def (default the long «El umbral»). finishLabel: the win panel offers «Seguir la historia ↓»
+ *   (emits 'finish'). skipLabel 'exit': the toolbar's skip reads «Salir del juego».
  *   surface: 2D canvas the frames are copied to (shared renderer). focusTarget: what gets the focus when play starts
  *   (default container). touch / toolbar / panels (pause + win) / help: the level's own UI pieces (default all on).
  *   driveMara: the level calls mara.update(dt) itself while it holds her (default true). onClaimMara: told whenever the
  *   level takes the shared Mara into its scene.
  */
 export async function mountGame(ctx = {}, opts = {}) {
+  const level = opts.level ?? longLevel;   // (src/game/level-short.js: the film's «Corto» variant, via src/game/mount.js)
   const { container, onEvent = () => {}, lang = document.documentElement.lang?.startsWith('en') ? 'en' : 'es' } = opts;
   if (!container) throw new Error('mountGame: container is required');
   setAssetBase(opts.assetBase ?? '/assets/game/');
@@ -85,7 +89,7 @@ export async function mountGame(ctx = {}, opts = {}) {
   const fx = new FX();
   const sfx = createSfx();
   const game = new Game({ renderer: R.renderer, R, input, fx,
-    makeHero: () => makeHero(ctx, { driveUpdate: opts.driveMara !== false, onClaim: opts.onClaimMara }) });
+    makeHero: () => makeHero(ctx, { driveUpdate: opts.driveMara !== false, onClaim: opts.onClaimMara, url: opts.maraUrl }) });
   try {
     await game.load(level);
   } catch (e) {
@@ -101,11 +105,12 @@ export async function mountGame(ctx = {}, opts = {}) {
 
   // ---------------------------------------------------------------- UI
   await css;
-  const ui = createUi(container, { lang, toolbar: opts.toolbar !== false, coinsLow: !!opts.coinsLow, onAction: (a) => {
+  const ui = createUi(container, { lang, toolbar: opts.toolbar !== false, coinsLow: !!opts.coinsLow, finish: !!opts.finishLabel, skipLabel: opts.skipLabel, onAction: (a) => {
     if (a === 'pause') api.pause();
     else if (a === 'resume') api.resume();
     else if (a === 'restart') api.restart();
     else if (a === 'skip') api.skip();
+    else if (a === 'finish') emit('finish', { ...game.stats, coinsTotal: game.coinCount });
   } });
   const panels = opts.panels !== false, help = opts.help !== false;
   if (!container.getAttribute('aria-label')) container.setAttribute('aria-label', ui.t('region'));
@@ -147,6 +152,7 @@ export async function mountGame(ctx = {}, opts = {}) {
     const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
     // portrait phones: closer camera so Mara reads (≥ ~90 px on a 390 × 844 phone); the look-ahead keeps the next jump
     game.camera.hMin = h > w * 1.15 ? PORTRAIT_W : 11.5;
+    game.camera.lookMul = h > w * 1.15 ? 2.8 : 1;   // (and looks further ahead: the next ledge stays in the frame)
     if (!ctx.renderer) {
       if (w !== lastW || h !== lastH) { lastW = w; lastH = h; R.resize(w, h); }
       game.resize(w, h);
@@ -409,6 +415,7 @@ export async function mountGame(ctx = {}, opts = {}) {
     /** The long liana past the edge as a world-space curve, top → bottom (for grabLiana / descendLiana). */
     ropeCurve() {
       const l = level.anchors.liana;
+      if (!l) return null;
       return new LineCurve3(new Vector3(l.x, l.y, 0), new Vector3(l.x, l.tipY, 0));
     },
 

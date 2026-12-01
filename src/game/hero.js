@@ -15,8 +15,8 @@ import { createMara, updateSharedUniforms } from '../mara/index.js';
  *   posing her (default true; the page's director must then not update Mara while the level holds her).
  *   onClaim: told whenever the level takes her into its scene.
  */
-export async function makeHero(ctx = {}, { driveUpdate = true, onClaim } = {}) {
-  const mara = ctx.mara ?? await createMara(ctx, { castShadow: true });
+export async function makeHero(ctx = {}, { driveUpdate = true, onClaim, url } = {}) {
+  const mara = ctx.mara ?? await createMara(ctx, { castShadow: true, ...(url ? { url } : null) });
   const root = mara.object3d;
   let facing = 1, claimed = false, scale0 = 1;
   return {
