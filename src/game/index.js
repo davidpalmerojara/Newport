@@ -152,6 +152,7 @@ export async function mountGame(ctx = {}, opts = {}) {
     const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
     // portrait phones: closer camera so Mara reads (≥ ~90 px on a 390 × 844 phone); the look-ahead keeps the next jump
     game.camera.hMin = h > w * 1.15 ? PORTRAIT_W : 11.5;
+    game.camera.lookMul = h > w * 1.15 ? 2.8 : 1;   // (and looks further ahead: the next ledge stays in the frame)
     if (!ctx.renderer) {
       if (w !== lastW || h !== lastH) { lastW = w; lastH = h; R.resize(w, h); }
       game.resize(w, h);

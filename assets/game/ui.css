@@ -42,7 +42,7 @@
 .mg-panel h3{margin:0 0 6px;font-size:22px;font-weight:800;letter-spacing:-.01em}
 .mg-panel p{margin:0 0 14px;color:rgba(255,251,233,.85)}
 .mg-panel .mg-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.mg-panel button,.mg-panel a{border:0;cursor:pointer;border-radius:999px;padding:9px 15px;min-height:44px;display:inline-flex;align-items:center;background:rgba(255,251,233,.14);text-decoration:none;font-weight:700}
+.mg-panel button,.mg-panel a{border:0;cursor:pointer;border-radius:999px;padding:9px 15px;min-height:44px;display:inline-flex;align-items:center;gap:6px;background:rgba(255,251,233,.14);text-decoration:none;font-weight:700}
 .mg-panel .mg-primary{background:#ffd36a;color:#1d2a16}
 .mg-win{top:auto;bottom:16px;transform:translateX(-50%)}
 .mg-touch{position:absolute;left:0;right:0;bottom:0;height:0;pointer-events:none}

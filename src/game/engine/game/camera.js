@@ -92,6 +92,7 @@ export class GameCamera {
     this.bands = { top: 0, bottom: 0 };
     this.feetF = FEET;
     this.hMin = H_MIN;   // (portfolio) minimum visible width; the page narrows it for portrait phones (src/game/index.js)
+    this.lookMul = 1;    // (portfolio) look-ahead scale: the narrow portrait frame looks further ahead (the next jump in view)
     // render interpolation: the pose after the previous and the latest fixed step (update() runs at the sim rate)
     this.pose0 = { p: new THREE.Vector3(), l: new THREE.Vector3(), r: 0 };
     this.pose1 = { p: new THREE.Vector3(), l: new THREE.Vector3(), r: 0 };
@@ -292,7 +293,7 @@ export class GameCamera {
 
   targetLook(p) {
     const speed = Math.min(1, Math.abs(p.vx) / 10.2);
-    const base = Math.min(this.halfW * 0.16, 2.2), extra = Math.min(this.halfW * 0.14, 2.0);
+    const base = Math.min(this.halfW * 0.16 * this.lookMul, 2.2), extra = Math.min(this.halfW * 0.14 * this.lookMul, 2.0);
     return this.lookDir * (base + extra * speed);
   }
 
@@ -313,7 +314,7 @@ export class GameCamera {
         // ---- hanging: follow the anchor (35 % of the swing), look locked to her facing, feet first vertically
         const h = p.liana, e = h.e;
         this.lookDir = h.facing; this.dirHold = 0;
-        const base = Math.min(this.halfW * 0.16, 2.2), extra = Math.min(this.halfW * 0.14, 2.0);
+        const base = Math.min(this.halfW * 0.16 * this.lookMul, 2.2), extra = Math.min(this.halfW * 0.14 * this.lookMul, 2.0);
         this.look = smoothDamp(this.look, this.lookDir * (base + extra * 0.6), this.vel, 'look', 0.55, 4.5, dt);
         const tx = e.x + 0.35 * (p.x - e.x) + this.look;
         this.focus.x += (tx - this.focus.x) * (1 - Math.exp(-4 * dt));
