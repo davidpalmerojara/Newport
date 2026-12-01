@@ -1614,6 +1614,15 @@ html.adventure .cinema-home .hero.film {
   margin-bottom: calc(-1 * (100svh - 76px) - var(--film-handoff) * 1vh);
 }
 
+/* The section box overlaps the level: only the stage (while visible) takes the pointer. */
+html.adventure .cinema-home .hero.film {
+  pointer-events: none;
+}
+
+html.adventure .cinema-home .hero.film .film-stage {
+  pointer-events: auto;
+}
+
 /* 3 · P07 → P08: the image lands in the comparator frame first; the comparator's
    text and the Tesela column only fade in once it has. Never text over the image. */
 .tesela-section :is(.tesela-copy, .tc-toolbar, .tc-facts, .tc-livebar, .metric-note, .project-contribution) {

@@ -294,7 +294,7 @@ if (want('hidden')) await r.step('tab hidden / visible', async () => {
   r.check(sHidden === 'nivel.pausa', 'hiding the tab pauses the game', sHidden);
   // the loop sleeps: count rAF callbacks that draw (frames of the shared renderer) over 2 s
   const frames = async () => page.evaluate(() => new Promise(res => {
-    const R = document.querySelector('[data-demo-stage]').__level?._debug?.R?.renderer;
+    const R = (document.querySelector('[data-demo-stage]').__level?.game)?._debug?.R?.renderer;
     const f0 = R?.info.render.frame ?? 0;
     setTimeout(() => res((R?.info.render.frame ?? 0) - f0), 2000);
   }));
@@ -462,7 +462,7 @@ if (want('leaks')) await r.step('no duplicated scenes after many trips', async (
   const { ctx, page, w } = await open(DESKTOP);
   const snap = () => page.evaluate(() => {
     if (window.gc) window.gc();
-    const R = document.querySelector('[data-demo-stage]').__level?._debug?.R?.renderer;
+    const R = (document.querySelector('[data-demo-stage]').__level?.game)?._debug?.R?.renderer;
     return {
       canvases: document.querySelectorAll('canvas').length, contexts: window.__qa.contexts, live: { ...window.__qa.live },
       heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
