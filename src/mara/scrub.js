@@ -63,7 +63,7 @@ class Bake {
     twin.object3d.scale.copy(owner.object3d.scale);
     twin.setLandmarks(owner.landmarks);
     twin.setColliders(owner.colliders);
-    twin.camera = createCameraProp();
+    twin.camera = opts.cameraProp ? opts.cameraProp.clone(true) : createCameraProp();
     twin.camera.visible = false;
     twin.object3d.add(twin.camera);   // the twin has no parent: its root space is world space
     const from = opts.from ?? { position: owner.position.clone(), yaw: owner.yaw };
@@ -83,6 +83,7 @@ class Bake {
 
   next() {
     this.i++;
+    (this.stepStarts ??= []).push(this.t);
     const st = this.steps[this.i];
     if (!st) { this.finish(); return; }
     const [name, o = {}, hold] = st;
@@ -202,6 +203,9 @@ function hangOverlay(m, w) {
   m.object3d.updateMatrixWorld(true);
 }
 const _X = new Vector3(1, 0, 0);
+
+/** (for the offline exporter) the baker and its frame rate; frame layout in Bake.record(). */
+export { Bake, FPS };
 
 export function installScrub(proto) {
   /**

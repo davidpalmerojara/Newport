@@ -233,3 +233,13 @@ compresión usa `npx @gltf-transform/cli@4.5.1` (red necesaria la primera vez). 
 `production/blender/game-models/` y el kit de modelado en `production/blender/maravey_kit/` (revisión `9d73d6c`).
 Los scripts antiguos (`build_mara_plate.py`, `build_tesela_plate.py`, `build_cinema.py`, `build_scene.py`) y sus
 `.blend` se conservan como referencia del diseño anterior; ya no generan nada de la aventura.
+
+## 13. Planos prerrenderizados (prototipo P01–P02)
+
+La dirección de `docs/DIRECCION.md` pasa la historia a planos de Cycles que el scroll recorre fotograma a fotograma.
+El prototipo es `production/blender/film/shot1.py` (P01 «El umbral» y P02 «El vacío» en una sola toma, 269 fotogramas
+a 24 fps): el mismo diorama del héroe con materiales de película (piedra procedural con grietas y rugosidad, hojas
+translúcidas), Mara con las animaciones del agente de personaje (`production/anim/shot1-*.glb`), material toon con
+contorno de tinta y luz de recorte, chaqueta ocre `#c49752` solo en la web, nubes en tarjetas y borrado de hojas al
+final. `encode_shot.sh` saca la secuencia WebP (ffmpeg/libwebp) y el MP4 todo-intra. La página de prueba es
+`production/proto/shot1.html`. Sin volúmenes: cuestan de 1,4 a 3 veces el tiempo de render (medido).
