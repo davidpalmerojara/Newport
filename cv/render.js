@@ -15,6 +15,7 @@
   const section = (id, label, body) =>
     `<section class="block block-${id}"><h2>${esc(label)}</h2>${body}</section>`;
 
+  // One paragraph, items in reading order (ATS and pdftotext read it as one line of text).
   const contact = [
     `<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>`,
     phone ? `<span>${esc(phone)}</span>` : "",
@@ -22,8 +23,7 @@
     `<span>${esc(c.location)}</span>`,
   ]
     .filter(Boolean)
-    .map((x) => `<li>${x}</li>`)
-    .join("");
+    .join('<span class="sep"> · </span>');
 
   const experience = c.experience
     .map(
@@ -33,13 +33,13 @@
         ${job.roles
           .map(
             (r) => `
-          <div class="row">
-            <p class="role"><strong>${esc(r.title)}</strong>${r.note ? ` <span class="muted">· ${esc(r.note)}</span>` : ""}</p>
-            <p class="dates">${esc(r.dates)}</p>
-          </div>`
+          <p class="role"><strong>${esc(r.title)}</strong><span class="muted"> · ${esc(r.dates)}</span></p>${r.note ? `
+          <p class="role-note muted">${esc(r.note)}</p>` : ""}`
           )
           .join("")}
-        <p class="text">${esc(job.text)}</p>
+        ${job.points
+          ? `<ul class="points">${job.points.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
+          : `<p class="text">${esc(job.text)}</p>`}
       </article>`
     )
     .join("");
@@ -53,8 +53,10 @@
           <p class="dates"><a href="https://${esc(p.url)}">${esc(p.url)}</a></p>
         </div>
         <p class="text">${esc(p.text)}</p>
-        <p class="text"><strong>${esc(c.labels.role)}:</strong> ${esc(p.role)}</p>
-        <p class="tech">${esc(p.tech)}</p>
+        <div class="row">
+          <p class="text"><strong>${esc(c.labels.role)}:</strong> ${esc(p.role)}</p>
+          <p class="tech">${esc(p.tech)}</p>
+        </div>
       </article>`
     )
     .join("") + (c.projectsNote ? `<p class="text muted projects-note">${esc(c.projectsNote)}</p>` : "");
@@ -80,13 +82,12 @@
 
   document.getElementById("cv").innerHTML = `
     <header class="top">
-      <p class="eyebrow">${esc(c.role)}</p>
       <h1>${esc(s.name)}</h1>
-      <p class="tagline">${esc(c.tagline)}</p>
-      <ul class="contact" aria-label="${esc(c.labels.contact)}">${contact}</ul>
+      <p class="eyebrow">${esc(c.role)}</p>
+      <p class="contact" aria-label="${esc(c.labels.contact)}">${contact}</p>
     </header>
     <div class="body">
-      ${section("profile", c.labels.profile, `<p class="text">${esc(c.profile)}</p>`)}
+      ${section("profile", c.labels.profile, `<p class="text lead">${esc(c.tagline)}</p><p class="text">${esc(c.profile)}</p>`)}
       ${section("experience", c.labels.experience, experience)}
       ${section("projects", c.labels.projects, projects)}
       ${section("skills", c.labels.skills, skills)}

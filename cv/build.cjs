@@ -54,10 +54,35 @@ async function buildPdfs() {
     });
     if (overflow > 0) console.warn(`WARNING ${job.out}: content overflows the page by ${overflow}px`);
     fs.mkdirSync(path.dirname(job.out), { recursive: true });
-    await page.pdf({ path: job.out, format: "A4", printBackground: true, preferCSSPageSize: true });
+    // Tagged (structure tree for screen readers and ATS) with an outline from the headings.
+    await page.pdf({ path: job.out, format: "A4", printBackground: true, preferCSSPageSize: true, tagged: true, outline: true });
+    const c = CV[job.lang];
+    setPdfInfo(job.out, { Title: c.title, Author: CV.shared.name, Subject: c.subject, Creator: "cv/build.cjs (Chromium)" });
     console.log("pdf ", path.relative(process.cwd(), job.out));
   }
   await browser.close();
+}
+
+/**
+ * Document metadata (Chromium only writes the title): an incremental update that
+ * adds a new Info dictionary and points the trailer at it. Strings in UTF-16BE.
+ */
+function setPdfInfo(file, info) {
+  const buf = fs.readFileSync(file);
+  const tail = buf.subarray(Math.max(0, buf.length - 4096)).toString("latin1");
+  const startxref = Number(/startxref\s+(\d+)\s+%%EOF\s*$/.exec(tail)?.[1]);
+  const trailer = /trailer\s*<<([\s\S]*?)>>\s*startxref/.exec(tail)?.[1];
+  if (!trailer || !Number.isFinite(startxref)) throw new Error(`${file}: no classic trailer, cannot set metadata`);
+  const size = Number(/\/Size\s+(\d+)/.exec(trailer)[1]);
+  const root = /\/Root\s+(\d+\s+\d+\s+R)/.exec(trailer)[1];
+  const id = /\/ID\s*(\[[^\]]*\])/.exec(trailer)?.[1];
+  const hex = (t) => `<FEFF${Buffer.from(String(t), "utf16le").swap16().toString("hex").toUpperCase()}>`;
+  const date = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
+  const body = `${size} 0 obj\n<<${Object.entries(info).map(([k, v]) => `/${k} ${hex(v)}`).join(" ")} /CreationDate (D:${date}Z) /ModDate (D:${date}Z)>>\nendobj\n`;
+  const offset = buf.length + 1;
+  const xrefAt = offset + Buffer.byteLength(body, "latin1");
+  const xref = `xref\n${size} 1\n${String(offset).padStart(10, "0")} 00000 n \ntrailer\n<</Size ${size + 1} /Root ${root} /Info ${size} 0 R${id ? ` /ID ${id}` : ""} /Prev ${startxref}>>\nstartxref\n${xrefAt}\n%%EOF\n`;
+  fs.writeFileSync(file, Buffer.concat([buf, Buffer.from(`\n${body}${xref}`, "latin1")]));
 }
 
 async function buildDocx(lang) {
@@ -102,21 +127,22 @@ async function buildDocx(lang) {
       spacing: { after: 40 },
     }),
     para([run(c.role, { color: ACCENT, size: 22, bold: true })], { spacing: { after: 60 } }),
-    para([run(c.tagline, { color: MUTED })], { spacing: { after: 80 } }),
     para(contact, { spacing: { after: 60 } }),
 
     heading(c.labels.profile),
+    para([run(c.tagline, { bold: true })], { spacing: { after: 40 } }),
     para([run(c.profile)]),
 
     heading(c.labels.experience),
     ...c.experience.flatMap((job) => [
       para([run(job.org, { bold: true, size: 22 }), run(` · ${job.place}`, { color: MUTED })]),
-      ...job.roles.map((r) =>
-        titled([run(r.title, { bold: true }), ...(r.note ? [run(` · ${r.note}`, { color: MUTED })] : [])], r.dates, {
-          spacing: { after: 20 },
-        })
-      ),
-      para([run(job.text)], { spacing: { before: 60, after: 60 } }),
+      ...job.roles.flatMap((r) => [
+        titled([run(r.title, { bold: true })], r.dates, { spacing: { after: r.note ? 0 : 20 } }),
+        ...(r.note ? [para([run(r.note, { color: MUTED, size: 18 })], { spacing: { after: 20 } })] : []),
+      ]),
+      ...(job.points
+        ? job.points.map((t) => para([run(t)], { bullet: { level: 0 }, spacing: { after: 20 } }))
+        : [para([run(job.text)], { spacing: { before: 60, after: 60 } })]),
     ]),
 
     heading(c.labels.projects),
@@ -153,7 +179,8 @@ async function buildDocx(lang) {
 
   const doc = new d.Document({
     creator: s.name,
-    title: `${s.name} · CV`,
+    title: c.title,
+    subject: c.subject,
     styles: { default: { document: { run: { font: FONT, size: 20 } } } },
     sections: [
       {
