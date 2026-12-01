@@ -271,25 +271,25 @@ def camera_rig(focus, screen):
     fwd = (tgt_photo - mp); fwd.z = 0; fwd.normalize()
     right = Vector((fwd.y, -fwd.x, 0))
     ots = mp + Vector((0, 0, 2.05)) - fwd * 2.3 + right * 1.0    # medium over-the-shoulder, ~2.3 m (§5.5)
+    # the review pose (p06-foto, clip frames 223–241): the prop's LCD tilts up toward an over-the-right-shoulder
+    # viewer, so the push runs straight down the screen's normal and never crosses her body
     c, nrm, wdt = screen_frame(screen, A07 - 1)
-    if nrm.dot(Vector((0, 0, 1))) < 0 and nrm.dot(-fwd) < 0:
+    if nrm.z < 0:
         nrm = -nrm
-    ots2 = mp + Vector((0, 0, 2.2)) - fwd * .6 + right * 1.75      # beside her right shoulder: the prop's lit screen in view
+    side = (nrm.cross(Vector((0, 0, 1)))).normalized()
+    if side.dot(right) < 0:
+        side = -side
+    view = (nrm + side * .22 + Vector((0, 0, .22))).normalized()      # right and higher: shoulder and face off the prop
+    ots2 = c + view * 1.7                                             # medium: behind and above her right shoulder
     key(A06 + 60, (3.2, -10.4, 2.6), mara_at(A06 + 60) + Vector((0, 0, .4)), 30)
     key(A06 + 120, mp + Vector((0, 0, 1.9)) - fwd * 2.6 + right * 1.6, mp + Vector((0, 0, 1.3)) + fwd * 1.5, 33)
     key(A06 + 165, ots, mp + Vector((0, 0, 1.2)) + fwd * .9, 38)
     key(A07 - 1, ots2, c, 35)
-    # P07 push: onto the camera's screen until the photo fills the frame (3:2 cover); Mara leaves the frame (hidden
-    # from 0.3 s, DIRECCION: «fuera de cuadro desde el 1,0 s») so the push never passes through her
-    for o in bpy.data.objects:
-        if o.type == 'MESH' and o.name.startswith('Hero'):
-            for f, h in ((0, False), (A07 + 4, False), (A07 + 5, True)):
-                o.hide_render = h
-                o.keyframe_insert('hide_render', frame=f)
+    # P07 push: along the line of sight onto the LCD until the photo fills the frame (3:2 cover); Mara stays (out of
+    # frame by the end: the screen fills it)
     hfov = 2 * math.atan(18 / 35)
     dist = (wdt * .55) / math.tan(hfov / 2) * .62
-    key(A07 + 5, c + nrm * .45 + right * .7 + Vector((0, 0, .3)), c, 35)   # whip past her right shoulder (blurred)
-    key(A07 + 16, c + nrm * .3 + Vector((0, 0, .08)), c, 35)
+    key(A07 + 18, c + view * .6, c, 35)
     key(N_FRAMES, c + nrm * dist, c, 35)
     cam.data.dof.use_dof = True
     cam.data.dof.aperture_fstop = 4.0
@@ -488,7 +488,7 @@ def main():
     if arg('--stills'):
         for f in [int(x) for x in arg('--stills').split(',')]:
             sc.frame_set(f)
-            sc.render.use_motion_blur = not tiles and A07 <= f <= A07 + 10
+            sc.render.use_motion_blur = False
             sc.render.motion_blur_shutter = .8
             sc.render.filepath = str(OUT / f'still-{tag0}-{f:04d}.png')
             t = time.time()
@@ -504,7 +504,7 @@ def main():
         if path.exists() and '--force' not in ARGS:
             continue
         sc.frame_set(f)
-        sc.render.use_motion_blur = not tiles and A07 <= f <= A07 + 10   # the whip past her shoulder
+        sc.render.use_motion_blur = False
         sc.render.motion_blur_shutter = .8
         sc.render.filepath = str(path)
         t = time.time()
