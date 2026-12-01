@@ -47,18 +47,6 @@
    "step": 2,
    "quality": 55
   },
-  "anim": {
-   "width": 480,
-   "height": 270,
-   "frames": 571,
-   "step": 1
-  },
-  "animm": {
-   "width": 270,
-   "height": 480,
-   "frames": 286,
-   "step": 2
-  },
   "1280": {
    "width": 1280,
    "height": 720,

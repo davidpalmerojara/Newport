@@ -8,7 +8,6 @@
  * The plans below are the defaults the page is laid out with before the JSON
  * arrives (CSS mirrors the totals); `applyManifest` replaces them with the
  * JSON's values, so a re-render with other ranges or lengths needs no code.
- * Until the finals land, shot 3 (P09–P12) plays its animatic (frames-anim / animm).
  */
 
 /** Scroll length (vh) of each plan when its shotN.json does not say (DIRECCION §3.2). */
@@ -72,17 +71,19 @@ export const SHOTS = {
     section: 'pantalla',
     base: 'assets/posters/shot3/',
     focusX: .5,
+    // First pass at 1 in 3 (DIRECCION §6.3 budget: the longest take, 571 frames).
+    stride: 3,
     restVh: 0,
     plans: [
       { id: 'p09', from: 0, to: 93, vh: 80 },
       { id: 'p10_loop', from: 94, to: 141, vh: 100, cycle: true },
-      { id: 'p11', from: 142, to: 277, vh: 80 },
-      { id: 'p12_wave', from: 278, to: 349, vh: 36 },
-      { id: 'p12_loop', from: 350, to: 397, vh: 24, cycle: true },
+      { id: 'p11', from: 142, to: 450, vh: 130 },
+      { id: 'p12_wave', from: 451, to: 522, vh: 36 },
+      { id: 'p12_loop', from: 523, to: 570, vh: 24, cycle: true },
     ],
     // The last frame stays pinned while the footer comes in (the contact stays whole).
     holdVh: 15,
-    stills: { p10: 120, p12: 320 },
+    stills: { p10: 120, p12: 490 },
     // Experience on paper over the workshop loop (P10); contact once the wave ends (P12).
     // Both are reachable by keyboard: focusing them brings the scroll to their rest.
     copy: [
@@ -104,6 +105,10 @@ export function applyManifest(shot, json) {
   shot.frames = json.frames ?? shot.frames;
   shot.fps = json.fps ?? 24;
   const keys = Object.keys(json).filter(key => PLAN_KEY.test(key) && Array.isArray(json[key]));
+  // A key whose range sits inside another plan's (e.g. p11_plank in p11) marks a moment, not a plan.
+  const inside = (a, b) => a !== b && json[a][0] >= json[b][0] && json[a][1] <= json[b][1];
+  for (const key of [...keys]) if (keys.some(other => inside(key, other))) keys.splice(keys.indexOf(key), 1);
+  shot.marks = Object.fromEntries(Object.entries(json).filter(([key]) => PLAN_KEY.test(key) && !keys.includes(key)));
   const vhOf = id => json.scroll_vh?.[id];
   if (keys.length) {
     const groups = new Map();

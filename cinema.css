@@ -1656,7 +1656,7 @@ html[data-handover] .tesela-section :is(.tesela-copy, .tc-toolbar, .tc-facts, .t
 /* ==== Shot 3 · P09–P12 (taller y contacto) ====================================
    One take: the laptop screen, the workshop loop with the experience on paper,
    the plank, and Mara waving under the arch with the contact on paper. */
-#pantalla { --film-scroll: 335; }
+#pantalla { --film-scroll: 385; }
 
 .film-taller {
   background: #0f1526;
@@ -1823,5 +1823,33 @@ html:not(.adventure) .film-taller .contact-panel { order: 3; max-width: 44rem; m
   html.adventure .exp-panel .exp-facts {
     margin: .6rem 0 .7rem;
     padding-top: .6rem;
+  }
+}
+
+/* Phones: the experience panel is never clipped (nothing scrolls inside it): compact
+   type, anchored to the bottom so the workshop stays in view above it. */
+@media (max-width: 760px), (orientation: portrait) {
+  html.adventure .film-taller .exp-panel {
+    top: auto;
+    bottom: .75rem;
+    /* (only very short screens, e.g. 360×640, scroll inside it) */
+    max-height: calc(100% - 1.5rem);
+    overflow: auto;
+    padding: .9rem 1rem;
+  }
+
+  html.adventure .exp-panel h2 {
+    font-size: 2rem;
+    margin-bottom: .4rem;
+  }
+
+  html.adventure .exp-panel :is(p, li, dd) {
+    font-size: .875rem;
+    line-height: 1.45;
+  }
+
+  html.adventure .exp-panel .exp-facts {
+    margin: .5rem 0 .6rem;
+    padding-top: .5rem;
   }
 }

@@ -27,21 +27,21 @@ aquí se explica cómo está construido y cómo se trabaja con ello.
 | `scene.js` | Cada toma es una escena del director. Funde los textos de cada plano (`[data-film-copy]`). |
 
 **Conjunto de fotogramas** (`pickSet`, uno por visita):
-- En retrato, `720m` (o `animm` mientras sea la animática).
+- En retrato, `720m`.
 - En apaisado, `1280` por defecto. `1440` solo si el lienzo mide más de 1400 px físicos de ancho y la conexión es
   `4g` sin Save-Data.
 - Si una toma no tiene el conjunto pedido, usa el más cercano que tenga.
 - `production/film/derive-set.py` genera `frames-1280` a partir de `frames-1440` (q45) y lo añade al `shotN.json`.
-  Hay que volver a ejecutarlo con cada render nuevo a 1440. Hoy la toma 2 lo tiene derivado; la toma 1 trae el suyo
-  de arte.
+  Hay que volver a ejecutarlo con cada render nuevo a 1440. Las tomas 2 y 3 lo tienen derivado; la toma 1 trae el
+  suyo de arte.
 
 **Carga** (presupuestos en DIRECCION §6.3):
 - Nada antes de que la sección de la toma esté a 1,5 pantallas.
-- **Primera pasada a paso 2:** fotogramas pares en una ventana alrededor de la posición (32 por delante y 8 por
-  detrás), y después 1 de cada 8 hasta 96 por delante. Si el scroll va a más de unos 30 fotogramas/s, la ventana baja
-  a 1 de cada 4.
-- **Impares:** solo alrededor del fotograma actual, con el scroll lento o parado y una conexión rápida. Nunca dentro
-  de un bucle.
+- **Primera pasada a paso 2** (paso 3 en la toma 3, `stride` en `shots.js`): 1 de cada 2 fotogramas en una ventana
+  alrededor de la posición (32 por delante y 8 por detrás), y después 1 de cada 8 (12 en la toma 3) hasta 96 por
+  delante. Si el scroll va a más de unos 30 fotogramas/s, el paso se dobla.
+- **Fotogramas intermedios:** solo alrededor del fotograma actual, con el scroll lento o parado y una conexión rápida.
+  Nunca dentro de un bucle.
 - **Peticiones:** como mucho 6 a la vez en toda la página (`fetch` con `priority`). Se aborta lo que sale de la
   ventana.
 - **Memoria:** los fotogramas se guardan comprimidos (`Blob`) y se decodifican con `createImageBitmap`. Se mantienen
@@ -70,9 +70,10 @@ aquí se explica cómo está construido y cómo se trabaja con ello.
   inverso de DIRECCION §3.3 queda pendiente.
 
 **Toma 3 (P09–P12):**
-- Hoy se reproduce con su animática (`frames-anim` / `frames-animm`).
-- Cuando lleguen los finales (`1440`, `720m`), ejecuta `derive-set.py` y cambia en `index.html` las rutas del cartel
-  y de las imágenes fijas de la toma 3 (5 líneas). El código no cambia.
+- 571 fotogramas (`1440`, `1280` derivado y `720m`); P11 dura 130vh e incluye el tablón (`p11_plank`, una marca dentro
+  del plano, no un plano: `applyManifest` ignora las claves cuyo rango cae dentro de otro plano).
+- Con un render nuevo: `derive-set.py`, el `shot3.json` de arte y, si cambian los vh, `--film-scroll` en `cinema.css`
+  (hoy 385 = 370 de planos + 15 de reposo final).
 - `#experiencia` y `#contacto` son paneles de papel dentro del escenario. Se funden con la película, pero siguen en el
   orden de tabulación: al enfocarlos, la página salta a su reposo.
 
@@ -89,7 +90,7 @@ aquí se explica cómo está construido y cómo se trabaja con ello.
 | `src/scenes/comparador.js` | P08: activa el comparador y hace el FLIP desde el último fotograma de P07. |
 | `src/scenes/nivel.js` | P03: monta el nivel corto con «Jugar el nivel» (`src/game/mount.js`). |
 | `src/scenes/shared/comparator.js` | Monta `src/tesela/comparator.js` sobre su bloque estático. |
-| `production/build.mjs` | `dist/`: las páginas públicas, solo los assets que usan y los conjuntos de fotogramas que lista cada `shotN.json` (la animática solo mientras una toma no tenga otra cosa). |
+| `production/build.mjs` | `dist/`: las páginas públicas, solo los assets que usan y los conjuntos de fotogramas que lista cada `shotN.json` (la animática `anim`/`animm` solo si una toma no tiene otra cosa). |
 
 ## Tramos y estados
 

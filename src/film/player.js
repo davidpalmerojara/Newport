@@ -11,7 +11,7 @@
  *
  * Loading (budget: docs/DIRECCION.md §6.3):
  *   - nothing before the shot's section is within 1.5 screens;
- *   - a first pass at stride 2 (even frames of the set) around the scroll position,
+ *   - a first pass at stride 2 (`shot.stride`; 3 for shot 3) around the scroll position,
  *     ahead more than behind, then 1 in 8 further ahead for fast scrolls; the nearest
  *     loaded frame is drawn meanwhile (never a blank stage: the poster is underneath);
  *   - odd frames only near the current position, when the scroll is slow or idle and
@@ -155,28 +155,31 @@ export function createFilm(shot, section) {
    * connection (never inside a loop: loops play from the even frames).
    */
   function* wanted() {
-    // The scrub passes through every frame: the first pass asks for 1 in 2 (1 in 4
-    // while the scroll runs faster than FAST, about 1.25× film speed).
+    // The scrub passes through every frame: the first pass asks for 1 in `pass`
+    // (2 by default, `shot.stride` per shot; twice that while the scroll runs faster
+    // than FAST, about 1.25× film speed). Loops play from the same frames.
+    const pass = shot.stride ?? 2;
     const fast = speed > FAST;
-    const stride = fast ? 4 : 2;
+    const stride = fast ? pass * 2 : pass;
     const base = current - (current % stride);
     yield base;
-    if (!fast && current % 2 === 0) yield current;
-    for (let d = 2; d <= AHEAD; d += 2) {
-      if (d % stride) continue;
+    for (let d = stride; d <= AHEAD; d += stride) {
       yield base + d;
       if (d <= BEHIND) yield base - d;
     }
-    for (let i = Math.ceil((base + AHEAD) / 8) * 8; i <= base + FAR; i += 8) yield i;
+    const far = stride * 4; // 1 in 8 at the default pass (a multiple of the stride)
+    for (let i = Math.ceil((base + AHEAD) / far) * far; i <= base + FAR; i += far) yield i;
+    // The frames between, around the current one, when slow or idle on a fast connection.
     const idle = performance.now() - lastScrollAt > 600 && settled;
     const c = connection();
     if (!looping && (idle || speed < 3) && (c.fast || !c.known)) {
       for (let d = -ODD_BEHIND; d <= ODD_AHEAD; d++) {
         const i = current + d;
-        if (i % 2) yield i;
+        if (i % pass) yield i;
       }
     }
   }
+
 
   /** The window outside which in-flight requests are aborted. */
   const inWindow = i => i >= current - BEHIND - 4 && i <= current + FAR + 8;
