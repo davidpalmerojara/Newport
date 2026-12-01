@@ -321,6 +321,34 @@ def border_tiles(w, ph, fh, rnd, cell=.25):
     """9:16 only: glazed peach→lilac tiles without image above and below the photo band (DIRECCION P07 móvil);
     they lift and settle with the photo tiles."""
     m = W.vc_mat('M_GlazeBorder', rough=.3, bump=0, coat=.5, coat_rough=.2)
+    # fade in from the dark camera body that frames the push's last frame (no cut at the P07 join)
+    nt = m.node_tree
+    out = next(nd for nd in nt.nodes if nd.type == 'OUTPUT_MATERIAL' and nd.target == 'CYCLES')
+    lit = out.inputs['Surface'].links[0].from_socket
+    body = nt.nodes.new('ShaderNodeEmission')
+    body.inputs['Color'].default_value = (*W.lin('#2b1d17'), 1)
+    mx = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(body.outputs[0], mx.inputs[1]); nt.links.new(lit, mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs['Surface'])
+    for f, v in ((0, 0.0), (10, 1.0)):
+        mx.inputs[0].default_value = v
+        mx.inputs[0].keyframe_insert('default_value', frame=f)
+    # joints: a backing plane fading from the body's dark to the lilac of the glaze joints
+    for side in (1, -1):
+        pl = W.link(bpy.data.objects.new(f'border_back{side}', bpy.data.meshes.new(f'border_back{side}')))
+        y0, y1 = side * ph / 2, side * (fh / 2 + cell)
+        pl.data.from_pydata([(-w / 2, y0, -.05), (w / 2, y0, -.05), (w / 2, y1, -.05), (-w / 2, y1, -.05)], [], [(0, 1, 2, 3)])
+        bm_ = bpy.data.materials.get('F_BorderBack')
+        if bm_ is None:
+            bm_ = bpy.data.materials.new('F_BorderBack'); bm_.use_nodes = True
+            nn = bm_.node_tree.nodes
+            nn.remove(nn['Principled BSDF'])
+            e = nn.new('ShaderNodeEmission')
+            bm_.node_tree.links.new(e.outputs[0], nn['Material Output'].inputs['Surface'])
+            for f, c in ((0, '#2b1d17'), (10, '#6d5a72')):
+                e.inputs['Color'].default_value = (*W.lin(c), 1)
+                e.inputs['Color'].keyframe_insert('default_value', frame=f)
+        pl.data.materials.append(bm_)
     k = 0
     for side in (1, -1):
         y = ph / 2
