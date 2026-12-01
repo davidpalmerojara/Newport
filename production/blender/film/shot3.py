@@ -23,7 +23,8 @@ sys.path.insert(0, str(HERE.parent / 'aventura'))
 import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 import shot1 as S  # noqa: E402
-import posters as P  # noqa: E402
+import posters as P  # noqa: E402,F401
+from world import K  # noqa: E402
 import world as W  # noqa: E402
 
 ARGS = S.ARGS
@@ -39,6 +40,7 @@ N_FRAMES = A12L + P12L - 1    # 381
 OUT = W.SCRATCH / 'shot3'
 OUT.mkdir(parents=True, exist_ok=True)
 ANIM = W.ROOT / 'production/anim'
+P12_DIST, P12_DIST_M, P12_SHIFT = 11.0, 5.7, -.2
 PHOTO = W.ROOT / 'assets/tesela-compare/mara-foto/original.webp'
 # the closing island sits along Mara's P11 heading, across the void (P11 ends at workspace (2.65, -1.77), yaw 0.97)
 HEAD = Vector((math.sin(.97), -math.cos(.97), 0))
@@ -133,22 +135,33 @@ def build():
                 o.data.color_attributes[0].name = 'Col'
                 mn = o.data.materials[0].name.split('.')[0]
                 W.assign(o, W.M('lamp') if mn == 'M_LampGlow' else (wood if mn == 'M_Wood' else W.M('metal')))
-    far = P.distant_islands([(-26, 40, 4, 1.6), (34, 52, -3, 2.0), (22, 80, 9, 2.4)], seed=8, palms=False)
-    fm = S.far_material()
-    for o in far:
-        W.assign(o, fm)
+    plank()
     lighting(ws)
+
+
+def plank():
+    """The plank over the 2.2 m gap between the islands (shot3-marks.json)."""
+    a, b_ = PLANK
+    d = b_ - a
+    pl = K.box('PLANK', (d.length, .45, .06), loc=tuple((a + b_) / 2 + Vector((0, 0, -.03))), tag='wood', bevel=.01,
+               segs=1, res=.3, rot=(0, 0, math.atan2(d.y, d.x)))
+    ropes = [K.tube(f'plank_rope{i}', [a + Vector((0, 0, 0)), (a + b_) / 2 + Vector((0, 0, -.12)), b_],
+                    .018, sides=6, tag='rope') for i in range(1)]
+    for o in [pl] + ropes:
+        K.paint(o, K.Ctx(height=.2, seed=3))
+        K.finalize(o, K.Ctx(height=.2), ao_strength=0)
+        W.assign(o, S.film_stone('F_Plank'))
 
 
 def lighting(ws):
     """P09–P10 blue hour (#0f1526 → #33466b, lamp and lantern #ffc07a, moon fill #9db4ff); P11–P12 night
     (#070b16 → #1f2b48, moon #b8c8ff behind the closing arch, lantern #ffb867 brighter on the wave)."""
-    moon = W.sun('MOON', (.45, .8, .55), '#9db4ff', 1.3, angle=2.0)
-    fill = W.area('FILL', (-8, -9, 5), (0, 0, 1), 10, '#6f86c4', 500)
+    moon = W.sun('MOONLIGHT', (.45, .8, .55), '#9db4ff', 1.6, angle=2.0)
+    fill = W.area('FILL', (-8, -9, 5), (0, 0, 1), 10, '#6f86c4', 850)
     lamp = b(ws['anchors']['LAMP'])
     lant = b(ws['anchors']['LANTERN'])
-    W.point('LAMP_LIGHT', tuple(lamp + Vector((.02, .14, .33))), '#ffc07a', 220, .03)
-    W.point('LANTERN_LIGHT', tuple(lant + Vector((0, 0, -.05))), '#ffb867', 420, .05)
+    W.point('LAMP_LIGHT', tuple(lamp + Vector((.02, .14, .33))), '#ffc07a', 280, .03)
+    W.point('LANTERN_LIGHT', tuple(lant + Vector((0, 0, -.05))), '#ffb867', 520, .05)
     W.area('WARM_BOUNCE', (0, -4, 3), (-.4, .6, .8), 4, '#ffb877', 160)
     cl = manifest('closing')
     clant = b(cl['anchors']['LANTERN']) + O
@@ -162,7 +175,7 @@ def lighting(ws):
     for f, e in ((0, 25), (A11 + 8, 25), (A11 + 20, 0)):
         scr.data.energy = e
         scr.data.keyframe_insert('energy', frame=f)
-    for f, c, e in ((A11, '#9db4ff', 1.3), (A12, '#b8c8ff', 1.6)):
+    for f, c, e in ((A11, '#9db4ff', 1.6), (A12, '#b8c8ff', 1.9)):
         moon.data.color, moon.data.energy = W.srgb(c), e
         moon.data.keyframe_insert('color', frame=f); moon.data.keyframe_insert('energy', frame=f)
     w = S.film_world()
@@ -293,6 +306,63 @@ def mara():
     return foc, laptop_screen
 
 
+# ----------------------------------------------------------------------------- moon
+def moon(cam_loc, through, dist=70, radius=.85):
+    d = (Vector(through) - Vector(cam_loc)).normalized()
+    centre = Vector(cam_loc) + d * dist
+    ob = K.ico('MOON_DISC', radius, loc=tuple(centre), sub=4, tag='stone')
+    m = bpy.data.materials.new('F_MoonBody'); m.use_nodes = True
+    n, l = m.node_tree.nodes, m.node_tree.links
+    n.remove(n['Principled BSDF'])
+    tc = n.new('ShaderNodeTexCoord')
+    nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.2; nz.inputs['Detail'].default_value = 6
+    l.new(tc.outputs['Object'], nz.inputs['Vector'])
+    mar = n.new('ShaderNodeMapRange'); mar.inputs['From Min'].default_value = .45; mar.inputs['From Max'].default_value = .62
+    l.new(nz.outputs['Fac'], mar.inputs['Value'])
+    col = n.new('ShaderNodeMix'); col.data_type = 'RGBA'
+    col.inputs['A'].default_value = (*W.lin('#fbf4e4'), 1); col.inputs['B'].default_value = (*W.lin('#b9c3d8'), 1)
+    l.new(mar.outputs['Result'], col.inputs['Factor'])
+    lw = n.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = .35       # limb darkening, cooler rim
+    rim = n.new('ShaderNodeMix'); rim.data_type = 'RGBA'
+    l.new(col.outputs['Result'], rim.inputs['A']); rim.inputs['B'].default_value = (*W.lin('#8e9cc0'), 1)
+    l.new(lw.outputs['Facing'], rim.inputs['Factor'])
+    em = n.new('ShaderNodeEmission'); l.new(rim.outputs['Result'], em.inputs['Color'])
+    l.new(em.outputs[0], n['Material Output'].inputs['Surface'])
+    for f, v in ((0, .9), (A10 + P10 - 1, .9), (A11 + 40, 2.2)):                       # quiet in P09–P10
+        em.inputs['Strength'].default_value = v
+        em.inputs['Strength'].keyframe_insert('default_value', frame=f)
+    ob.data.materials.clear(); ob.data.materials.append(m)
+    ob.visible_shadow = False
+    # halo: a camera-facing disc with a radial, warm-to-cool falloff
+    bpy.ops.mesh.primitive_circle_add(vertices=64, radius=radius * 5, fill_type='NGON', location=tuple(centre + d * 1.5))
+    h = bpy.context.object
+    h.name = 'MOON_GLOW'
+    h.rotation_euler = (-d).to_track_quat('Z', 'Y').to_euler()
+    hm = bpy.data.materials.new('F_MoonGlow'); hm.use_nodes = True
+    n, l = hm.node_tree.nodes, hm.node_tree.links
+    n.remove(n['Principled BSDF'])
+    tc = n.new('ShaderNodeTexCoord')
+    ln = n.new('ShaderNodeVectorMath'); ln.operation = 'LENGTH'; l.new(tc.outputs['Object'], ln.inputs[0])
+    fall = n.new('ShaderNodeMapRange'); fall.inputs['From Min'].default_value = radius * .9
+    fall.inputs['From Max'].default_value = radius * 5; fall.inputs['To Min'].default_value = 1; fall.inputs['To Max'].default_value = 0
+    l.new(ln.outputs['Value'], fall.inputs['Value'])
+    pw = n.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 2.6
+    l.new(fall.outputs['Result'], pw.inputs[0])
+    gc = n.new('ShaderNodeMix'); gc.data_type = 'RGBA'
+    gc.inputs['A'].default_value = (*W.lin('#6f7fb8'), 1); gc.inputs['B'].default_value = (*W.lin('#f3e2c4'), 1)
+    l.new(pw.outputs[0], gc.inputs['Factor'])
+    em = n.new('ShaderNodeEmission'); l.new(gc.outputs['Result'], em.inputs['Color'])
+    for f, v in ((0, .35), (A10 + P10 - 1, .35), (A11 + 40, 1.0)):
+        em.inputs['Strength'].default_value = v
+        em.inputs['Strength'].keyframe_insert('default_value', frame=f)
+    tr = n.new('ShaderNodeBsdfTransparent')
+    mx = n.new('ShaderNodeMixShader')
+    l.new(pw.outputs[0], mx.inputs[0]); l.new(tr.outputs[0], mx.inputs[1]); l.new(em.outputs[0], mx.inputs[2])
+    l.new(mx.outputs[0], n['Material Output'].inputs['Surface'])
+    h.data.materials.append(hm)
+    h.visible_shadow = False
+
+
 # ----------------------------------------------------------------------------- camera
 def camera_rig(focus, screen):
     sc = bpy.context.scene
@@ -303,14 +373,16 @@ def camera_rig(focus, screen):
     con = cam.constraints.new('TRACK_TO'); con.target = aim
     con.track_axis, con.up_axis = 'TRACK_NEGATIVE_Z', 'UP_Y'
 
-    def key(f, loc, at, lens, mob=None):
+    def key(f, loc, at, lens, mob=None, shift=0.0):
         loc, at = Vector(loc), Vector(at)
         if MOBILE:
             loc, at, lens = mob if mob else (at + (loc - at) * 1.15 + Vector((0, 0, .5)), at + Vector((0, 0, .35)), lens)
-        cam.location, aim.location, cam.data.lens = loc, at, lens
+            shift = 0.0
+        cam.location, aim.location, cam.data.lens, cam.data.shift_x = loc, at, lens, shift
         cam.keyframe_insert('location', frame=f)
         aim.keyframe_insert('location', frame=f)
         cam.data.keyframe_insert('lens', frame=f)
+        cam.data.keyframe_insert('shift_x', frame=f)
 
     sc.frame_set(0)
     bpy.context.view_layer.update()
@@ -325,7 +397,9 @@ def camera_rig(focus, screen):
     full = (wdt * .5) / math.tan(hfov / 2) * .7      # the photo at bleed (cover)
     gen = b(ws['cameras']['desktop16x9']['position'])
     gen_t = b(ws['cameras']['desktop16x9']['target'])
-    gen_m = (b(ws['cameras']['mobile9x16']['position']), b(ws['cameras']['mobile9x16']['target']), 45)
+    desk = b(ws['anchors']['DESK_center'])
+    gdir = (b(ws['cameras']['mobile9x16']['position']) - b(ws['cameras']['mobile9x16']['target'])).normalized()
+    gen_m = (desk + Vector((0, 0, .5)) + gdir * 4.8, desk + Vector((0, 0, .55)), 45)
     up = Vector((0, 0, 1))
     side = nrm.cross(up).normalized()
     # P09: photo at bleed → dolly-out to an over-the-shoulder at 50 mm (hands, screen frame, mug) → arc to the 3/4
@@ -333,28 +407,28 @@ def camera_rig(focus, screen):
     key(10, c + nrm * full * 1.03, c, 50, (c + nrm * full * 1.03, c, 50))
     # rise in front of the screen above her head, then back over it (never through her)
     key(18, c + nrm * .16 + up * .75, c, 50, (c + nrm * .16 + up * .8, c, 50))
-    key(30, c + nrm * .75 + up * .95, c, 50, (c + nrm * .8 + up * 1.0, c, 50))
+    key(30, c + nrm * 1.0 + up * 2.3 - side * 1.25, c + up * .02 + side * .12, 50, (c + nrm * 1.35 + up * 1.3 + side * .3, c, 50))
     ots = c + nrm * 1.9 + up * 1.1 + side * .7      # high over her right shoulder: hands, screen frame, desk
     key(44, ots, c + up * .05, 50, (c + nrm * 2.5 + up * 1.5 + side * .5, c + up * .1, 50))
     key(P09 - 1, gen, gen_t, 45, gen_m)
     key(A11 - 1, gen, gen_t, 45, gen_m)                                         # P10: fixed general
     # P11: lateral travel right at constant distance from Mara, then on across the void to the closing island
-    p12_t = b(cl['anchors']['ARCH_center']) + O + Vector((-.6, 0, -.55))
+    p12_t = b(cl['anchors']['MARA_under_arch']) + O + Vector((0, 0, 1.05))      # Mara's chest
     p12_c = b(cl['cameras']['desktop16x9']['position']) + O
-    p12_c = p12_t + (p12_c - p12_t).normalized() * 8.5                          # 40 mm, medium-wide
-    p12_m = (p12_t + (b(cl['cameras']['mobile9x16']['position']) + O - p12_t).normalized() * 8.0,
-             p12_t + Vector((0, 0, 2.0)), 40)   # arch + Mara in the lower half, sky above for the text
+    p12_c = p12_t + (p12_c - p12_t).normalized() * P12_DIST                     # 40 mm: Mara ~32 % of the height
+    p12_m = (p12_t + (b(cl['cameras']['mobile9x16']['position']) + O - p12_t).normalized() * P12_DIST_M,
+             p12_t + Vector((0, 0, 1.3)), 40)   # Mara ~25 %, arch + lantern in the lower half, sky above for text   # arch + Mara in the lower half, sky above for the text
     for f in (A11 + 30, A11 + 64, A11 + 96, A11 + 120):
         sc.frame_set(f)
         bpy.context.view_layer.update()
         m = focus.matrix_world.translation.copy()
         k = (f - A11) / P11
         loc = m + Vector((1.5, -7.6, 2.4)) + HEAD * (1.5 * k)
-        key(f, loc, m + Vector((.6, 0, .2)), 45, (m + Vector((1.2, -9.2, 3.6)), m + Vector((.3, 0, 1.2)), 40))
-    key(A12 - 1, p12_c + Vector((0, 0, .1)) + (p12_c - p12_t) * .04, p12_t, 40, p12_m)
+        key(f, loc, m + Vector((.6, 0, .2)), 45, (m + Vector((.8, -5.4, 2.3)), m + Vector((.2, 0, .9)), 40))
+    key(A12 - 1, p12_c + Vector((0, 0, .1)) + (p12_c - p12_t) * .04, p12_t, 40, p12_m, P12_SHIFT)
     # P12: settles with a 4 % dolly-in, then rests
-    key(A12 + 40, p12_c, p12_t, 40, (p12_t + (p12_m[0] - p12_t) * .96, p12_m[1], 40))
-    key(N_FRAMES, p12_c, p12_t, 40, (p12_t + (p12_m[0] - p12_t) * .96, p12_m[1], 40))
+    key(A12 + 40, p12_c, p12_t, 40, (p12_t + (p12_m[0] - p12_t) * .96, p12_m[1], 40), P12_SHIFT)
+    key(N_FRAMES, p12_c, p12_t, 40, (p12_t + (p12_m[0] - p12_t) * .96, p12_m[1], 40), P12_SHIFT)
     cam.data.dof.use_dof = True
     cam.data.dof.aperture_fstop = 4.0
     for f in range(0, N_FRAMES + 1, 6):
@@ -368,20 +442,8 @@ def camera_rig(focus, screen):
     cam.data.sensor_width = 36
     cam.data.sensor_fit = 'HORIZONTAL'
     sc.camera = cam
-    # the moon in the closing arch, as seen from the P12 camera
-    for o in W.moon_and_halo(p12_m[0] if MOBILE else p12_c, b(cl['anchors']['ARCH_center']) + O + Vector((0, 0, .2)),
-                             dist=60, radius=1.1):
-        o.data.materials.clear()
-        mm = bpy.data.materials.new('F_Moon'); mm.use_nodes = True
-        nn = mm.node_tree.nodes; nn.remove(nn['Principled BSDF'])
-        e = nn.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (*W.lin('#eef2ff'), 1)
-        halo = o.name.startswith('MOON_HALO')
-        e.inputs['Strength'].default_value = .0 if halo else 2.2
-        mm.node_tree.links.new(e.outputs[0], nn['Material Output'].inputs['Surface'])
-        o.data.materials.append(mm)
-        o.visible_shadow = False
-        if halo:
-            o.hide_render = True
+    # the moon in the closing arch, as seen from the P12 camera: a lit sphere with maria, limb darkening and a halo
+    moon(p12_m[0] if MOBILE else p12_c, b(cl['anchors']['ARCH_center']) + O + Vector((0, 0, .35)))
     return cam
 
 
@@ -395,6 +457,7 @@ def main():
     camera_rig(foc, screen)
     sc = bpy.context.scene
     S.settings(res, samples)
+    sc.view_settings.exposure = .12        # night mood, but the desk and her face must read
     sc.render.use_motion_blur = False
     sc.frame_start, sc.frame_end = 0, N_FRAMES
     sc.render.fps = FPS
